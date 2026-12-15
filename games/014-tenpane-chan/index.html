@@ -151,6 +151,7 @@
   }
   .row.foul{ border-left-color:var(--ng); cursor:default; }
   .row.foul .row-a{ color:var(--ng); }
+  .fu-note{ font-size:.74rem; line-height:1.6; opacity:.85; }
   .fu-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:6px 0 10px; }
   .now .choice.sel{ background:var(--ink); color:#fff; }
   .now .choice[data-fu], .now .choice[data-st]{ padding:9px 2px; font-size:1rem; }
@@ -807,6 +808,7 @@ var TpEngine = (function(){
     '<tr><td>6翻</td><td>清一色★</td></tr></table>' +
     '<ul><li><b>4翻以上はテンパネ関係なし</b>（切り上げ満貫あり：30符4翻も満貫）。「4翻以上！」を押してね。3翻以下の手で押すと、お手つきで不正解。ドラは出しません</li>' +
     '<li>役満も「4翻以上！」で正解：四暗刻（暗刻4つ。ロンは単騎待ちの時だけ）・大三元・字一色・小四喜・大四喜・緑一色・清老頭・四槓子・九蓮宝燈</li>' +
+    '<li><b>符は切り上げ</b>：基本20符（門前ロンは＋10）に加符を足して、1の位を10符に切り上げます（例：32符→40符）</li>' +
     '<li>数え始めは、ツモ・鳴きが30符、門前ロンが40符。そこから上がった数が「段階」です</li>' +
     '<li>么九牌（ヤオチュー牌）＝1・9・字牌。中張牌（チュンチャン牌）＝2〜8</li>' +
     '<li>ロンで完成した刻子は明刻扱いです</li>' +
@@ -941,7 +943,7 @@ var TpEngine = (function(){
       // かくすモードは、1問が終わるまで正解した行の符の数字を出さない（間違えた行は教えるために出す）
       const withFu = mode === "show" || !rec.ok || quiz.done;
       body = '<span class="row-detail">' + detailHtml(rec.step, item, withFu) +
-        (mode !== "hide" ? '<span class="row-total">計' + sumSoFar(item.a, i) + '符</span>' : '') + '</span>';
+        (mode !== "hide" ? '<span class="row-total">加符の計' + sumSoFar(item.a, i) + '符</span>' : '') + '</span>';
       if(!rec.ok) body += '<span class="row-fix">正しくは「' + (rec.val ? "いいえ" : "はい") + '」</span>';
     }
     const kind = rec.opened ? "open" : rec.ok ? "ok" : "ng";
@@ -971,7 +973,7 @@ var TpEngine = (function(){
   const FU_CHOICES = [20, 30, 40, 50, 60, 70, 80]; // 加符50符までの出題なので80符が上限
   function hardHtml(){
     const sel = quiz.sel;
-    return '<div class="now"><span class="who">テンパネちゃん</span><div class="q-main">何符？</div><div class="fu-grid">' +
+    return '<div class="now"><span class="who">テンパネちゃん</span><div class="q-main">最終的に何符？</div><div class="fu-note">基本の符＋加符を<b>10の位に切り上げた後</b>の符（例：32符→40符）。切り上げ前の数字ではありません</div><div class="fu-grid">' +
       FU_CHOICES.map(function(f){ return '<button type="button" class="choice' + (sel.fu === f ? ' sel' : '') + '" data-fu="' + f + '">' + f + '符</button>'; }).join("") +
       '</div><div class="q-main">何段階テンパネ？</div><div class="steps-choice">' +
       STEP_LABELS.map(function(l, i){ return '<button type="button" class="choice' + (sel.steps === i ? ' sel' : '') + '" data-st="' + i + '">' + l + '</button>'; }).join("") +
@@ -1044,9 +1046,9 @@ var TpEngine = (function(){
       calc = 'ピンフの' + (h.tsumo ? 'ツモは20符' : 'ロンは30符') + 'で固定<span class="big">テンパネなし</span>';
     } else {
       const raw = 20 + (menzenRon ? 10 : 0) + a.total;
-      calc = '刻子' + a.koFu + '＋雀頭' + a.pairFu + '＋待ち' + a.waitFu + '＋ツモ' + a.tsumoFu + '＝' + a.total + '符<br>' +
-        '基本20' + (menzenRon ? '＋門前ロン10' : '') + '＋' + a.total + '＝' + raw + '符 → ' + a.fu + '符' +
-        (raw === 20 ? '（鳴いたロンは最低30符）' : '') +
+      calc = '刻子' + a.koFu + '＋雀頭' + a.pairFu + '＋待ち' + a.waitFu + '＋ツモ' + a.tsumoFu + '＝加符' + a.total + '符<br>' +
+        '基本20' + (menzenRon ? '＋門前ロン10' : '') + '＋' + a.total + '＝' + raw + '符' +
+        (raw === 20 ? ' → ' + a.fu + '符（鳴いたロンは最低30符）' : raw % 10 ? ' <span style="white-space:nowrap">→ 切り上げて' + a.fu + '符</span>' : '（端数なし）') +
         '<span class="big">' + (a.steps === 0
           ? 'テンパネなし（' + a.fu + '符）'
           : a.floor + '符 → ' + a.fu + '符：' + a.steps + '段階テンパネ！') + '</span>';
