@@ -155,7 +155,8 @@
   .fu-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:6px 0 10px; }
   .now .choice.sel{ background:var(--ink); color:#fff; }
   .now .choice[data-fu], .now .choice[data-st]{ padding:9px 2px; font-size:1rem; }
-  .now .primary-btn{ margin:11px auto 0; padding:12px; }
+  .flow-list .now .primary-btn{ margin:14px auto 0; padding:12px; }
+  #screenQuiz.hard .sub-choices{ margin-top:14px; }
   .now .primary-btn:disabled{ opacity:.4; cursor:default; }
   #screenQuiz.hard .rules-slot{ display:none; }
   .row.open{ border-left-color:var(--accent2); }
@@ -977,8 +978,9 @@ var TpEngine = (function(){
       FU_CHOICES.map(function(f){ return '<button type="button" class="choice' + (sel.fu === f ? ' sel' : '') + '" data-fu="' + f + '">' + f + '符</button>'; }).join("") +
       '</div><div class="q-main">何段階テンパネした？</div><div class="steps-choice">' +
       STEP_LABELS.map(function(l, i){ return '<button type="button" class="choice' + (sel.steps === i ? ' sel' : '') + '" data-st="' + i + '">' + l + '</button>'; }).join("") +
-      '</div><button type="button" class="primary-btn" data-submit="1"' + (sel.fu === null || sel.steps === null ? ' disabled' : '') + '>これで回答</button>' +
+      '</div>' +
       (current().foul ? '' : '<div class="sub-choices"><button type="button" class="yakuman-btn" data-big="1">👑 4翻以上！</button></div>') +
+      '<button type="button" class="primary-btn" data-submit="1"' + (sel.fu === null || sel.steps === null ? ' disabled' : '') + '>これで回答</button>' +
       '</div>';
   }
   function submitHard(){
