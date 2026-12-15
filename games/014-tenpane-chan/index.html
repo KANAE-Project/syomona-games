@@ -142,6 +142,7 @@
     color:#5a4000; background:#ffe9a8; border:2px solid var(--accent2); border-radius:12px; padding:8px;
   }
   .back-step{ display:block; margin:9px auto 0; font-family:inherit; cursor:pointer; border:none; background:none; color:var(--ink); opacity:.65; font-size:.75rem; font-weight:700; text-decoration:underline; }
+  .mark{ width:1em; height:1em; vertical-align:-0.12em; }
   .row.open{ border-left-color:var(--accent2); }
   .row.open .row-a{ color:#8a6300; }
   .now{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:8px 10px 11px; }
@@ -750,6 +751,12 @@ var TpEngine = (function(){
     return partHtml([h.win], h.tsumo ? "ツモ" : "ロン", a.tsumoFu, withFu);
   }
 
+  // 絵文字の⭕はiPhoneで赤くなるので、図形で描く（正解=青の丸、不正解=赤のバツ）
+  function markSvg(ok){
+    return ok
+      ? '<svg class="mark" viewBox="0 0 100 100" role="img" aria-label="正解"><circle cx="50" cy="50" r="38" fill="none" stroke="#1e88e5" stroke-width="16"/></svg>'
+      : '<svg class="mark" viewBox="0 0 100 100" role="img" aria-label="不正解"><path d="M18 18L82 82M82 18L18 82" stroke="#d64545" stroke-width="17" stroke-linecap="round"/></svg>';
+  }
   function rowHtml(item, rec, i){
     const final = rec.step === "final";
     const answer = final ? STEP_LABELS[rec.val] : (rec.val ? "はい" : "いいえ");
@@ -762,7 +769,7 @@ var TpEngine = (function(){
       if(!rec.ok) body += '<span class="row-fix">正しくは「' + (rec.val ? "いいえ" : "はい") + '」</span>';
     }
     const kind = rec.opened ? "open" : rec.ok ? "ok" : "ng";
-    const mark = rec.opened ? " 🔓" : rec.ok ? " ⭕" : " ❌";
+    const mark = rec.opened ? " 🔓" : " " + markSvg(rec.ok);
     return '<button type="button" class="row ' + kind + '" data-row="' + i + '">' +
       '<span class="row-head"><span>' + QUESTIONS[rec.step].main + '</span><span class="row-a">' + answer + mark + '</span></span>' +
       body + '</button>';
@@ -789,10 +796,10 @@ var TpEngine = (function(){
     const label = STEP_LABELS[Math.min(a.steps, 3)];
     let head, note = "";
     if(stopped){
-      head = (item.correct ? "⭕ 正解！" : "❌ 残念…") + " ここで終了：テンパネなし";
+      head = markSvg(item.correct) + (item.correct ? " 正解！" : " 残念…") + " ここで終了：テンパネなし";
       note = '<div class="result-note">刻子が6符に届かないと、雀頭・待ち・ツモを全部足しても10符までです。</div>';
     } else {
-      head = item.correct ? "⭕ 正解！ " + label : "❌ 残念… 正解は「" + label + "」";
+      head = markSvg(item.correct) + (item.correct ? " 正解！ " + label : " 残念… 正解は「" + label + "」");
     }
     const menzenRon = a.menzen && !h.tsumo;
     let calc;
@@ -919,7 +926,7 @@ var TpEngine = (function(){
     $("review").innerHTML = quiz.list.map(function(item, k){
       const a = item.a;
       const answer = a.steps === 0 ? "テンパネなし" : a.floor + "符→" + a.fu + "符（" + a.steps + "段階）";
-      return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + (item.correct ? "⭕" : "❌") + " 第" + (k + 1) + "問</b>　" +
+      return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
         answer + (item.skipped ? "　💡もうわかった" : "") + (item.miss ? "　ミス " + item.miss + "回" : "　ノーミス") + "</li>";
     }).join("");
     showScreen("screenResult");
