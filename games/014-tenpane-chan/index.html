@@ -216,7 +216,7 @@
           <li>ツモ和了り？</li>
           <li>何段階テンパネする？</li>
         </ol>
-        役満の手には「<b>役満！</b>」を押してね（テンパネは関係なし）。
+        4翻以上の手（役満も）には「<b>4翻以上！</b>」を押してね（テンパネは関係なし）。
       </div>
       <div class="rules-slot"></div>
       <div class="mode-label">合計の符は見せる？</div>
@@ -348,6 +348,58 @@ var TpEngine = (function(){
     return names;
   }
 
+  // 役と翻（役満は上で別に判定）。ドラ・一発などは出題に出ないので数えない。
+  // groups は副露も含めた4面子 {kind:"shun"|"kou"|"kan", tile:先頭の牌}
+  function yakuOf(hand, groups, triplets, pair, menzen, pinfu){
+    const all = hand.concealed.concat([hand.win]);
+    hand.melds.forEach(function(m){ m.tiles.forEach(function(t){ all.push(t); }); });
+    const shun = groups.filter(function(g){ return g.kind === "shun"; }).map(function(g){ return g.tile; });
+    const kou = triplets.map(function(t){ return t.tile; });
+    const list = [];
+    function add(name, han){ list.push({ name: name, han: han }); }
+    const down = menzen ? 0 : 1; // 食い下がり
+
+    if(hand.riichi) add("リーチ", 1);
+    if(menzen && hand.tsumo) add("ツモ", 1);
+    if(pinfu) add("ピンフ", 1);
+    if(all.every(function(t){ return !isYaochu(t); })) add("タンヤオ", 1);
+    kou.forEach(function(t){
+      if(t >= 31) add(tileName(t), 1);
+      if(t === hand.bakaze) add("場風" + tileName(t), 1);
+      if(t === hand.jikaze) add("自風" + tileName(t), 1);
+    });
+    if(menzen){
+      const seen = {};
+      shun.forEach(function(t){ seen[t] = (seen[t] || 0) + 1; });
+      const same = Object.keys(seen).reduce(function(s, t){ return s + Math.floor(seen[t] / 2); }, 0);
+      if(same >= 2) add("二盃口", 3); else if(same === 1) add("一盃口", 1);
+    }
+    for(let n = 0; n <= 6; n++){
+      if([n, n + 9, n + 18].every(function(t){ return shun.indexOf(t) >= 0; })){ add("三色同順", 2 - down); break; }
+    }
+    for(let s = 0; s < 27; s += 9){
+      if([s, s + 3, s + 6].every(function(t){ return shun.indexOf(t) >= 0; })){ add("一気通貫", 2 - down); break; }
+    }
+    for(let n = 0; n <= 8; n++){
+      if([n, n + 9, n + 18].every(function(t){ return kou.indexOf(t) >= 0; })){ add("三色同刻", 2); break; }
+    }
+    if(kou.length === 4) add("対々和", 2);
+    if(triplets.filter(function(t){ return !t.open; }).length >= 3) add("三暗刻", 2);
+    if(triplets.filter(function(t){ return t.kind === "kan"; }).length === 3) add("三槓子", 2);
+
+    const honors = all.some(isHonor);
+    const everySetHasYaochu = isYaochu(pair) && groups.every(function(g){
+      return g.kind === "shun" ? (g.tile % 9 === 0 || g.tile % 9 === 6) : isYaochu(g.tile);
+    });
+    if(all.every(isYaochu)) add("混老頭", 2);
+    else if(everySetHasYaochu && shun.length) add(honors ? "チャンタ" : "純チャン", (honors ? 2 : 3) - down);
+    if(kou.filter(function(t){ return t >= 31; }).length === 2 && pair >= 31) add("小三元", 2);
+
+    const suits = new Set(all.filter(function(t){ return !isHonor(t); }).map(function(t){ return Math.floor(t / 9); }));
+    if(suits.size === 1) add(honors ? "混一色" : "清一色", (honors ? 3 : 6) - down);
+    return list;
+  }
+
   // 手牌を解析。解釈によって符や待ちが変わる手は ok:false（出題しない）
   function analyze(hand){
     const counts = new Array(34).fill(0);
@@ -407,6 +459,16 @@ var TpEngine = (function(){
     const floor = pinfu ? fu : (menzen && !hand.tsumo ? 40 : 30);
     const steps = total >= 12 ? Math.floor((total - 2) / 10) : 0;
 
+    // 役と翻。刻子・雀頭・待ちが決まれば順子の分け方も1通りなので、翻もここで決まる
+    const groups = it.d.groups.map(function(g){ return { kind: g.kind, tile: g.tile }; });
+    hand.melds.forEach(function(m){
+      groups.push({ kind: m.type === "chi" ? "shun" : m.type === "pon" ? "kou" : "kan", tile: Math.min.apply(null, m.tiles) });
+    });
+    const yakuman = yakumanOf(hand, triplets, it.d.pair);
+    const yaku = yakuOf(hand, groups, triplets, it.d.pair, menzen, pinfu);
+    const han = yaku.reduce(function(s, y){ return s + y.han; }, 0);
+    const big = yakuman.length > 0 || han >= 4; // テンパネが関係なくなる手
+
     // 画面で照らすためのキー: "c3"=手の内の3枚目 / "w"=和了り牌 / "m0-1"=副露0の2枚目
     const used = hand.concealed.map(function(){ return false; });
     function take(tile){
@@ -436,24 +498,15 @@ var TpEngine = (function(){
     const waitKeys = it.wait === "shanpon" ? winKeys.concat(pairKeys) : winKeys;
 
     return {
-      ok: true, menzen: menzen, pinfu: pinfu, yakuman: yakumanOf(hand, triplets, it.d.pair),
+      ok: true, menzen: menzen, pinfu: pinfu, yakuman: yakuman, yaku: yaku, han: han, big: big,
       triplets: triplets, pair: it.d.pair, pairFu: pairFu, pairKeys: pairKeys,
       wait: it.wait, waitFu: waitFu, waitKeys: waitKeys,
       tsumoFu: tsumoFu, koFu: koFu, total: total, fu: fu, floor: floor, steps: steps
     };
   }
 
-  // 役がない手（鳴いていて役牌・タンヤオ・トイトイ・染め手のどれでもない）は出さない
-  function hasYaku(hand, a){
-    if(a.menzen || a.yakuman.length) return true; // ツモ、またはリーチしてロン
-    if(a.triplets.some(function(t){ return isYakuhai(t.tile, hand); })) return true;
-    const all = hand.concealed.concat([hand.win]);
-    hand.melds.forEach(function(m){ m.tiles.forEach(function(t){ all.push(t); }); });
-    if(all.every(function(t){ return !isYaochu(t); })) return true;
-    if(a.triplets.length === 4) return true;
-    const suits = new Set(all.filter(function(t){ return !isHonor(t); }).map(function(t){ return Math.floor(t / 9); }));
-    return suits.size <= 1;
-  }
+  // 役がない手は出さない
+  function hasYaku(hand, a){ return a.han > 0 || a.yakuman.length > 0; }
 
   // ---- 出題 ----
   function int(rng, n){ return Math.floor(rng() * n); }
@@ -464,7 +517,14 @@ var TpEngine = (function(){
     return int(rng, 3) * 9 + 1 + int(rng, 7);                               // 中張牌
   }
 
-  function randomHand(rng, koRate, kanRate){
+  // suit を指定すると、その色と字牌だけで作る（混一色・清一色の手）
+  function randomHand(rng, koRate, kanRate, suit){
+    const oneSuit = suit !== undefined;
+    function tileFor(){
+      let t = pickTile(rng);
+      if(oneSuit && t < 27) t = suit * 9 + (t % 9);
+      return t;
+    }
     const counts = new Array(34).fill(0);
     function fits(list){
       const add = {};
@@ -482,11 +542,11 @@ var TpEngine = (function(){
       if(++tries > 200) return null;
       let list, kind;
       if(rng() < koRate){
-        const t = pickTile(rng);
+        const t = tileFor();
         kind = rng() < kanRate ? "kan" : "kou";
         list = kind === "kan" ? [t, t, t, t] : [t, t, t];
       } else {
-        const s = int(rng, 3) * 9 + int(rng, 7);
+        const s = (oneSuit ? suit : int(rng, 3)) * 9 + int(rng, 7);
         kind = "shun";
         list = [s, s + 1, s + 2];
       }
@@ -503,7 +563,7 @@ var TpEngine = (function(){
     }
     let pair = null;
     for(let k = 0; k < 100 && pair === null; k++){
-      const t = rng() < 0.3 ? 27 + int(rng, 7) : pickTile(rng);
+      const t = rng() < 0.3 ? 27 + int(rng, 7) : tileFor();
       if(fits([t, t])){ pair = t; use([t, t]); }
     }
     if(pair === null) return null;
@@ -571,9 +631,11 @@ var TpEngine = (function(){
     return buildHand(rng, melds, groups, pair);
   }
 
-  // 出題の区分: "yakuman"=役満（テンパネは関係ない）/ "skip"=Q1が「いいえ」/ "trap"=6符以上あるのにテンパネなし / 1,2,3=段階（3は3段階以上）
+  // 出題の区分: "yakuman"=役満 / "mangan"=4翻以上（どちらもテンパネは関係ない）
+  // ここから下は3翻以下: "skip"=Q1が「いいえ」/ "trap"=6符以上あるのにテンパネなし / 1,2,3=段階（3は3段階以上）
   function categoryOf(a){
     if(a.yakuman.length) return "yakuman";
+    if(a.han >= 4) return "mangan";
     if(a.koFu < 6) return "skip";
     if(a.steps === 0) return "trap";
     return Math.min(a.steps, 3);
@@ -597,24 +659,27 @@ var TpEngine = (function(){
       }
       throw new Error("役満の出題を作れませんでした");
     }
-    const s = SETTINGS[category];
-    for(let i = 0; i < 20000; i++){
-      const hand = randomHand(rng, s.koRate, s.kanRate);
+    const s = category === "mangan" ? { koRate: 0.45, kanRate: 0.04 } : SETTINGS[category];
+    for(let i = 0; i < 40000; i++){
+      // 4翻以上の半分と、ほかの問題の一部は染め手にする（「1色なら必ず4翻以上」にならないように）
+      const oneSuit = rng() < (category === "mangan" ? 0.5 : 0.15);
+      const hand = randomHand(rng, s.koRate, s.kanRate, oneSuit ? int(rng, 3) : undefined);
       if(!hand) continue;
       const a = analyze(hand);
       if(!a.ok || a.total > 50 || categoryOf(a) !== category || !hasYaku(hand, a)) continue; // 50符超の加符は現実離れするので出さない
+      if(category === "mangan" && a.koFu < 6) continue; // 符が付きそうな手で「関係なし」を見抜いてもらう
       return { hand: hand, a: a };
     }
     throw new Error("出題を作れませんでした: " + category);
   }
 
   // 10問の内訳: なし（Q1で終了）2・なし（引っかけ）1・1段階4・2段階2・3段階以上1
-  // このうち1段階の0〜2問を役満に差し替える（平均1問。出る数が読めないようにする）
+  // このうち1段階の1〜3問を「テンパネ関係なし」の手に差し替える（平均2問。その4分の1が役満）
   function makeSet(rng){
     rng = rng || Math.random;
     const cats = ["skip", "skip", "trap", 1, 1, 1, 1, 2, 2, 3];
-    const r = rng(), yakumanCount = r < 0.25 ? 0 : r < 0.75 ? 1 : 2;
-    for(let i = 0; i < yakumanCount; i++) cats[3 + i] = "yakuman";
+    const r = rng(), bigCount = r < 0.25 ? 1 : r < 0.75 ? 2 : 3;
+    for(let i = 0; i < bigCount; i++) cats[3 + i] = rng() < 0.25 ? "yakuman" : "mangan";
     for(let i = cats.length - 1; i > 0; i--){
       const j = int(rng, i + 1);
       const x = cats[i]; cats[i] = cats[j]; cats[j] = x;
@@ -727,12 +792,18 @@ var TpEngine = (function(){
     '<tr><td>12〜20符</td><td>1段階</td></tr>' +
     '<tr><td>22〜30符</td><td>2段階</td></tr>' +
     '<tr><td>32符以上</td><td>3段階以上（10符ごと）</td></tr></table>' +
-    '<ul><li><b>役満はテンパネ関係なし</b>。「役満！」を押してね：四暗刻（暗刻4つ。ロンは単騎待ちの時だけ）・大三元・字一色・小四喜・大四喜・緑一色・清老頭・四槓子・九蓮宝燈。役満でない手で押すと、お手つきで不正解</li>' +
+    '<table><tr><th>翻</th><th>役（★は鳴くと1翻下がる）</th></tr>' +
+    '<tr><td>1翻</td><td>リーチ・ツモ（門前）・ピンフ・タンヤオ・役牌（1つにつき。ダブ東などは2翻）・一盃口</td></tr>' +
+    '<tr><td>2翻</td><td>対々和・三暗刻・三色同刻・三槓子・小三元・混老頭・三色同順★・一気通貫★・チャンタ★</td></tr>' +
+    '<tr><td>3翻</td><td>混一色★・純チャン★・二盃口</td></tr>' +
+    '<tr><td>6翻</td><td>清一色★</td></tr></table>' +
+    '<ul><li><b>4翻以上はテンパネ関係なし</b>（切り上げ満貫あり：30符4翻も満貫）。「4翻以上！」を押してね。3翻以下の手で押すと、お手つきで不正解。ドラは出しません</li>' +
+    '<li>役満も「4翻以上！」で正解：四暗刻（暗刻4つ。ロンは単騎待ちの時だけ）・大三元・字一色・小四喜・大四喜・緑一色・清老頭・四槓子・九蓮宝燈</li>' +
     '<li>数え始めは、ツモ・鳴きが30符、門前ロンが40符。そこから上がった数が「段階」です</li>' +
     '<li>么九牌（ヤオチュー牌）＝1・9・字牌。中張牌（チュンチャン牌）＝2〜8</li>' +
     '<li>ロンで完成した刻子は明刻扱いです</li>' +
     '<li>ピンフと七対子は符が決まっているので、テンパネしません</li>' +
-    '<li>このゲームは符だけを扱います（満貫以上では、符が増えても点数は変わりません）</li></ul></details>';
+'</ul></details>';
   document.querySelectorAll(".rules-slot").forEach(function(el){ el.innerHTML = RULES_HTML; });
 
   // ==== モード ====
@@ -881,7 +952,7 @@ var TpEngine = (function(){
       '<div class="' + (step === "final" ? "steps-choice" : "yesno") + '">' + buttons + '</div>' +
       '<div class="sub-choices">' +
       (step !== "final" ? '<button type="button" class="skip-btn" data-skip="1">💡 もうわかった！</button>' : '') +
-      (current().foul ? '' : '<button type="button" class="yakuman-btn" data-yakuman="1">👑 役満！</button>') +
+      (current().foul ? '' : '<button type="button" class="yakuman-btn" data-big="1">👑 4翻以上！</button>') +
       '</div>' +
       (step === "final" && quiz.skip ? '<button type="button" class="back-step" data-skip="0">← 質問に戻る</button>' : '') +
       '</div>';
@@ -896,8 +967,18 @@ var TpEngine = (function(){
   function nextButtonHtml(){
     return '<button type="button" id="nextBtn" class="primary-btn">' + (quiz.idx === quiz.list.length - 1 ? "結果を見る" : "次の問題へ") + '</button>';
   }
+  function yakuText(a){
+    return a.yaku.map(function(y){ return y.name + " " + y.han; }).join("＋") + "＝" + a.han + "翻";
+  }
+  function rankName(han){ return han >= 13 ? "数え役満" : han >= 11 ? "三倍満" : han >= 8 ? "倍満" : han >= 6 ? "跳満" : "満貫"; }
   function resultHtml(item){
     const a = item.a, h = item.hand;
+    if(a.big && !a.yakuman.length){
+      return '<div class="result"><div class="result-head ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) +
+        (item.correct ? " 見抜いた！ " : " 見逃し！ ") + a.han + '翻（' + rankName(a.han) + '）</div>' +
+        '<div class="calc">' + yakuText(a) + '<span class="big">テンパネは関係なし！</span></div>' +
+        '<div class="result-note">' + (a.han === 4 ? "4翻は30符でも切り上げ満貫なので、符が増えても点数は変わりません。" : "5翻以上は翻数だけで点数が決まるので、符は関係ありません。") + '</div></div>' + nextButtonHtml();
+    }
     if(a.yakuman.length){
       return '<div class="result"><div class="result-head ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) +
         (item.correct ? " 見抜いた！ " : " 見逃し！ ") + '役満：' + a.yakuman.join("・") + '</div>' +
@@ -929,9 +1010,9 @@ var TpEngine = (function(){
           ? 'テンパネなし（' + a.fu + '符）'
           : a.floor + '符 → ' + a.fu + '符：' + a.steps + '段階テンパネ！') + '</span>';
     }
-    if(item.foul) note += '<div class="result-note">「役満！」のお手つきがあるので、この問題は不正解です。</div>';
+    if(item.foul) note += '<div class="result-note">「4翻以上！」のお手つきがあるので、この問題は不正解です。</div>';
     return '<div class="result"><div class="result-head ' + (item.correct ? "ok" : "ng") + '">' + head + '</div>' + note +
-      '<div class="calc">' + calc + '</div></div>' + nextButtonHtml();
+      '<div class="calc">' + calc + '</div><div class="result-note">役：' + yakuText(a) + '</div></div>' + nextButtonHtml();
   }
 
   function current(){ return quiz.list[quiz.idx]; }
@@ -939,7 +1020,7 @@ var TpEngine = (function(){
     const item = current();
     const rows = item.log.map(function(rec, i){ return rowHtml(item, rec, i); });
     if(item.foul){
-      rows.splice(item.foulAt, 0, '<div class="row foul"><span class="row-head"><span>👑 役満！</span><span class="row-a">お手つき ' + markSvg(false) + '</span></span><span class="row-detail">この手は役満ではありません</span></div>');
+      rows.splice(item.foulAt, 0, '<div class="row foul"><span class="row-head"><span>👑 4翻以上！</span><span class="row-a">お手つき ' + markSvg(false) + '</span></span><span class="row-detail">この手は3翻以下です：' + yakuText(item.a) + '</span></div>');
     }
     let html = rows.join("");
     html += quiz.done ? resultHtml(item) : questionHtml(quiz.skip ? "final" : ORDER[item.log.length]);
@@ -991,10 +1072,10 @@ var TpEngine = (function(){
     const i = item.log.length;
     const step = quiz.skip ? "final" : ORDER[i];
     quiz.skip = false;
-    const isYakuman = item.a.yakuman.length > 0;
+    const isBig = item.a.big;
     let ok, finished;
     if(step === "final"){
-      ok = !isYakuman && val === Math.min(item.a.steps, 3); // 役満の手で段階を答えたら見逃し
+      ok = !isBig && val === Math.min(item.a.steps, 3); // 4翻以上の手で段階を答えたら見逃し
       finished = true;
     } else {
       const right = truth(step, item.a);
@@ -1005,10 +1086,10 @@ var TpEngine = (function(){
     if(!ok) item.miss++;
     if(finished){
       quiz.done = true;
-      item.correct = ok && !isYakuman && !item.foul;
+      item.correct = ok && !isBig && !item.foul;
       if(item.correct) quiz.correct++;
     }
-    if(finished && isYakuman) light(allKeys(item.hand), 0, -1);
+    if(finished && isBig) light(allKeys(item.hand), 0, -1);
     else light(keysFor(step, item.a), finished ? 0 : (ok ? 1500 : 2600), i);
     renderFlow();
     $("flow").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1019,11 +1100,11 @@ var TpEngine = (function(){
     h.melds.forEach(function(m, i){ keys = keys.concat(m.tiles.map(function(t, k){ return "m" + i + "-" + k; })); });
     return keys;
   }
-  // 「役満！」ボタン
-  function callYakuman(){
+  // 「4翻以上！」ボタン（役満も含む）
+  function callBig(){
     const item = current();
     if(quiz.done || item.foul) return;
-    if(item.a.yakuman.length){
+    if(item.a.big){
       quiz.skip = false;
       quiz.done = true;
       item.caught = true;
@@ -1043,7 +1124,7 @@ var TpEngine = (function(){
     const b = e.target.closest("button");
     if(!b) return;
     if(b.id === "nextBtn"){ goNextHand(); return; }
-    if(b.dataset.yakuman !== undefined){ callYakuman(); return; }
+    if(b.dataset.big !== undefined){ callBig(); return; }
     if(b.dataset.skip !== undefined){
       quiz.skip = b.dataset.skip === "1";
       renderFlow();
@@ -1072,7 +1153,7 @@ var TpEngine = (function(){
     $("resTitle").textContent = "称号：" + titleFor(quiz.correct);
     $("review").innerHTML = quiz.list.map(function(item, k){
       const a = item.a;
-      const answer = a.yakuman.length ? "役満（" + a.yakuman.join("・") + "）" + (item.caught ? "見抜いた" : "見逃し")
+      const answer = a.big ? (a.yakuman.length ? "役満（" + a.yakuman.join("・") + "）" : a.han + "翻（" + rankName(a.han) + "）") + (item.caught ? "見抜いた" : "見逃し")
         : (a.steps === 0 ? "テンパネなし" : a.floor + "符→" + a.fu + "符（" + a.steps + "段階）") + (item.foul ? "　お手つき" : "");
       return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
         answer + (item.skipped ? "　💡もうわかった" : "") + (item.miss ? "　ミス " + item.miss + "回" : "　ノーミス") + "</li>";
