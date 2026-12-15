@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>テンパネちゃん｜しょーもなゲームズ</title>
+<meta name="description" content="アガリ手牌を見て、はい・いいえで符を数える。何段階テンパネするかを当てる麻雀ゲーム">
+<style>
+  :root{
+    --bg1:#fff2f6;
+    --bg2:#ffdbe6;
+    --card:#ffffff;
+    --ink:#2d1f26;
+    --accent:#c73a6b;
+    --accent-dark:#932a4f;
+    --accent2:#e0a100;
+    --ok:#1e88e5;
+    --ng:#d64545;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c","Yu Gothic",sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    padding:20px 10px 60px;
+  }
+  .wrap{ width:100%; max-width:480px; min-width:0; }
+  h1{ text-align:center; font-size:1.6rem; margin:0 0 4px; }
+  .tagline{ text-align:center; font-size:.9rem; font-weight:900; color:var(--accent); margin-bottom:12px; }
+  .stage{
+    background:rgba(255,255,255,.65);
+    border-radius:20px;
+    padding:14px 10px 20px;
+    box-shadow:0 8px 24px rgba(147,42,79,.14);
+  }
+  .hidden{ display:none !important; }
+
+  .bubble{
+    background:var(--card); border:3px solid var(--ink); border-radius:18px;
+    padding:12px 14px; margin:0 auto 12px; font-size:.95rem; line-height:1.7;
+  }
+  .who{ display:block; font-size:.72rem; font-weight:900; color:var(--accent); margin-bottom:2px; }
+  .q-main{ font-size:1.1rem; font-weight:900; line-height:1.6; }
+  .q-hint{ font-size:.75rem; opacity:.75; margin-top:4px; line-height:1.6; }
+
+  .flow{ margin:0 0 4px; padding-left:1.3em; font-size:.85rem; line-height:1.9; text-align:left; }
+
+  details.rules{
+    background:var(--card); border:2px solid #f3bccd; border-radius:12px;
+    padding:8px 12px; margin-bottom:14px; font-size:.8rem;
+  }
+  details.rules summary{ cursor:pointer; font-weight:900; color:var(--accent); font-size:.9rem; }
+  details.rules table{ width:100%; border-collapse:collapse; margin:10px 0; }
+  details.rules th, details.rules td{ border:1px solid #f3cdd9; padding:5px 6px; text-align:center; }
+  details.rules th{ background:#ffe9ef; }
+  details.rules td:first-child{ text-align:left; }
+  details.rules ul{ margin:6px 0 4px; padding-left:1.2em; line-height:1.8; }
+
+  .mode-label{ font-size:.85rem; font-weight:900; text-align:center; margin-bottom:6px; }
+  .seg{ display:flex; gap:8px; justify-content:center; margin-bottom:4px; }
+  .seg button{
+    font-family:inherit; cursor:pointer; border:2px solid var(--accent); background:#fff; color:var(--accent);
+    border-radius:14px; padding:9px 8px; font-size:.9rem; font-weight:900; flex:1; max-width:170px;
+  }
+  .seg button small{ display:block; font-size:.68rem; font-weight:700; }
+  .seg button.on{ background:var(--accent); color:#fff; }
+
+  .primary-btn{
+    display:block; width:100%; max-width:340px; margin:14px auto 4px;
+    font-family:inherit; cursor:pointer; border:none; border-radius:14px;
+    padding:15px 16px; font-size:1.1rem; font-weight:900; color:#fff; background:var(--accent);
+    box-shadow:0 4px 0 var(--accent-dark);
+  }
+  .primary-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 var(--accent-dark); }
+
+  .progress{ display:flex; justify-content:space-between; font-size:.85rem; font-weight:900; margin-bottom:8px; }
+
+  /* ==== 卓（手牌エリア） ==== */
+  .board{
+    background:#1f7a4d; color:#fff; border-radius:16px; padding:10px 6px 12px;
+    margin-bottom:10px; transition:background .35s ease;
+    --tw:min(30px, calc((100vw - 58px) / 13));
+  }
+  .board.spot{ background:#161616; }
+  .info{ display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-bottom:10px; }
+  .chip{ font-size:.75rem; font-weight:900; border-radius:8px; padding:2px 8px; background:rgba(255,255,255,.18); }
+  .chip.tsumo{ background:#e0a100; }
+  .chip.ron{ background:#d64545; }
+  .chip.naki{ background:#ff8a00; }
+  .chip.riichi{ background:#1e88e5; }
+  .hand-row{ display:flex; justify-content:center; }
+  .hand-row.second{ flex-wrap:wrap; gap:8px 10px; margin-top:14px; align-items:flex-end; }
+  .set{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .set-tiles{ display:flex; align-items:flex-end; }
+  .set-label{ font-size:.66rem; font-weight:900; opacity:.95; }
+  .tile{
+    width:var(--tw); flex:none; display:block; line-height:0;
+    border-radius:4px; transition:opacity .3s ease, filter .3s ease, transform .3s ease, box-shadow .3s ease;
+  }
+  .tile svg{ width:100%; height:auto; display:block; }
+  .tile.sideways{ width:calc(var(--tw) * 1.34); }
+  .board.spot .tile{ opacity:.22; filter:grayscale(1); }
+  .board.spot .tile.lit{ opacity:1; filter:none; transform:translateY(-5px); box-shadow:0 0 0 2px #ffe34d, 0 0 14px 4px rgba(255,227,77,.75); position:relative; z-index:1; }
+  .board.spot .set-label{ opacity:.45; }
+
+  .yesno{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 4px; }
+  .steps-choice{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 4px; }
+  .choice{
+    font-family:inherit; cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink);
+    border-radius:14px; padding:15px 6px; font-size:1.15rem; font-weight:900;
+    box-shadow:0 3px 0 rgba(0,0,0,.25);
+  }
+  .choice:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.25); }
+
+  .feedback{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:12px; }
+  .fb-head{ font-size:1.15rem; font-weight:900; margin-bottom:6px; line-height:1.5; }
+  .fb-head.ok{ color:var(--ok); }
+  .fb-head.ng{ color:var(--ng); }
+  .fb-body{ font-size:.85rem; line-height:1.7; }
+  .fu-list{ list-style:none; margin:6px 0 0; padding:0; }
+  .fu-list li{ display:flex; align-items:center; gap:8px; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #f3cdd9; font-size:.82rem; }
+  .fu-list .mini{ display:flex; --tw:18px; flex:none; }
+  .fu-list .name{ flex:1; line-height:1.4; }
+  .fu-list .pts{ font-weight:900; white-space:nowrap; }
+  .sum-bar{ text-align:center; font-weight:900; font-size:.95rem; background:#fff8e1; border:2px solid var(--accent2); border-radius:12px; padding:6px; margin-bottom:10px; }
+  .calc{ background:#fff8e1; border-radius:10px; padding:8px 10px; margin-top:8px; font-size:.82rem; line-height:1.8; font-weight:bold; }
+  .calc .big{ display:block; font-size:1.05rem; color:var(--accent-dark); font-weight:900; }
+
+  .score-big{ text-align:center; font-size:2.6rem; font-weight:900; color:var(--accent); line-height:1.2; }
+  .score-title{ text-align:center; font-size:1.1rem; font-weight:900; margin:4px 0 12px; }
+  .review{ list-style:none; margin:10px 0 6px; padding:0; }
+  .review li{ background:var(--card); border-radius:10px; padding:7px 10px; margin-bottom:6px; font-size:.8rem; line-height:1.6; border-left:6px solid var(--ok); }
+  .review li.ng{ border-left-color:var(--ng); }
+
+  .x-share-zone{ margin-top:24px; padding-top:16px; border-top:1px dashed #e9a9bd; text-align:center; }
+  .x-share-title{ font-size:1rem; font-weight:bold; color:var(--accent); margin-bottom:12px; }
+  .x-link-btn{
+    display:block; background:#000; color:#fff; font-size:1rem; font-weight:900; text-align:center;
+    padding:14px; border-radius:14px; box-shadow:0 4px 0 #444; border:none;
+    width:100%; max-width:320px; margin:0 auto; cursor:pointer; font-family:inherit;
+  }
+  .x-link-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #444; }
+  .usage-notice{
+    margin-top:18px; font-size:.72rem; line-height:1.8; opacity:.85; text-align:left;
+    background:#fff6f8; border-radius:10px; padding:12px 14px; border:1px solid #f3bccd;
+  }
+  .usage-notice .usage-title{ font-weight:bold; color:var(--accent); display:block; margin-bottom:4px; }
+  .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
+  .back-link-btn{
+    display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900;
+    text-decoration:none; text-align:center; padding:14px 16px; border-radius:14px; margin-top:20px;
+    box-shadow:0 4px 0 var(--accent-dark);
+  }
+  @media (prefers-reduced-motion: reduce){ .tile, .board{ transition:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
+  <h1>テンパネちゃん</h1>
+  <div class="tagline">その手、何段階ハネる？</div>
+
+  <div class="stage">
+
+    <!-- ==== 画面1：スタート ==== -->
+    <div id="screenIntro">
+      <div class="bubble">
+        <span class="who">テンパネちゃん</span>
+        アガリ手を見せるから、質問に「はい・いいえ」で答えて！<br>最後に<b>何段階テンパネするか</b>を当ててね。
+        <ol class="flow">
+          <li>刻子・槓子の符は6符以上？（いいえならそこで終了）</li>
+          <li>雀頭は役牌？</li>
+          <li>カンチャン・ペンチャン・単騎待ち？</li>
+          <li>ツモ和了り？</li>
+          <li>何段階テンパネする？</li>
+        </ol>
+      </div>
+      <div class="rules-slot"></div>
+      <div class="mode-label">合計の符は見せる？</div>
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="show">見せる<small>やさしい</small></button>
+        <button type="button" data-mode="hide">かくす<small>自分で足す</small></button>
+      </div>
+      <button type="button" id="startBtn" class="primary-btn">10問チャレンジ！</button>
+    </div>
+
+    <!-- ==== 画面2：出題 ==== -->
+    <div id="screenQuiz" class="hidden">
+      <div class="progress"><span id="progQ"></span><span id="progScore"></span></div>
+      <div id="board" class="board">
+        <div id="info" class="info"></div>
+        <div id="concealedRow" class="hand-row"></div>
+        <div id="secondRow" class="hand-row second"></div>
+      </div>
+      <div id="sumBar" class="sum-bar hidden"></div>
+
+      <div id="askArea">
+        <div class="bubble">
+          <span class="who">テンパネちゃん</span>
+          <div id="qMain" class="q-main"></div>
+          <div id="qHint" class="q-hint"></div>
+        </div>
+        <div id="choices"></div>
+      </div>
+
+      <div id="feedback" class="feedback hidden">
+        <div id="fbHead" class="fb-head"></div>
+        <div id="fbBody" class="fb-body"></div>
+        <button type="button" id="nextBtn" class="primary-btn">次へ</button>
+      </div>
+      <div class="rules-slot" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- ==== 画面3：結果 ==== -->
+    <div id="screenResult" class="hidden">
+      <div id="resScore" class="score-big"></div>
+      <div id="resTitle" class="score-title"></div>
+      <ul id="review" class="review"></ul>
+      <button type="button" id="retryBtn" class="primary-btn">🔁 もう一度遊ぶ</button>
+      <button type="button" id="homeBtn" class="primary-btn">モードを選び直す</button>
+    </div>
+
+    <div class="x-share-zone">
+      <div class="x-share-title">このゲームを拡散！</div>
+      <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xでシェアする</button>
+    </div>
+
+    <div class="usage-notice">
+      <span class="usage-title">🎥 実況・動画での使用について</span>
+      「しょーもなゲームズ」シリーズは、YouTubeなどでの実況・配信・動画への使用OKです！広告付き・収益化された動画でもご自由にお使いください。<br>
+      ただし、グレードアップ用の「合言葉」を画面に映したり読み上げたりするのはご遠慮ください。<br>
+      それ以外は自由に、しょーもなく広めていただけると嬉しいです。
+    </div>
+  </div>
+
+  <a href="../../" class="back-link-btn">← ゲーム一覧に戻る</a>
+</div>
+
+<!-- ==== 出題・符計算（画面なし。test-engine.js がこのブロックを取り出して検証する） ==== -->
+<script id="engine">
+var TpEngine = (function(){
+  "use strict";
+  // 牌ID: 0-8 萬子 / 9-17 筒子 / 18-26 索子 / 27東 28南 29西 30北 31白 32發 33中
+  function isHonor(t){ return t >= 27; }
+  function isYaochu(t){ return isHonor(t) || t % 9 === 0 || t % 9 === 8; }
+  function tileName(t){
+    if(isHonor(t)) return "東南西北白發中".charAt(t - 27);
+    return "一二三四五六七八九".charAt(t % 9) + ["萬", "筒", "索"][Math.floor(t / 9)];
+  }
+  function isYakuhai(t, hand){ return t >= 31 || t === hand.bakaze || t === hand.jikaze; }
+
+  function koFuOf(kind, tile, open){
+    let fu = kind === "kan" ? 8 : 2;      // 中張牌の明刻2・明槓8
+    if(isYaochu(tile)) fu *= 2;           // 么九牌は2倍
+    if(!open) fu *= 2;                    // 暗刻・暗槓は2倍
+    return fu;
+  }
+
+  function isMenzen(hand){ return hand.melds.every(function(m){ return m.type === "ankan"; }); }
+
+  // 手の内（和了り牌込み）を「雀頭1＋面子n」に分ける全パターン
+  function decompose(counts, n){
+    const out = [];
+    const groups = [];
+    let pair = -1;
+    function rec(){
+      let i = 0;
+      while(i < 34 && counts[i] === 0) i++;
+      if(i === 34){
+        if(pair >= 0 && groups.length === n) out.push({ pair: pair, groups: groups.slice() });
+        return;
+      }
+      if(pair < 0 && counts[i] >= 2){
+        counts[i] -= 2; pair = i; rec(); pair = -1; counts[i] += 2;
+      }
+      if(counts[i] >= 3){
+        counts[i] -= 3; groups.push({ kind: "kou", tile: i }); rec(); groups.pop(); counts[i] += 3;
+      }
+      if(i < 27 && i % 9 <= 6 && counts[i + 1] > 0 && counts[i + 2] > 0){
+        counts[i]--; counts[i + 1]--; counts[i + 2]--;
+        groups.push({ kind: "shun", tile: i }); rec(); groups.pop();
+        counts[i]++; counts[i + 1]++; counts[i + 2]++;
+      }
+    }
+    rec();
+    return out;
+  }
+
+  function waitOf(group, win){
+    if(group.kind === "kou") return "shanpon";
+    const pos = win - group.tile; // 0,1,2
+    if(pos === 1) return "kanchan";
+    const low = group.tile % 9;
+    if((pos === 2 && low === 0) || (pos === 0 && low === 6)) return "penchan";
+    return "ryanmen";
+  }
+
+  // 手牌を解析。解釈によって符や待ちが変わる手は ok:false（出題しない）
+  function analyze(hand){
+    const counts = new Array(34).fill(0);
+    hand.concealed.forEach(function(t){ counts[t]++; });
+    counts[hand.win]++;
+    const n = 4 - hand.melds.length;
+    const menzen = isMenzen(hand);
+    const found = new Map();
+
+    decompose(counts, n).forEach(function(d){
+      const targets = [];
+      if(d.pair === hand.win) targets.push(-1);
+      d.groups.forEach(function(g, i){
+        const has = g.kind === "kou" ? g.tile === hand.win : (hand.win >= g.tile && hand.win <= g.tile + 2);
+        if(has) targets.push(i);
+      });
+      targets.forEach(function(w){
+        const wait = w < 0 ? "tanki" : waitOf(d.groups[w], hand.win);
+        const triplets = [];
+        d.groups.forEach(function(g, i){
+          if(g.kind !== "kou") return;
+          const open = (i === w && !hand.tsumo); // ロンで完成した刻子は明刻扱い
+          triplets.push({ kind: "kou", tile: g.tile, open: open, byRon: open, meld: -1, hasWin: i === w, fu: koFuOf("kou", g.tile, open) });
+        });
+        const winGroup = w < 0 ? { kind: "pair", tile: d.pair } : { kind: d.groups[w].kind, tile: d.groups[w].tile };
+        const sig = JSON.stringify([
+          triplets.map(function(t){ return [t.tile, t.open]; }).sort(), d.pair, wait, winGroup.kind, winGroup.tile
+        ]);
+        if(!found.has(sig)) found.set(sig, { d: d, w: w, wait: wait, triplets: triplets, winGroup: winGroup });
+      });
+    });
+
+    if(found.size !== 1) return { ok: false };
+    const it = found.values().next().value;
+
+    const triplets = it.triplets.slice();
+    let meldShun = 0;
+    hand.melds.forEach(function(m, i){
+      if(m.type === "chi"){ meldShun++; return; }
+      const kind = m.type === "pon" ? "kou" : "kan";
+      const open = m.type !== "ankan";
+      triplets.push({ kind: kind, tile: m.tiles[0], open: open, byRon: false, meld: i, hasWin: false, fu: koFuOf(kind, m.tiles[0], open) });
+    });
+
+    const pairFu = isYakuhai(it.d.pair, hand) ? 2 : 0; // 連風牌も2符
+    const waitFu = (it.wait === "kanchan" || it.wait === "penchan" || it.wait === "tanki") ? 2 : 0;
+    const tsumoFu = hand.tsumo ? 2 : 0;
+    const koFu = triplets.reduce(function(s, t){ return s + t.fu; }, 0);
+    const total = koFu + pairFu + waitFu + tsumoFu;
+    const pinfu = menzen && triplets.length === 0 && meldShun === 0 && pairFu === 0 && waitFu === 0 && it.wait === "ryanmen";
+
+    let fu;
+    if(pinfu) fu = hand.tsumo ? 20 : 30;
+    else if(!menzen && !hand.tsumo && total === 0) fu = 30; // 喰いピンフ形は30符
+    else fu = Math.ceil((20 + (menzen && !hand.tsumo ? 10 : 0) + total) / 10) * 10;
+
+    const floor = pinfu ? fu : (menzen && !hand.tsumo ? 40 : 30);
+    const steps = total >= 12 ? Math.floor((total - 2) / 10) : 0;
+
+    // 画面で照らすためのキー: "c3"=手の内の3枚目 / "w"=和了り牌 / "m0-1"=副露0の2枚目
+    const used = hand.concealed.map(function(){ return false; });
+    function take(tile){
+      for(let i = 0; i < hand.concealed.length; i++){
+        if(!used[i] && hand.concealed[i] === tile){ used[i] = true; return "c" + i; }
+      }
+      return null;
+    }
+    function need(kind, tile){
+      if(kind === "shun") return [tile, tile + 1, tile + 2];
+      return kind === "pair" ? [tile, tile] : [tile, tile, tile];
+    }
+    function keysFor(kind, tile, withWin){
+      const list = need(kind, tile);
+      const keys = [];
+      if(withWin){ list.splice(list.indexOf(hand.win), 1); }
+      list.forEach(function(t){ keys.push(take(t)); });
+      if(withWin) keys.push("w");
+      return keys;
+    }
+    const winKeys = keysFor(it.winGroup.kind, it.winGroup.tile, true);
+    const pairKeys = it.w < 0 ? winKeys : keysFor("pair", it.d.pair, false);
+    triplets.forEach(function(t){
+      if(t.meld >= 0) t.keys = hand.melds[t.meld].tiles.map(function(x, k){ return "m" + t.meld + "-" + k; });
+      else t.keys = t.hasWin ? winKeys : keysFor("kou", t.tile, false);
+    });
+    const waitKeys = it.wait === "shanpon" ? winKeys.concat(pairKeys) : winKeys;
+
+    return {
+      ok: true, menzen: menzen, pinfu: pinfu,
+      triplets: triplets, pair: it.d.pair, pairFu: pairFu, pairKeys: pairKeys,
+      wait: it.wait, waitFu: waitFu, waitKeys: waitKeys,
+      tsumoFu: tsumoFu, koFu: koFu, total: total, fu: fu, floor: floor, steps: steps
+    };
+  }
+
+  // 役がない手（鳴いていて役牌・タンヤオ・トイトイ・染め手のどれでもない）は出さない
+  function hasYaku(hand, a){
+    if(a.menzen) return true; // ツモ、またはリーチしてロン
+    if(a.triplets.some(function(t){ return isYakuhai(t.tile, hand); })) return true;
+    const all = hand.concealed.concat([hand.win]);
+    hand.melds.forEach(function(m){ m.tiles.forEach(function(t){ all.push(t); }); });
+    if(all.every(function(t){ return !isYaochu(t); })) return true;
+    if(a.triplets.length === 4) return true;
+    const suits = new Set(all.filter(function(t){ return !isHonor(t); }).map(function(t){ return Math.floor(t / 9); }));
+    return suits.size <= 1;
+  }
+
+  // ---- 出題 ----
+  function int(rng, n){ return Math.floor(rng() * n); }
+  function pickTile(rng){
+    const r = rng();
+    if(r < 0.16) return 27 + int(rng, 7);                                   // 字牌
+    if(r < 0.36) return int(rng, 3) * 9 + (rng() < 0.5 ? 0 : 8);            // 1・9
+    return int(rng, 3) * 9 + 1 + int(rng, 7);                               // 中張牌
+  }
+
+  function randomHand(rng, koRate, kanRate){
+    const counts = new Array(34).fill(0);
+    function fits(list){
+      const add = {};
+      list.forEach(function(t){ add[t] = (add[t] || 0) + 1; });
+      return Object.keys(add).every(function(t){ return counts[t] + add[t] <= 4; });
+    }
+    function use(list){ list.forEach(function(t){ counts[t]++; }); }
+
+    const r = rng();
+    const openWanted = r < 0.62 ? 0 : r < 0.86 ? 1 : r < 0.95 ? 2 : 3;
+    const melds = [];
+    const groups = [];
+    let opened = 0, tries = 0;
+    while(melds.length + groups.length < 4){
+      if(++tries > 200) return null;
+      let list, kind;
+      if(rng() < koRate){
+        const t = pickTile(rng);
+        kind = rng() < kanRate ? "kan" : "kou";
+        list = kind === "kan" ? [t, t, t, t] : [t, t, t];
+      } else {
+        const s = int(rng, 3) * 9 + int(rng, 7);
+        kind = "shun";
+        list = [s, s + 1, s + 2];
+      }
+      if(!fits(list)) continue;
+      use(list);
+      if(opened < openWanted){
+        opened++;
+        melds.push({ type: kind === "shun" ? "chi" : kind === "kou" ? "pon" : "minkan", tiles: list });
+      } else if(kind === "kan"){
+        melds.push({ type: rng() < 0.6 ? "ankan" : "minkan", tiles: list }); // 暗槓ばかりにならないように
+      } else {
+        groups.push({ kind: kind, tiles: list });
+      }
+    }
+    let pair = null;
+    for(let k = 0; k < 100 && pair === null; k++){
+      const t = rng() < 0.3 ? 27 + int(rng, 7) : pickTile(rng);
+      if(fits([t, t])){ pair = t; use([t, t]); }
+    }
+    if(pair === null) return null;
+
+    const closed = [pair, pair];
+    groups.forEach(function(g){ g.tiles.forEach(function(t){ closed.push(t); }); });
+    const win = closed.splice(int(rng, closed.length), 1)[0];
+    closed.sort(function(a, b){ return a - b; });
+
+    const hand = {
+      melds: melds, concealed: closed, win: win,
+      tsumo: rng() < 0.45, riichi: false,
+      bakaze: 27 + int(rng, 2), jikaze: 27 + int(rng, 4)
+    };
+    hand.riichi = isMenzen(hand) && !hand.tsumo;
+    return hand;
+  }
+
+  // 出題の区分: "skip"=Q1が「いいえ」/ "trap"=6符以上あるのにテンパネなし / 1,2,3=段階（3は3段階以上）
+  function categoryOf(a){
+    if(a.koFu < 6) return "skip";
+    if(a.steps === 0) return "trap";
+    return Math.min(a.steps, 3);
+  }
+  const SETTINGS = {
+    skip: { koRate: 0.18, kanRate: 0.01 },
+    trap: { koRate: 0.3, kanRate: 0.01 },
+    1:    { koRate: 0.4, kanRate: 0.02 },
+    2:    { koRate: 0.55, kanRate: 0.08 },
+    3:    { koRate: 0.75, kanRate: 0.25 }
+  };
+
+  function generate(category, rng){
+    rng = rng || Math.random;
+    const s = SETTINGS[category];
+    for(let i = 0; i < 20000; i++){
+      const hand = randomHand(rng, s.koRate, s.kanRate);
+      if(!hand) continue;
+      const a = analyze(hand);
+      if(!a.ok || a.total > 50 || categoryOf(a) !== category || !hasYaku(hand, a)) continue; // 50符超の加符は現実離れするので出さない
+      return { hand: hand, a: a };
+    }
+    throw new Error("出題を作れませんでした: " + category);
+  }
+
+  // 10問の内訳: なし（Q1で終了）2・なし（引っかけ）1・1段階4・2段階2・3段階以上1
+  function makeSet(rng){
+    rng = rng || Math.random;
+    const cats = ["skip", "skip", "trap", 1, 1, 1, 1, 2, 2, 3];
+    for(let i = cats.length - 1; i > 0; i--){
+      const j = int(rng, i + 1);
+      const x = cats[i]; cats[i] = cats[j]; cats[j] = x;
+    }
+    return cats.map(function(c){ return generate(c, rng); });
+  }
+
+  return {
+    tileName: tileName, isYaochu: isYaochu, isYakuhai: isYakuhai, isMenzen: isMenzen,
+    analyze: analyze, hasYaku: hasYaku, categoryOf: categoryOf, generate: generate, makeSet: makeSet
+  };
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const E = TpEngine;
+  const GAME_URL = "https://kanae-project.github.io/syomona-games/games/014-tenpane-chan/";
+  const MODE_KEY = "tenpane_show_sum";
+  function safeGet(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
+  function safeSet(key, val){ try{ localStorage.setItem(key, val); }catch(e){} }
+  function $(id){ return document.getElementById(id); }
+
+  // ==== 牌の絵（端末ごとの見た目の差が出ないようにSVGで描く） ====
+  const BLUE = "#1d4e9e", GREEN = "#1c7a3c", RED = "#c62828", BLACK = "#1c1c1c";
+  function txt(x, y, size, color, s){
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + color + '" text-anchor="middle" font-weight="900" font-family="\'Yu Mincho\',\'Hiragino Mincho ProN\',serif">' + s + '</text>';
+  }
+  function dot(x, y, r, color){
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + color + '"/><circle cx="' + x + '" cy="' + y + '" r="' + (r * 0.35) + '" fill="#fff"/>';
+  }
+  function stick(x, y, h, color, rot){
+    const t = rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : "";
+    return '<g' + t + '><rect x="' + (x - 2.1) + '" y="' + (y - h / 2) + '" width="4.2" height="' + h + '" rx="2" fill="' + color + '"/>' +
+      '<rect x="' + (x - 2.6) + '" y="' + (y - 0.6) + '" width="5.2" height="1.2" fill="#fff"/></g>';
+  }
+  function pinFace(n){
+    const d = function(list, r){ return list.map(function(p){ return dot(p[0], p[1], r, p[2]); }).join(""); };
+    switch(n){
+      case 1: return '<circle cx="15" cy="20" r="11" fill="' + GREEN + '"/><circle cx="15" cy="20" r="7.5" fill="#fff"/><circle cx="15" cy="20" r="4.5" fill="' + RED + '"/>';
+      case 2: return d([[15,10,GREEN],[15,30,BLUE]], 6);
+      case 3: return d([[7.5,8,BLUE],[15,20,RED],[22.5,32,GREEN]], 5);
+      case 4: return d([[8,11,BLUE],[22,11,GREEN],[8,29,GREEN],[22,29,BLUE]], 5.5);
+      case 5: return d([[8,9,BLUE],[22,9,GREEN],[15,20,RED],[8,31,GREEN],[22,31,BLUE]], 5);
+      case 6: return d([[8,8,GREEN],[22,8,GREEN],[8,22,RED],[22,22,RED],[8,33,RED],[22,33,RED]], 5);
+      case 7: return d([[6,6,GREEN],[15,10,GREEN],[24,14,GREEN],[8,24,RED],[22,24,RED],[8,34,RED],[22,34,RED]], 4.2);
+      case 8: return d([[9,6,BLUE],[21,6,BLUE],[9,15.5,BLUE],[21,15.5,BLUE],[9,25,BLUE],[21,25,BLUE],[9,34.5,BLUE],[21,34.5,BLUE]], 4.3);
+      default: return d([[6,8,BLUE],[15,8,BLUE],[24,8,BLUE],[6,20,RED],[15,20,RED],[24,20,RED],[6,32,GREEN],[15,32,GREEN],[24,32,GREEN]], 4.2);
+    }
+  }
+  function souFace(n){
+    const s = function(list, h){ return list.map(function(p){ return stick(p[0], p[1], h, p[2] || GREEN, p[3]); }).join(""); };
+    switch(n){
+      case 1: // 一索は鳥
+        return '<path d="M8 33 L13 23 L17 27 Z" fill="' + BLUE + '"/><ellipse cx="16" cy="22" rx="7" ry="9" fill="' + GREEN + '" transform="rotate(28 16 22)"/>' +
+          '<circle cx="19" cy="11" r="5" fill="' + GREEN + '"/><circle cx="20" cy="10" r="1.3" fill="#fff"/><path d="M23 11 L28 13 L23 14.5 Z" fill="' + RED + '"/>' +
+          '<path d="M19 6 L17 2 L21 4 L23 1.5 L22.5 6.5 Z" fill="' + RED + '"/><path d="M14 31 V37 M18 31 V37" stroke="' + RED + '" stroke-width="1.6"/>';
+      case 2: return s([[15,11],[15,29,BLUE]], 15);
+      case 3: return s([[15,11,BLUE],[8,29],[22,29]], 15);
+      case 4: return s([[8,11,BLUE],[22,11],[8,29],[22,29,BLUE]], 15);
+      case 5: return s([[6.5,11],[23.5,11,BLUE],[15,20,RED],[6.5,29,BLUE],[23.5,29]], 15);
+      case 6: return s([[6.5,11],[15,11],[23.5,11],[6.5,29,BLUE],[15,29,BLUE],[23.5,29,BLUE]], 15);
+      case 7: return s([[15,7,RED]], 11) + s([[6.5,20],[15,20,BLUE],[23.5,20],[6.5,33],[15,33,BLUE],[23.5,33]], 11);
+      case 8: return s([[5,11],[11.5,11,GREEN,32],[18.5,11,GREEN,-32],[25,11]], 15) + s([[5,29,BLUE],[11.5,29,BLUE,-32],[18.5,29,BLUE,32],[25,29,BLUE]], 15);
+      default: return s([[6.5,7,RED],[15,7,BLUE],[23.5,7],[6.5,20,RED],[15,20,BLUE],[23.5,20],[6.5,33,RED],[15,33,BLUE],[23.5,33]], 11);
+    }
+  }
+  function faceSvg(t){
+    if(t < 9) return txt(15, 18, 18, BLACK, "一二三四五六七八九".charAt(t)) + txt(15, 36, 17, RED, "萬");
+    if(t < 18) return pinFace(t - 9 + 1);
+    if(t < 27) return souFace(t - 18 + 1);
+    if(t === 31) return '<rect x="5" y="6" width="20" height="28" rx="2" fill="none" stroke="' + BLUE + '" stroke-width="2.6"/>';
+    const color = t === 32 ? GREEN : t === 33 ? RED : BLACK;
+    return txt(15, 28, 23, color, "東南西北白發中".charAt(t - 27));
+  }
+  function tileSvg(t, opts){
+    opts = opts || {};
+    const back = opts.back;
+    const body = back
+      ? '<rect x="0.5" y="0.5" width="29" height="39" rx="4" fill="#e8a22a" stroke="#8a5a00"/>'
+      : '<rect x="0.5" y="0.5" width="29" height="39" rx="4" fill="#fffdf6" stroke="#8d8676"/>' + faceSvg(t);
+    const label = back ? "伏せ牌" : E.tileName(t);
+    if(opts.sideways){
+      return '<svg viewBox="0 0 40 30" role="img" aria-label="' + label + '（横向き）"><g transform="translate(0 30) rotate(-90)">' + body + '</g></svg>';
+    }
+    return '<svg viewBox="0 0 30 40" role="img" aria-label="' + label + '">' + body + '</svg>';
+  }
+  function tileHtml(t, key, opts){
+    return '<span class="tile' + (opts && opts.sideways ? ' sideways' : '') + '"' + (key ? ' data-key="' + key + '"' : '') + '>' + tileSvg(t, opts) + '</span>';
+  }
+  function miniHtml(tiles){
+    return '<span class="mini">' + tiles.map(function(t){ return tileHtml(t); }).join("") + '</span>';
+  }
+
+  // ==== ルール表 ====
+  const RULES_HTML =
+    '<details class="rules"><summary>📖 符の表を見る</summary>' +
+    '<table><tr><th>刻子・槓子</th><th>中張牌</th><th>么九牌</th></tr>' +
+    '<tr><td>明刻（ポン）</td><td>2符</td><td>4符</td></tr>' +
+    '<tr><td>暗刻</td><td>4符</td><td>8符</td></tr>' +
+    '<tr><td>明槓</td><td>8符</td><td>16符</td></tr>' +
+    '<tr><td>暗槓</td><td>16符</td><td>32符</td></tr></table>' +
+    '<table><tr><th>そのほか</th><th>符</th></tr>' +
+    '<tr><td>役牌の雀頭（連風牌もこのゲームでは2符）</td><td>2符</td></tr>' +
+    '<tr><td>カンチャン・ペンチャン・単騎待ち</td><td>2符</td></tr>' +
+    '<tr><td>ツモ</td><td>2符</td></tr></table>' +
+    '<table><tr><th>上の合計</th><th>テンパネ</th></tr>' +
+    '<tr><td>10符以下</td><td>なし</td></tr>' +
+    '<tr><td>12〜20符</td><td>1段階</td></tr>' +
+    '<tr><td>22〜30符</td><td>2段階</td></tr>' +
+    '<tr><td>32符以上</td><td>3段階以上（10符ごと）</td></tr></table>' +
+    '<ul><li>数え始めは、ツモ・鳴きが30符、門前ロンが40符。そこから上がった数が「段階」です</li>' +
+    '<li>么九牌（ヤオチュー牌）＝1・9・字牌。中張牌（チュンチャン牌）＝2〜8</li>' +
+    '<li>ロンで完成した刻子は明刻扱いです</li>' +
+    '<li>ピンフと七対子は符が決まっているので、テンパネしません</li>' +
+    '<li>このゲームは符だけを扱います（満貫以上では、符が増えても点数は変わりません）</li></ul></details>';
+  document.querySelectorAll(".rules-slot").forEach(function(el){ el.innerHTML = RULES_HTML; });
+
+  // ==== モード ====
+  function showSum(){ return safeGet(MODE_KEY) !== "0"; }
+  const modeBtns = document.querySelectorAll("#modeSeg button");
+  let mode = showSum() ? "show" : "hide";
+  function renderMode(){ modeBtns.forEach(function(b){ b.classList.toggle("on", b.dataset.mode === mode); }); }
+  modeBtns.forEach(function(b){
+    b.addEventListener("click", function(){
+      mode = b.dataset.mode;
+      safeSet(MODE_KEY, mode === "show" ? "1" : "0");
+      renderMode();
+    });
+  });
+  renderMode();
+
+  function showScreen(id){
+    ["screenIntro", "screenQuiz", "screenResult"].forEach(function(s){ $(s).classList.toggle("hidden", s !== id); });
+  }
+
+  // ==== クイズ本体 ====
+  let quiz = null; // { list:[{hand, a, picked, correct, miss}], idx, correct, step, items }
+  const WAIT_NAMES = { ryanmen: "両面", kanchan: "カンチャン", penchan: "ペンチャン", tanki: "単騎", shanpon: "シャンポン" };
+  const STEP_LABELS = ["テンパネなし", "1段階", "2段階", "3段階以上"];
+  const MELD_LABELS = { chi: "チー", pon: "ポン", minkan: "明槓", ankan: "暗槓" };
+
+  function renderBoard(){
+    const h = quiz.list[quiz.idx].hand;
+    const windName = function(w){ return E.tileName(w); };
+    let chips = '<span class="chip">場風 ' + windName(h.bakaze) + '</span><span class="chip">自風 ' + windName(h.jikaze) + '</span>';
+    chips += h.tsumo ? '<span class="chip tsumo">ツモ</span>' : '<span class="chip ron">ロン</span>';
+    if(h.riichi) chips += '<span class="chip riichi">リーチ</span>';
+    chips += E.isMenzen(h) ? '<span class="chip">門前</span>' : '<span class="chip naki">鳴きあり</span>';
+    $("info").innerHTML = chips;
+    $("concealedRow").innerHTML = h.concealed.map(function(t, i){ return tileHtml(t, "c" + i); }).join("");
+
+    let second = '<div class="set"><div class="set-tiles">' + tileHtml(h.win, "w") + '</div><div class="set-label">' + (h.tsumo ? "ツモ牌" : "ロン牌") + '</div></div>';
+    h.melds.forEach(function(m, i){
+      const tiles = m.tiles.map(function(t, k){
+        const key = "m" + i + "-" + k;
+        if(m.type === "ankan") return tileHtml(t, key, { back: (k === 0 || k === 3) });
+        return tileHtml(t, key, { sideways: k === 0 });
+      }).join("");
+      second += '<div class="set"><div class="set-tiles">' + tiles + '</div><div class="set-label">' + MELD_LABELS[m.type] + '</div></div>';
+    });
+    $("secondRow").innerHTML = second;
+  }
+
+  function spotlight(keys){
+    const lit = new Set(keys || []);
+    $("board").classList.toggle("spot", !!keys);
+    $("board").querySelectorAll(".tile").forEach(function(el){ el.classList.toggle("lit", lit.has(el.dataset.key)); });
+  }
+
+  // ---- 符の内訳 ----
+  function tileAt(h, key){
+    if(key === "w") return h.win;
+    if(key.charAt(0) === "c") return h.concealed[Number(key.slice(1))];
+    const p = key.slice(1).split("-");
+    return h.melds[Number(p[0])].tiles[Number(p[1])];
+  }
+  function tripletItem(t){
+    const kindName = t.kind === "kan" ? (t.open ? "明槓" : "暗槓") : (t.open ? "明刻" : "暗刻");
+    const tiles = [];
+    for(let i = 0; i < (t.kind === "kan" ? 4 : 3); i++) tiles.push(t.tile);
+    return { tiles: tiles, name: (E.isYaochu(t.tile) ? "么九牌" : "中張牌") + "の" + kindName + (t.byRon ? "（ロンで完成→明刻）" : ""), fu: t.fu };
+  }
+  function itemsFor(step, item){
+    const a = item.a, h = item.hand;
+    if(step === "ko") return a.triplets.map(tripletItem);
+    if(step === "pair") return [{ tiles: [a.pair, a.pair], name: E.isYakuhai(a.pair, h) ? "役牌の雀頭" : "役牌ではない雀頭", fu: a.pairFu }];
+    if(step === "wait"){
+      // 和了り牌が来る前の形を見せる
+      const before = a.waitKeys.filter(function(k){ return k !== "w"; }).map(function(k){ return tileAt(h, k); }).sort(function(x, y){ return x - y; });
+      return [{ tiles: before, name: "この形で" + E.tileName(h.win) + "を待つ：" + WAIT_NAMES[a.wait] + "待ち", fu: a.waitFu }];
+    }
+    return [{ tiles: [h.win], name: h.tsumo ? "ツモ和了り" : "ロン和了り", fu: a.tsumoFu }];
+  }
+  function fuListHtml(items, withFu){
+    if(!items.length) return '<ul class="fu-list"><li><span class="name">刻子・槓子はありません</span>' + (withFu ? '<span class="pts">0符</span>' : '') + '</li></ul>';
+    return '<ul class="fu-list">' + items.map(function(x){
+      return '<li>' + miniHtml(x.tiles) + '<span class="name">' + x.name + '</span>' + (withFu ? '<span class="pts">＋' + x.fu + '符</span>' : '') + '</li>';
+    }).join("") + '</ul>';
+  }
+
+  const QUESTIONS = {
+    ko:    { main: "刻子・槓子の符は、合わせて6符以上ある？", hint: "么九牌の暗刻は1つで8符。ロンで完成した刻子は明刻扱いだよ" },
+    pair:  { main: "雀頭は役牌？", hint: "三元牌（白發中）・場風・自風が役牌だよ" },
+    wait:  { main: "待ちはカンチャン・ペンチャン・単騎？", hint: "和了り牌を抜いた形で、何を待っていたかを見てね" },
+    tsumo: { main: "ツモ和了り？", hint: "ツモなら2符つくよ" },
+    final: { main: "この手は何段階テンパネする？", hint: "合計12符で1段階、そこから10符ごとに1段階ずつ" }
+  };
+  const ORDER = ["ko", "pair", "wait", "tsumo", "final"];
+  function truth(step, a){
+    if(step === "ko") return a.koFu >= 6;
+    if(step === "pair") return a.pairFu > 0;
+    if(step === "wait") return a.waitFu > 0;
+    return a.tsumoFu > 0;
+  }
+  function keysFor(step, a){
+    if(step === "ko") return a.triplets.reduce(function(all, t){ return all.concat(t.keys); }, []);
+    if(step === "pair") return a.pairKeys;
+    if(step === "wait") return a.waitKeys;
+    return ["w"];
+  }
+  function sumSoFar(a, stepIdx){
+    const parts = [a.koFu, a.pairFu, a.waitFu, a.tsumoFu];
+    return parts.slice(0, stepIdx + 1).reduce(function(s, v){ return s + v; }, 0);
+  }
+  function renderSumBar(){
+    const item = quiz.list[quiz.idx];
+    const visible = mode === "show" && quiz.revealed > 0;
+    $("sumBar").classList.toggle("hidden", !visible);
+    if(visible) $("sumBar").textContent = "ここまでの符の合計：" + sumSoFar(item.a, quiz.revealed - 1) + "符";
+  }
+
+  function startQuiz(){
+    quiz = { list: E.makeSet().map(function(r){ return { hand: r.hand, a: r.a, correct: false, miss: 0, picked: null }; }), idx: 0, correct: 0, step: 0, revealed: 0 };
+    showScreen("screenQuiz");
+    showHand();
+  }
+  function showHand(){
+    quiz.step = 0;
+    quiz.revealed = 0;
+    $("progQ").textContent = "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
+    $("progScore").textContent = "正解 " + quiz.correct;
+    renderBoard();
+    askStep();
+  }
+
+  function askStep(){
+    const step = ORDER[quiz.step];
+    spotlight(null);
+    renderSumBar();
+    $("feedback").classList.add("hidden");
+    $("askArea").classList.remove("hidden");
+    $("qMain").textContent = QUESTIONS[step].main;
+    $("qHint").textContent = QUESTIONS[step].hint;
+    $("qHint").classList.toggle("hidden", mode !== "show");
+    const box = $("choices");
+    box.innerHTML = "";
+    const isFinal = step === "final";
+    box.className = isFinal ? "steps-choice" : "yesno";
+    const options = isFinal ? STEP_LABELS.map(function(l, i){ return [l, i]; }) : [["はい", true], ["いいえ", false]];
+    options.forEach(function(o){
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice";
+      b.textContent = o[0];
+      b.addEventListener("click", function(){ if(isFinal) answerFinal(o[1]); else answerYesNo(o[1]); });
+      box.appendChild(b);
+    });
+    scrollToBoard();
+  }
+  // 照らした手牌が画面から消えないように、いつも手牌を上に合わせる
+  function scrollToBoard(){
+    $("progQ").parentNode.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // 最後の種明かし（合計→符→何段階）
+  function revealHtml(item){
+    const a = item.a, h = item.hand;
+    let items = [];
+    ["ko", "pair", "wait", "tsumo"].forEach(function(s){
+      items = items.concat(itemsFor(s, item).filter(function(x){ return x.fu > 0; }));
+    });
+    // ピンフは符が固定なので、足し算の内訳は出さない
+    const list = a.pinfu ? "" : items.length ? fuListHtml(items, true) : '<div>付く符はありません。</div>';
+    const menzenRon = a.menzen && !h.tsumo;
+    let calc;
+    if(a.pinfu){
+      calc = 'ピンフの' + (h.tsumo ? 'ツモは20符' : 'ロンは30符') + 'で固定<span class="big">テンパネなし</span>';
+    } else {
+      const raw = 20 + (menzenRon ? 10 : 0) + a.total;
+      calc = '符の合計 ' + a.total + '符<br>' +
+        '基本20' + (menzenRon ? '＋門前ロン10' : '') + '＋' + a.total + '＝' + raw + '符 → <b>' + a.fu + '符</b>' +
+        (raw === 20 ? '（鳴いたロンは最低30符）' : '') +
+        '<span class="big">' + (a.steps === 0
+          ? 'テンパネなし（' + a.fu + '符）'
+          : a.floor + '符 → ' + a.fu + '符：' + a.steps + '段階テンパネ！') + '</span>';
+    }
+    return list + '<div class="calc">' + calc + '</div>';
+  }
+
+  function showFeedback(ok, head, bodyHtml, nextLabel, onNext){
+    $("askArea").classList.add("hidden");
+    $("fbHead").className = "fb-head " + (ok ? "ok" : "ng");
+    $("fbHead").textContent = head;
+    $("fbBody").innerHTML = bodyHtml;
+    $("nextBtn").textContent = nextLabel;
+    $("nextBtn").onclick = onNext;
+    $("feedback").classList.remove("hidden");
+  }
+
+  function finishLabel(){ return quiz.idx === quiz.list.length - 1 ? "結果を見る" : "次の問題へ"; }
+  function goNextHand(){
+    if(quiz.idx >= quiz.list.length - 1){ showResult(); return; }
+    quiz.idx++;
+    showHand();
+  }
+
+  function answerYesNo(val){
+    if(ORDER[quiz.step] === "final") return;
+    const item = quiz.list[quiz.idx];
+    const step = ORDER[quiz.step];
+    const right = truth(step, item.a);
+    const ok = (val === right);
+    if(!ok) item.miss++;
+    spotlight(keysFor(step, item.a));
+    quiz.revealed = quiz.step + 1;
+    renderSumBar();
+
+    const stopHere = step === "ko" && !right;
+    let head = ok ? "⭕ そのとおり！" : "❌ ちがうよ！ 正しくは「" + (right ? "はい" : "いいえ") + "」";
+    // かくすモードでは、正解した時は符の数字を出さない（間違えた時は教えるために出す）
+    let body = stopHere ? "" : fuListHtml(itemsFor(step, item), mode === "show" || !ok);
+
+    if(stopHere){
+      item.correct = ok;
+      if(ok) quiz.correct++;
+      $("progScore").textContent = "正解 " + quiz.correct;
+      head += "　ここで終了：テンパネなし";
+      body = (item.a.triplets.length ? "" : "<div>刻子・槓子はありません。</div>") +
+        "<div>刻子が6符に届かないと、雀頭・待ち・ツモを全部足しても10符までです。</div>" + revealHtml(item);
+      showFeedback(ok, head, body, finishLabel(), goNextHand);
+    } else {
+      showFeedback(ok, head, body, "次へ", function(){ quiz.step++; askStep(); });
+    }
+    scrollToBoard();
+  }
+
+  function answerFinal(pick){
+    const item = quiz.list[quiz.idx];
+    const right = Math.min(item.a.steps, 3);
+    const ok = pick === right;
+    item.picked = pick;
+    item.correct = ok;
+    if(ok) quiz.correct++;
+    else item.miss++;
+    $("progScore").textContent = "正解 " + quiz.correct;
+    let lit = [];
+    item.a.triplets.forEach(function(t){ lit = lit.concat(t.keys); });
+    if(item.a.pairFu) lit = lit.concat(item.a.pairKeys);
+    if(item.a.waitFu) lit = lit.concat(item.a.waitKeys);
+    if(item.a.tsumoFu) lit.push("w");
+    spotlight(lit);
+    $("sumBar").classList.add("hidden");
+    showFeedback(ok, ok ? "⭕ 正解！ " + STEP_LABELS[right] : "❌ 残念… 正解は「" + STEP_LABELS[right] + "」", revealHtml(item), finishLabel(), goNextHand);
+    scrollToBoard();
+  }
+
+  // ==== 結果 ====
+  function titleFor(n){
+    if(n === 10) return "テンパネ免許皆伝";
+    if(n >= 8) return "符ハネ名人";
+    if(n >= 5) return "テンパネ見習い";
+    if(n >= 2) return "まだハネない";
+    return "30符ひとすじ";
+  }
+  function showResult(){
+    $("resScore").textContent = quiz.correct + " / " + quiz.list.length;
+    $("resTitle").textContent = "称号：" + titleFor(quiz.correct);
+    $("review").innerHTML = quiz.list.map(function(item, k){
+      const a = item.a;
+      const answer = a.steps === 0 ? "テンパネなし" : a.floor + "符→" + a.fu + "符（" + a.steps + "段階）";
+      return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + (item.correct ? "⭕" : "❌") + " 第" + (k + 1) + "問</b>　" +
+        answer + (item.miss ? "　途中のミス " + item.miss + "回" : "　ノーミス") + "</li>";
+    }).join("");
+    showScreen("screenResult");
+    window.scrollTo(0, 0);
+  }
+
+  $("startBtn").addEventListener("click", startQuiz);
+  $("retryBtn").addEventListener("click", startQuiz);
+  $("homeBtn").addEventListener("click", function(){ quiz = null; showScreen("screenIntro"); window.scrollTo(0, 0); });
+
+  // ==== Xシェア（window.open方式） ====
+  $("xShareBtn").addEventListener("click", function(){
+    let text = "「テンパネちゃん」で";
+    if(quiz && !$("screenResult").classList.contains("hidden")){
+      text += quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
+    } else {
+      text += "何段階テンパネするか修行中🀄";
+    }
+    text += "\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
+    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+  });
+})();
+</script>
+</body>
+</html>
