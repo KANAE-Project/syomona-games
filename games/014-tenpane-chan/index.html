@@ -129,7 +129,7 @@
     background:var(--card); border:2px solid #f3cdd9; border-left:6px solid var(--ok); border-radius:12px; padding:6px 8px;
   }
   .row.ng{ border-left-color:var(--ng); }
-  .row-head{ display:flex; justify-content:space-between; gap:8px; font-size:.84rem; font-weight:900; line-height:1.5; }
+  .row-head{ display:flex; justify-content:space-between; gap:6px; font-size:.8rem; font-weight:900; line-height:1.5; }
   .row-a{ white-space:nowrap; color:var(--ok); }
   .row.ng .row-a{ color:var(--ng); }
   .row-detail{ display:flex; flex-wrap:wrap; gap:3px 10px; margin-top:3px; align-items:center; font-size:.74rem; line-height:1.4; }
@@ -151,6 +151,12 @@
   }
   .row.foul{ border-left-color:var(--ng); cursor:default; }
   .row.foul .row-a{ color:var(--ng); }
+  .fu-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:6px 0 10px; }
+  .now .choice.sel{ background:var(--ink); color:#fff; }
+  .now .choice[data-fu], .now .choice[data-st]{ padding:9px 2px; font-size:1rem; }
+  .now .primary-btn{ margin:11px auto 0; padding:12px; }
+  .now .primary-btn:disabled{ opacity:.4; cursor:default; }
+  #screenQuiz.hard .rules-slot{ display:none; }
   .row.open{ border-left-color:var(--accent2); }
   .row.open .row-a{ color:#8a6300; }
   .now{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:8px 10px 11px; }
@@ -216,13 +222,15 @@
           <li>ツモ和了り？</li>
           <li>何段階テンパネする？</li>
         </ol>
-        4翻以上の手（役満も）には「<b>4翻以上！</b>」を押してね（テンパネは関係なし）。
+        4翻以上の手（役満も）には「<b>4翻以上！</b>」を押してね（テンパネは関係なし）。<br>
+        <b>激ムズ</b>は質問なし。手牌だけ見て「何符・何段階」を答えてね。
       </div>
       <div class="rules-slot"></div>
-      <div class="mode-label">合計の符は見せる？</div>
+      <div class="mode-label">コースを選んでね（合計の符は見せる？）</div>
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="show">見せる<small>やさしい</small></button>
         <button type="button" data-mode="hide">かくす<small>自分で足す</small></button>
+        <button type="button" data-mode="hard">激ムズ<small>ガイドなし</small></button>
       </div>
       <button type="button" id="startBtn" class="primary-btn">10問チャレンジ！</button>
     </div>
@@ -807,14 +815,15 @@ var TpEngine = (function(){
   document.querySelectorAll(".rules-slot").forEach(function(el){ el.innerHTML = RULES_HTML; });
 
   // ==== モード ====
-  function showSum(){ return safeGet(MODE_KEY) !== "0"; }
+  const MODE_VALUES = { show: "1", hide: "0", hard: "2" };
+  function loadMode(){ const v = safeGet(MODE_KEY); return v === "0" ? "hide" : v === "2" ? "hard" : "show"; }
   const modeBtns = document.querySelectorAll("#modeSeg button");
-  let mode = showSum() ? "show" : "hide";
+  let mode = loadMode();
   function renderMode(){ modeBtns.forEach(function(b){ b.classList.toggle("on", b.dataset.mode === mode); }); }
   modeBtns.forEach(function(b){
     b.addEventListener("click", function(){
       mode = b.dataset.mode;
-      safeSet(MODE_KEY, mode === "show" ? "1" : "0");
+      safeSet(MODE_KEY, MODE_VALUES[mode]);
       renderMode();
     });
   });
@@ -932,7 +941,7 @@ var TpEngine = (function(){
       // かくすモードは、1問が終わるまで正解した行の符の数字を出さない（間違えた行は教えるために出す）
       const withFu = mode === "show" || !rec.ok || quiz.done;
       body = '<span class="row-detail">' + detailHtml(rec.step, item, withFu) +
-        (mode === "show" ? '<span class="row-total">計' + sumSoFar(item.a, i) + '符</span>' : '') + '</span>';
+        (mode !== "hide" ? '<span class="row-total">計' + sumSoFar(item.a, i) + '符</span>' : '') + '</span>';
       if(!rec.ok) body += '<span class="row-fix">正しくは「' + (rec.val ? "いいえ" : "はい") + '」</span>';
     }
     const kind = rec.opened ? "open" : rec.ok ? "ok" : "ng";
@@ -956,6 +965,34 @@ var TpEngine = (function(){
       '</div>' +
       (step === "final" && quiz.skip ? '<button type="button" class="back-step" data-skip="0">← 質問に戻る</button>' : '') +
       '</div>';
+  }
+
+  // 激ムズ：質問もヒントもなし。何符・何段階を選んで回答する
+  const FU_CHOICES = [20, 30, 40, 50, 60, 70, 80]; // 加符50符までの出題なので80符が上限
+  function hardHtml(){
+    const sel = quiz.sel;
+    return '<div class="now"><span class="who">テンパネちゃん</span><div class="q-main">何符？</div><div class="fu-grid">' +
+      FU_CHOICES.map(function(f){ return '<button type="button" class="choice' + (sel.fu === f ? ' sel' : '') + '" data-fu="' + f + '">' + f + '符</button>'; }).join("") +
+      '</div><div class="q-main">何段階テンパネ？</div><div class="steps-choice">' +
+      STEP_LABELS.map(function(l, i){ return '<button type="button" class="choice' + (sel.steps === i ? ' sel' : '') + '" data-st="' + i + '">' + l + '</button>'; }).join("") +
+      '</div><button type="button" class="primary-btn" data-submit="1"' + (sel.fu === null || sel.steps === null ? ' disabled' : '') + '>これで回答</button>' +
+      (current().foul ? '' : '<div class="sub-choices"><button type="button" class="yakuman-btn" data-big="1">👑 4翻以上！</button></div>') +
+      '</div>';
+  }
+  function submitHard(){
+    const item = current(), a = item.a, sel = quiz.sel;
+    if(quiz.done || sel.fu === null || sel.steps === null) return;
+    const right = !a.big && sel.fu === a.fu && sel.steps === Math.min(a.steps, 3);
+    item.hard = { fu: sel.fu, steps: sel.steps };
+    quiz.done = true;
+    item.correct = right && !item.foul;
+    if(item.correct) quiz.correct++;
+    if(!right) item.miss++;
+    // 答え合わせ用に、4つの確認ポイントを全部開く
+    if(!a.big) ["ko", "pair", "wait", "tsumo"].forEach(function(s){ item.log.push({ step: s, val: truth(s, a), ok: true, opened: true }); });
+    light(a.big ? allKeys(item.hand) : keysFor("final", a), 0, -1);
+    renderFlow();
+    $("flow").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   // 1問の締め（合計→符→何段階）
@@ -987,11 +1024,15 @@ var TpEngine = (function(){
         '<div class="result-note">役満は点数が決まっているので、符がいくつでも変わりません。</div></div>' + nextButtonHtml();
     }
     const last = item.log[item.log.length - 1];
-    const stopped = last.step === "ko"; // Q1が「いいえ」で終了
+    const stopped = !item.hard && last.step === "ko"; // Q1が「いいえ」で終了
     const label = STEP_LABELS[Math.min(a.steps, 3)];
-    const right = last.ok; // 回答そのものが合っていたか
+    // 回答そのものが合っていたか
+    const right = item.hard ? item.hard.fu === a.fu && item.hard.steps === Math.min(a.steps, 3) : last.ok;
     let head, note = "";
-    if(stopped){
+    if(item.hard){
+      head = markSvg(item.correct) + (right ? " 正解！ " : " 残念… 正解は ") + a.fu + "符・" + label;
+      if(!right) note = '<div class="result-note">あなたの回答：' + item.hard.fu + '符・' + STEP_LABELS[item.hard.steps] + '</div>';
+    } else if(stopped){
       head = markSvg(item.correct) + (right ? " 正解！" : " 残念…") + " ここで終了：テンパネなし";
       note = '<div class="result-note">刻子が6符に届かないと、雀頭・待ち・ツモを全部足しても10符までです。</div>';
     } else {
@@ -1023,7 +1064,7 @@ var TpEngine = (function(){
       rows.splice(item.foulAt, 0, '<div class="row foul"><span class="row-head"><span>👑 4翻以上！</span><span class="row-a">お手つき ' + markSvg(false) + '</span></span><span class="row-detail">この手は3翻以下です：' + yakuText(item.a) + '</span></div>');
     }
     let html = rows.join("");
-    html += quiz.done ? resultHtml(item) : questionHtml(quiz.skip ? "final" : ORDER[item.log.length]);
+    html += quiz.done ? resultHtml(item) : mode === "hard" ? hardHtml() : questionHtml(quiz.skip ? "final" : ORDER[item.log.length]);
     $("flow").innerHTML = html;
     $("progScore").textContent = "正解 " + quiz.correct;
   }
@@ -1040,12 +1081,14 @@ var TpEngine = (function(){
     if(quiz) clearTimeout(quiz.timer);
     quiz = { list: E.makeSet().map(function(r){ return { hand: r.hand, a: r.a, correct: false, miss: 0, log: [] }; }),
       idx: 0, correct: 0, done: false, timer: null, litRow: -1 };
+    $("screenQuiz").classList.toggle("hard", mode === "hard");
     showScreen("screenQuiz");
     showHand();
   }
   function showHand(){
     quiz.done = false;
     quiz.skip = false;
+    quiz.sel = { fu: null, steps: null };
     $("progQ").textContent = "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
     renderBoard();
     light(null);
@@ -1125,6 +1168,9 @@ var TpEngine = (function(){
     if(!b) return;
     if(b.id === "nextBtn"){ goNextHand(); return; }
     if(b.dataset.big !== undefined){ callBig(); return; }
+    if(b.dataset.fu !== undefined){ quiz.sel.fu = Number(b.dataset.fu); renderFlow(); return; }
+    if(b.dataset.st !== undefined){ quiz.sel.steps = Number(b.dataset.st); renderFlow(); return; }
+    if(b.dataset.submit !== undefined){ submitHard(); return; }
     if(b.dataset.skip !== undefined){
       quiz.skip = b.dataset.skip === "1";
       renderFlow();
@@ -1150,13 +1196,15 @@ var TpEngine = (function(){
   }
   function showResult(){
     $("resScore").textContent = quiz.correct + " / " + quiz.list.length;
-    $("resTitle").textContent = "称号：" + titleFor(quiz.correct);
+    $("resTitle").textContent = (mode === "hard" ? "激ムズの称号：" : "称号：") + titleFor(quiz.correct);
     $("review").innerHTML = quiz.list.map(function(item, k){
       const a = item.a;
       const answer = a.big ? (a.yakuman.length ? "役満（" + a.yakuman.join("・") + "）" : a.han + "翻（" + rankName(a.han) + "）") + (item.caught ? "見抜いた" : "見逃し")
         : (a.steps === 0 ? "テンパネなし" : a.floor + "符→" + a.fu + "符（" + a.steps + "段階）") + (item.foul ? "　お手つき" : "");
       return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
-        answer + (item.skipped ? "　💡もうわかった" : "") + (item.miss ? "　ミス " + item.miss + "回" : "　ノーミス") + "</li>";
+        answer + (item.skipped ? "　💡もうわかった" : "") +
+        (mode !== "hard" ? (item.miss ? "　ミス " + item.miss + "回" : "　ノーミス")
+          : item.hard && !item.correct && !a.big ? "　あなた：" + item.hard.fu + "符・" + STEP_LABELS[item.hard.steps] : "") + "</li>";
     }).join("");
     showScreen("screenResult");
     window.scrollTo(0, 0);
@@ -1170,7 +1218,7 @@ var TpEngine = (function(){
   $("xShareBtn").addEventListener("click", function(){
     let text = "「テンパネちゃん」で";
     if(quiz && !$("screenResult").classList.contains("hidden")){
-      text += quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
+      text += (mode === "hard" ? "激ムズコース" : "") + quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
     } else {
       text += "何段階テンパネするか修行中🀄";
     }
