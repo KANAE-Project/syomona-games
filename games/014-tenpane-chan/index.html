@@ -169,6 +169,18 @@
   .result-head{ font-size:1.05rem; font-weight:900; line-height:1.5; }
   .result-head.ok{ color:var(--ok); }
   .result-head.ng{ color:var(--ng); }
+  .verdict{ font-size:1.8rem; font-weight:900; line-height:1.4; text-align:center; color:#fff; border-radius:10px; padding:8px; margin-bottom:8px; animation:verdict-pop .3s ease-out; }
+  .verdict.ok{ background:var(--ok); }
+  .verdict.ng{ background:var(--ng); }
+  .verdict .mark circle, .verdict .mark path{ stroke:#fff; }
+  @keyframes verdict-pop{ from{ transform:scale(.6); opacity:0; } 70%{ transform:scale(1.06); } to{ transform:scale(1); opacity:1; } }
+  .result.ok{ border-color:var(--ok); background:#f1f8ff; }
+  .result.ng{ border-color:var(--ng); background:#fff3f3; }
+  .stage.res-ok{ background:#cde6ff; box-shadow:0 0 0 5px var(--ok); }
+  .stage.res-ng{ background:#ffd0d0; box-shadow:0 0 0 5px var(--ng); }
+  .flow-list .row, #review li.ok{ background:#e6f3ff; }
+  .flow-list .row.ng, .flow-list .row.foul, #review li.ng{ background:#ffe3e3; }
+  .flow-list .row.open{ background:#fff8e1; }
   .result-note{ font-size:.76rem; line-height:1.6; }
   .calc{ background:#fff8e1; border-radius:10px; padding:7px 10px; margin-top:6px; font-size:.8rem; line-height:1.7; font-weight:bold; }
   .calc .big{ display:block; font-size:1.05rem; color:var(--accent-dark); font-weight:900; }
@@ -832,7 +844,14 @@ var TpEngine = (function(){
   });
   renderMode();
 
+  // 答え合わせの間だけ、背景を正解=青／不正解=赤にする（null で元に戻す）
+  function tintStage(ok){
+    const stage = document.querySelector(".stage");
+    stage.classList.toggle("res-ok", ok === true);
+    stage.classList.toggle("res-ng", ok === false);
+  }
   function showScreen(id){
+    tintStage(null);
     ["screenIntro", "screenQuiz", "screenResult"].forEach(function(s){ $(s).classList.toggle("hidden", s !== id); });
   }
 
@@ -996,7 +1015,7 @@ var TpEngine = (function(){
     if(!a.big) ["ko", "pair", "wait", "tsumo"].forEach(function(s){ item.log.push({ step: s, val: truth(s, a), ok: true, opened: true }); });
     light(a.big ? allKeys(item.hand) : keysFor("final", a), 0, -1);
     renderFlow();
-    $("flow").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showLatest();
   }
 
   // 1問の締め（合計→符→何段階）
@@ -1012,17 +1031,19 @@ var TpEngine = (function(){
     return a.yaku.map(function(y){ return y.name + " " + y.han; }).join("＋") + "＝" + a.han + "翻";
   }
   function rankName(han){ return han >= 13 ? "数え役満" : han >= 11 ? "三倍満" : han >= 8 ? "倍満" : han >= 6 ? "跳満" : "満貫"; }
+  function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + '</div>'; }
+  function resultOpen(item){ return '<div class="result ' + (item.correct ? "ok" : "ng") + '">' + verdictHtml(item.correct); }
   function resultHtml(item){
     const a = item.a, h = item.hand;
     if(a.big && !a.yakuman.length){
-      return '<div class="result"><div class="result-head ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) +
-        (item.correct ? " 見抜いた！ " : " 見逃し！ ") + a.han + '翻（' + rankName(a.han) + '）</div>' +
+      return resultOpen(item) + '<div class="result-head ' + (item.correct ? "ok" : "ng") + '">' +
+        (item.correct ? "見抜いた！ " : "見逃し！ ") + a.han + '翻（' + rankName(a.han) + '）</div>' +
         '<div class="calc">' + yakuText(a) + '<span class="big">テンパネは関係なし！</span></div>' +
         '<div class="result-note">' + (a.han === 4 ? "4翻は30符でも切り上げ満貫なので、符が増えても点数は変わりません。" : "5翻以上は翻数だけで点数が決まるので、符は関係ありません。") + '</div></div>' + nextButtonHtml();
     }
     if(a.yakuman.length){
-      return '<div class="result"><div class="result-head ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) +
-        (item.correct ? " 見抜いた！ " : " 見逃し！ ") + '役満：' + a.yakuman.join("・") + '</div>' +
+      return resultOpen(item) + '<div class="result-head ' + (item.correct ? "ok" : "ng") + '">' +
+        (item.correct ? "見抜いた！ " : "見逃し！ ") + '役満：' + a.yakuman.join("・") + '</div>' +
         '<div class="calc">' + a.yakuman.map(function(n){ return n + "＝" + YAKUMAN_NOTES[n]; }).join("<br>") +
         '<span class="big">テンパネは関係なし！</span></div>' +
         '<div class="result-note">役満は点数が決まっているので、符がいくつでも変わりません。</div></div>' + nextButtonHtml();
@@ -1034,13 +1055,13 @@ var TpEngine = (function(){
     const right = item.hard ? item.hard.fu === a.fu && item.hard.steps === Math.min(a.steps, 3) : last.ok;
     let head, note = "";
     if(item.hard){
-      head = markSvg(item.correct) + (right ? " 正解！ " : " 残念… 正解は ") + a.fu + "符・" + label;
+      head = (right ? "" : "正解は ") + a.fu + "符・" + label;
       if(!right) note = '<div class="result-note">あなたの回答：' + item.hard.fu + '符・' + STEP_LABELS[item.hard.steps] + '</div>';
     } else if(stopped){
-      head = markSvg(item.correct) + (right ? " 正解！" : " 残念…") + " ここで終了：テンパネなし";
+      head = "ここで終了：テンパネなし";
       note = '<div class="result-note">刻子が6符に届かないと、雀頭・待ち・ツモを全部足しても10符までです。</div>';
     } else {
-      head = markSvg(item.correct) + (right ? " 正解！ " + label : " 残念… 正解は「" + label + "」");
+      head = right ? label : "正解は「" + label + "」";
     }
     const menzenRon = a.menzen && !h.tsumo;
     let calc;
@@ -1056,10 +1077,20 @@ var TpEngine = (function(){
           : a.floor + '符 → ' + a.fu + '符：' + a.steps + '段階テンパネ！') + '</span>';
     }
     if(item.foul) note += '<div class="result-note">「4翻以上！」のお手つきがあるので、この問題は不正解です。</div>';
-    return '<div class="result"><div class="result-head ' + (item.correct ? "ok" : "ng") + '">' + head + '</div>' + note +
+    return resultOpen(item) + '<div class="result-head ' + (item.correct ? "ok" : "ng") + '">' + head + '</div>' + note +
       '<div class="calc">' + calc + '</div><div class="result-note">役：' + yakuText(a) + '</div></div>' + nextButtonHtml();
   }
 
+  // 答え合わせが出たら、「正解！／不正解」の帯が固定表示の手牌のすぐ下に来るように送る
+  function showLatest(){
+    const v = $("flow").querySelector(".verdict");
+    if(v){
+      const top = v.parentNode.getBoundingClientRect().top + window.scrollY - $("board").offsetHeight - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    } else {
+      $("flow").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
   function current(){ return quiz.list[quiz.idx]; }
   function renderFlow(){
     const item = current();
@@ -1071,6 +1102,7 @@ var TpEngine = (function(){
     html += quiz.done ? resultHtml(item) : mode === "hard" ? hardHtml() : questionHtml(quiz.skip ? "final" : ORDER[item.log.length]);
     $("flow").innerHTML = html;
     $("progScore").textContent = "正解 " + quiz.correct;
+    tintStage(quiz.done ? item.correct : null);
   }
 
   // 照らす。ms を指定すると、その時間で元に戻る（次の質問で手牌が読めるように）
@@ -1139,7 +1171,7 @@ var TpEngine = (function(){
     if(finished && isBig) light(allKeys(item.hand), 0, -1);
     else light(keysFor(step, item.a), finished ? 0 : (ok ? 1500 : 2600), i);
     renderFlow();
-    $("flow").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showLatest();
   }
 
   function allKeys(h){
@@ -1164,7 +1196,7 @@ var TpEngine = (function(){
       item.miss++;
     }
     renderFlow();
-    $("flow").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showLatest();
   }
 
   $("flow").addEventListener("click", function(e){
@@ -1178,7 +1210,7 @@ var TpEngine = (function(){
     if(b.dataset.skip !== undefined){
       quiz.skip = b.dataset.skip === "1";
       renderFlow();
-      $("flow").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      showLatest();
       return;
     }
     if(b.dataset.yn !== undefined){ answer(b.dataset.yn === "1"); return; }
