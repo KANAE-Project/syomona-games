@@ -87,6 +87,11 @@
   .q-main{ font-size:1rem; font-weight:900; line-height:1.5; }
   .q-hint{ font-size:.72rem; opacity:.75; line-height:1.5; }
   .yaku-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 12px; }
+  .yaku-grid .wide{ grid-column:1 / -1; }
+  .han-note{ font-size:.76rem; font-weight:900; color:var(--accent-dark); }
+  .chip.dora{ display:inline-flex; align-items:center; gap:5px; background:#ffe34d; color:#3a2a00; }
+  .dora-face{ display:inline-block; width:20px; line-height:0; }
+  .dora-face svg{ width:100%; height:auto; display:block; }
   .han-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:8px; }
   .choice{ cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:14px; padding:10px 4px; font-size:1rem; font-weight:900; box-shadow:0 3px 0 rgba(0,0,0,.25); }
   .choice.sel{ background:var(--ink); color:#fff; }
@@ -192,7 +197,7 @@
       <div class="bubble">
         <span class="who">ヤクミちゃん</span>
         麻雀は<b>役が1つもないとアガれない</b>の。まずは役を覚えよう！<br>
-        「<b>覚える</b>」でカードを読んで、「<b>やさしめ</b>」で確かめてね。どこから始めてもOK。
+        「<b>覚える</b>」でカードを読んで、「<b>やさしめ</b>」で確かめてね。<br>慣れたら、役のない手も混ざる「<b>難しめ</b>」。どこから始めてもOK。
       </div>
       <div class="series">
         <span class="here">① 役を覚える<br>（いまここ）</span>
@@ -281,6 +286,20 @@
   </div>
 </div>
 
+<div id="hardIntro" class="overlay hidden" role="dialog" aria-modal="true" aria-label="難しめの説明">
+  <div class="overlay-inner">
+    <div class="ycard">
+      <div class="ycard-head"><div><div class="ycard-read">ここからは見抜く力</div><div class="ycard-name">難しめ登場！</div></div></div>
+      <h3>① 役なしの手が混ざる</h3><p>役が1つもない手は「<b>役なし</b>」を選んでね。</p>
+      <h3>② ドラが出る</h3><p>表示された牌がドラ。<b>手に持っている1枚につき1翻</b>増えます。</p>
+      <h3>③ ドラは役ではない</h3><p class="kotsu">ドラが何枚あっても、役がなければアガれない。</p>
+      <h3>翻の数え方</h3><p>役の翻 ＋ ドラの枚数を答えてね。</p>
+    </div>
+    <button type="button" class="primary-btn" id="hardStart">はじめる</button>
+    <button type="button" class="sub-btn" id="hardCancel">ステージ選択へ戻る</button>
+  </div>
+</div>
+
 <!-- ==== 出題・役判定（画面なし。test-engine.js がこのブロックを取り出して検証する） ==== -->
 <script id="engine">
 var YkEngine = (function(){
@@ -314,7 +333,8 @@ var YkEngine = (function(){
       melds: (o.melds || []).map(function(m){ return { type: m[0], tiles: parse(m[1]) }; }),
       tsumo: !!o.tsumo, riichi: !!o.riichi,
       bakaze: o.bakaze === undefined ? 27 : o.bakaze,
-      jikaze: o.jikaze === undefined ? 28 : o.jikaze
+      jikaze: o.jikaze === undefined ? 28 : o.jikaze,
+      dora: o.dora === undefined ? undefined : parse(o.dora)[0]
     };
   }
 
@@ -628,9 +648,143 @@ var YkEngine = (function(){
     return shuffle(rng, single).concat(shuffle(rng, combo)).map(function(s){ return generate(s, rng); });
   }
 
+  // ---- 難しめ（役なしのひっかけとドラ） ----
+  function doraCount(hand){
+    return allTiles(hand).filter(function(t){ return t === hand.dora; }).length;
+  }
+  // 手の中の枚数が条件に合う牌をドラにする
+  function pickDora(rng, hand, want){
+    const c = new Array(34).fill(0);
+    allTiles(hand).forEach(function(t){ c[t]++; });
+    function list(n){
+      const out = [];
+      for(let t = 0; t < 34; t++) if(n >= 2 ? c[t] >= 2 : c[t] === n) out.push(t);
+      return out;
+    }
+    let cand = list(want);
+    if(!cand.length) cand = list(0);
+    return cand[int(rng, cand.length)];
+  }
+
+  // 役のない手を、ひっかけの種類ごとに組み立てる
+  const TRAPS = ["menzenRon", "almostTanyao", "guestWind", "doraOnly", "nakiTsumo", "pairYakuhai"];
+  function buildNoYaku(rng, trap){
+    const bakaze = 27 + int(rng, 2), jikaze = 27 + int(rng, 4);
+    const counts = new Array(34).fill(0);
+    function take(tiles){
+      const add = {};
+      tiles.forEach(function(t){ add[t] = (add[t] || 0) + 1; });
+      if(Object.keys(add).some(function(t){ return counts[t] + add[t] > 4; })) return false;
+      tiles.forEach(function(t){ counts[t]++; });
+      return true;
+    }
+    function inner(){ return int(rng, 3) * 9 + 1 + int(rng, 7); }
+    function anyTile(){
+      if(trap === "almostTanyao") return inner();
+      return rng() < 0.12 ? 27 + int(rng, 7) : int(rng, 27);
+    }
+    const groups = [];
+    let pair = null;
+    if(trap === "guestWind"){
+      const winds = [27, 28, 29, 30].filter(function(w){ return w !== bakaze && w !== jikaze; });
+      const t = winds[int(rng, winds.length)];
+      take([t, t, t]);
+      groups.push({ kind: "kou", tiles: [t, t, t], forced: true });
+    }
+    if(trap === "almostTanyao"){
+      // 123か789を1組だけ入れて、1・9が1枚だけの手にする
+      const s = int(rng, 3) * 9 + (rng() < 0.5 ? 0 : 6);
+      take([s, s + 1, s + 2]);
+      groups.push({ kind: "shun", tiles: [s, s + 1, s + 2], forced: true });
+    }
+    if(trap === "pairYakuhai"){
+      const values = [31, 32, 33, bakaze, jikaze];
+      pair = values[int(rng, values.length)];
+      take([pair, pair]);
+    }
+    let guard = 0;
+    while(groups.length < 4){
+      if(++guard > 100) return null;
+      let tiles, kind;
+      if(rng() < 0.15){
+        const t = anyTile(); kind = "kou"; tiles = [t, t, t];
+      } else {
+        const s = int(rng, 3) * 9 + (trap === "almostTanyao" ? 1 + int(rng, 5) : int(rng, 7));
+        kind = "shun"; tiles = [s, s + 1, s + 2];
+      }
+      if(take(tiles)) groups.push({ kind: kind, tiles: tiles });
+    }
+    for(let k = 0; k < 50 && pair === null; k++){
+      const t = anyTile();
+      if(take([t, t])) pair = t;
+    }
+    if(pair === null) return null;
+
+    const open = trap === "nakiTsumo" || (trap === "almostTanyao" && rng() < 0.7) ||
+      ((trap === "guestWind" || trap === "doraOnly" || trap === "pairYakuhai") && rng() < 0.5);
+    const melds = [];
+    if(open){
+      // 客風の手は、客風をポンして見せる
+      const order = shuffle(rng, groups.slice()).sort(function(a, b){ return (b.forced ? 1 : 0) - (a.forced ? 1 : 0); });
+      order.slice(0, rng() < 0.7 ? 1 : 2).forEach(function(g){
+        melds.push({ type: g.kind === "shun" ? "chi" : "pon", tiles: g.tiles });
+        groups.splice(groups.indexOf(g), 1);
+      });
+    }
+    const closed = [pair, pair];
+    groups.forEach(function(g){ g.tiles.forEach(function(t){ closed.push(t); }); });
+    const win = closed.splice(int(rng, closed.length), 1)[0];
+    closed.sort(function(a, b){ return a - b; });
+    return {
+      melds: melds, concealed: closed, win: win, bakaze: bakaze, jikaze: jikaze,
+      riichi: false,
+      tsumo: trap === "nakiTsumo" || (open && rng() < 0.2)
+    };
+  }
+
+  function generateNoYaku(trap, rng){
+    rng = rng || Math.random;
+    for(let i = 0; i < 20000; i++){
+      const hand = buildNoYaku(rng, trap);
+      if(!hand) continue;
+      const a = analyze(hand);
+      if(!a.ok || a.yakuman.length || a.yaku.length) continue;
+      if(trap === "almostTanyao" && allTiles(hand).filter(isYaochu).length !== 1) continue;
+      return { hand: hand, a: a };
+    }
+    throw new Error("役なしの出題を作れませんでした: " + trap);
+  }
+
+  // 難しめステージ1：役なしを2～4問混ぜる（平均3問）。全部の手にドラを1種類決める
+  function makeHardSet(rng){
+    rng = rng || Math.random;
+    const pool = [
+      { ids: ["riichi"] }, { ids: ["tsumo"] }, { ids: ["tanyao"] }, { ids: ["tanyao"], open: true },
+      { ids: ["yakuhai"] }, { ids: ["yakuhai"], open: true },
+      { ids: ["riichi", "tsumo"] }, { ids: ["riichi", "tanyao"] }, { ids: ["tsumo", "tanyao"] },
+      { ids: ["riichi", "yakuhai"] }, { ids: ["yakuhai"], yakuhaiHan: 2, open: true }
+    ];
+    const none = 2 + int(rng, 3);
+    const list = shuffle(rng, pool).slice(0, 10 - none).map(function(s){ return generate(s, rng); })
+      .concat(shuffle(rng, TRAPS.slice()).slice(0, none).map(function(trap){
+        const q = generateNoYaku(trap, rng);
+        q.trap = trap;
+        return q;
+      }));
+    return shuffle(rng, list).map(function(q){
+      const r = rng();
+      q.hand.dora = pickDora(rng, q.hand, q.trap === "doraOnly" ? 2 : r < 0.5 ? 0 : r < 0.85 ? 1 : 2);
+      q.dora = doraCount(q.hand);
+      // 役がない手は、ドラがあってもアガれないので0翻
+      q.total = q.a.yaku.length ? q.a.han + q.dora : 0;
+      return q;
+    });
+  }
+
   return {
     tileName: tileName, isHonor: isHonor, isYaochu: isYaochu, isMenzen: isMenzen, allTiles: allTiles,
-    parse: parse, makeHand: makeHand, analyze: analyze, idsOf: idsOf, generate: generate, makeEasySet: makeEasySet
+    parse: parse, makeHand: makeHand, analyze: analyze, idsOf: idsOf, generate: generate, makeEasySet: makeEasySet,
+    doraCount: doraCount, makeHardSet: makeHardSet, generateNoYaku: generateNoYaku, TRAPS: TRAPS
   };
 })();
 </script>
@@ -644,7 +798,7 @@ var YK_CARDS = {
       { h: "役ってなに？", p: "アガるための条件。<b>役が1つもないと、形ができていてもアガれません。</b>" },
       { h: "翻ってなに？", p: "役の大きさ。役ごとに1翻・2翻…と決まっていて、<b>合計が大きいほど点数が高くなります。</b><br>1つの手に役が2つあれば、翻を足します。<br>例：リーチ1翻 ＋ タンヤオ1翻 ＝ <b>2翻の手</b>" },
       { h: "門前と鳴き", p: "<b>門前（メンゼン）</b>は、他の人の捨て牌をもらっていない手。<b>鳴き</b>は、ポン・チー・カンでもらった手です。鳴くと使えない役があります。<br>（暗槓は鳴きに数えません。ロンでアガるのは、鳴きにはなりません）" },
-      { h: "このゲームのルール", p: "喰いタンあり（鳴いてもタンヤオOK）。ステージ1のやさしめでは、ドラは出しません。" }
+      { h: "このゲームのルール", p: "喰いタンあり（鳴いてもタンヤオOK）。ドラは難しめだけに出ます。" }
     ]
   },
   riichi: {
@@ -690,9 +844,20 @@ var YK_CARDS = {
     ngNote: "場風が東、自風が南の時の西は、役牌ではありません",
     trivia: "場風と自風が同じ牌（ダブ東など）は、1組で2翻になります。「ファンパイ」とも呼びます。白・發・中の名前の意味には、諸説があります。",
     source: "ウィキペディア「麻雀の役一覧」「麻雀牌」"
+  },
+  dora: {
+    name: "ドラ", read: "役ではないおまけ", han: "1枚で1翻",
+    badge: "このおまけは 1枚で1翻", sub: "役ではない",
+    cond: ["持っている1枚につき1翻（鳴いた牌も数える）", "役ではないので、ドラだけではアガれない"],
+    kotsu: "ドラは「役」があってはじめて数える。",
+    ex: { c: "234m 999p 789s 55s 46s", w: "5s", riichi: true, dora: "9p" },
+    exNote: "リーチ1翻に、ドラの9筒が3枚で3翻。合わせて4翻",
+    ng: { c: "999p 789s 55s 46s", w: "5s", melds: [["chi", "234m"]], dora: "9p" },
+    ngNote: "ドラが3枚あっても、役がないのでアガれません",
+    extra: { h: "実戦のドラの見つけ方", p: "卓でめくられている「ドラ表示牌」の<b>次の牌</b>がドラです。<br>数の牌：1→2→…→9→1<br>風：東→南→西→北→東<br>三元牌：白→發→中→白<br>このゲームでは、ドラそのものを表示します。" }
   }
 };
-var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
+var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai", "dora"];
 </script>
 
 <script>
@@ -707,6 +872,8 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
   const STORAGE_KEY = "yakumi_unlocked";
   const GRADE_OFF_KEY = "yakumi_grade_off"; // OFFにしても解放の記録（STORAGE_KEY）は残る
   const BEST_KEY = "yakumi_best_easy1";
+  const BEST_HARD_KEY = "yakumi_best_hard1";
+  const HARD_INTRO_KEY = "yakumi_hard_intro";
   const YAKUMI = ["🌿", "🧄", "🌶️", "🧅", "🍋"];
 
   function safeGet(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
@@ -723,6 +890,7 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
   const CHOICES = [["riichi", "リーチ"], ["tsumo", "ツモ"], ["tanyao", "タンヤオ"], ["yakuhai", "役牌"]];
   const LABEL = {};
   CHOICES.forEach(function(c){ LABEL[c[0]] = c[1]; });
+  LABEL.none = "役なし";
 
   // ==== 牌の絵（端末ごとの見た目の差が出ないようにSVGで描く） ====
   const BLUE = "#1d4e9e", GREEN = "#1c7a3c", RED = "#c62828", BLACK = "#1c1c1c";
@@ -799,6 +967,7 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     chips += h.tsumo ? '<span class="chip tsumo" data-chip="agari">ツモ</span>' : '<span class="chip ron" data-chip="agari">ロン</span>';
     if(h.riichi) chips += '<span class="chip riichi" data-chip="riichi">リーチ</span>';
     chips += E.isMenzen(h) ? '<span class="chip" data-chip="menzen">門前</span>' : '<span class="chip naki" data-chip="menzen">鳴きあり</span>';
+    if(h.dora !== undefined) chips += '<span class="chip dora" data-chip="dora">ドラ<span class="dora-face">' + tileSvg(h.dora) + '</span></span>';
     let second = '<div class="set"><div class="set-tiles">' + tileHtml(h.win, "w") + '</div><div class="set-label">' + (h.tsumo ? "ツモ牌" : "ロン牌") + '</div></div>';
     h.melds.forEach(function(m, i){
       const tiles = m.tiles.map(function(t, k){
@@ -817,8 +986,11 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
   // 例の手が何翻かは、出題と同じ判定で出す（手で書かない）
   function exampleHtml(spec, bad){
     const h = E.makeHand(spec), a = E.analyze(h);
+    const dora = h.dora === undefined ? 0 : E.doraCount(h);
+    const parts = a.yaku.map(function(y){ return y.name + ' ' + y.han + '翻'; });
+    if(dora) parts.push('ドラ ' + dora + '翻');
     const han = a.yaku.length
-      ? '<div class="ex-han">この手は <b>合計' + a.han + '翻</b>（' + a.yaku.map(function(y){ return y.name + ' ' + y.han + '翻'; }).join(' ＋ ') + '）</div>'
+      ? '<div class="ex-han">この手は <b>合計' + (a.han + dora) + '翻</b>（' + parts.join(' ＋ ') + '）</div>'
       : '<div class="ex-han no">この手は <b>役なし（0翻）</b>＝アガれません</div>';
     return '<div class="board' + (bad ? ' bad' : '') + '">' + boardHtml(h) + '</div>' + han;
   }
@@ -826,8 +998,8 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     const c = CARDS[id];
     let html = '<div class="ycard"><div class="ycard-head"><div><div class="ycard-read">' + c.read + '</div><div class="ycard-name">' + c.name + '</div></div>';
     if(c.han){
-      html += '<div class="ycard-han"><span class="badge han">この役は ' + c.han + '</span><br>' +
-        (c.open ? '<span class="badge">鳴いてもOK</span>' : '<span class="badge no">鳴くとNG</span>') + '</div>';
+      html += '<div class="ycard-han"><span class="badge han">' + (c.badge || 'この役は ' + c.han) + '</span><br>' +
+        (c.sub ? '<span class="badge no">' + c.sub + '</span>' : c.open ? '<span class="badge">鳴いてもOK</span>' : '<span class="badge no">鳴くとNG</span>') + '</div>';
     }
     html += '</div>';
     if(c.sections){
@@ -838,6 +1010,7 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     html += '<h3>コツ</h3><p class="kotsu">' + c.kotsu + '</p>';
     html += '<h3>⭕ 成立する例</h3>' + exampleHtml(c.ex, false) + '<div class="ex-note">' + c.exNote + '</div>';
     html += '<h3>✖ まちがえやすい例</h3>' + exampleHtml(c.ng, true) + '<div class="ex-note no">' + c.ngNote + '</div>';
+    if(c.extra) html += '<h3>' + c.extra.h + '</h3><p>' + c.extra.p + '</p>';
     if(c.meaning) html += '<h3>漢字の意味</h3><p>' + c.meaning + '</p>';
     if(c.trivia) html += '<h3>ヤクミの小ネタ</h3><p>' + c.trivia + '</p>';
     if(c.source) html += '<div class="ex-note">参考：' + c.source + '</div>';
@@ -856,14 +1029,15 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     window.scrollTo(0, 0);
   }
   function showHome(){
-    const best = safeGet(BEST_KEY);
+    const best = safeGet(BEST_KEY), bestHard = safeGet(BEST_HARD_KEY);
+    function bestLabel(v){ return v === null ? '10問' : 'ベスト ' + Number(v) + '/10'; }
     $("stageList").innerHTML = STAGES.map(function(s){
       return '<div class="stage-card' + (s.open ? '' : ' soon') + '"><div class="stage-name">' + s.name + (s.open ? '' : '（準備中）') + '</div>' +
         '<div class="stage-yaku">' + s.yaku + '</div>' +
         (s.open ? '<div class="course">' +
           '<button type="button" class="main" data-course="learn">📖 覚える<small>役カード</small></button>' +
-          '<button type="button" data-course="easy">やさしめ<small>' + (best === null ? '10問' : 'ベスト ' + Number(best) + '/10') + '</small></button>' +
-          '<button type="button" disabled>難しめ<small>準備中</small></button></div>' : '') +
+          '<button type="button" data-course="easy">やさしめ<small>' + bestLabel(best) + '</small></button>' +
+          '<button type="button" data-course="hard">難しめ<small>' + bestLabel(bestHard) + '</small></button></div>' : '') +
         '</div>';
     }).join("");
     quiz = null;
@@ -904,19 +1078,31 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
 
   // ==== クイズ ====
   let quiz = null;
-  function startQuiz(){
-    quiz = { list: E.makeEasySet().map(function(r){ return { hand: r.hand, a: r.a, correct: false }; }), idx: 0, correct: 0 };
+  function startQuiz(hard){
+    const set = hard ? E.makeHardSet() : E.makeEasySet();
+    quiz = { hard: !!hard, idx: 0, correct: 0, list: set.map(function(r){
+      return { hand: r.hand, a: r.a, dora: r.dora || 0, total: hard ? r.total : r.a.han, correct: false };
+    }) };
     $("plate").innerHTML = "";
     showScreen("screenQuiz");
     showHand();
   }
   function current(){ return quiz.list[quiz.idx]; }
+  // 難しめは、初回だけ説明のカードを出してから始める
+  function openHard(){
+    if(safeGet(HARD_INTRO_KEY) === "1"){ startQuiz(true); return; }
+    $("hardIntro").classList.remove("hidden");
+    $("hardIntro").scrollTop = 0;
+  }
+  function canSubmit(){
+    return quiz.picked.indexOf("none") >= 0 || (quiz.picked.length > 0 && !!quiz.han);
+  }
   function showHand(){
     quiz.done = false;
     quiz.picked = [];
     quiz.han = null;
     quiz.lit = -1;
-    $("progQ").textContent = "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
+    $("progQ").textContent = (quiz.hard ? "難しめ " : "") + "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
     $("board").innerHTML = boardHtml(current().hand);
     $("board").classList.remove("spot");
     tintStage(null);
@@ -965,6 +1151,15 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     return { text: "白・發・中・場風・自風の3枚組がない", chips: ["ba", "ji"], keys: [] };
   }
 
+  // ドラの枚数分を照らす
+  function doraReason(item){
+    const h = item.hand;
+    return {
+      text: item.dora ? E.tileName(h.dora) + "が" + item.dora + "枚。ドラは役ではなく、翻が増えるだけ" : "手の中にドラ（" + E.tileName(h.dora) + "）はない",
+      chips: ["dora"], keys: allKeys(h).filter(function(k){ return tileAt(h, k) === h.dora; })
+    };
+  }
+
   function tileAt(h, key){
     if(key === "w") return h.win;
     if(key.charAt(0) === "c") return h.concealed[Number(key.slice(1))];
@@ -990,14 +1185,17 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     if(!quiz.done){
       let hans = "";
       for(let n = 1; n <= 8; n++) hans += '<button type="button" class="choice' + (quiz.han === n ? ' sel' : '') + '" data-han="' + n + '" aria-pressed="' + (quiz.han === n) + '">' + hanLabel(n) + '</button>';
+      const choices = quiz.hard ? CHOICES.concat([["none", "役なし（アガれない）"]]) : CHOICES;
+      const none = quiz.picked.indexOf("none") >= 0;
       $("panel").innerHTML = '<div class="now"><span class="who">ヤクミちゃん</span>' +
         '<div class="q-main">① 付いている役を全部えらんでね</div>' +
-        '<div class="yaku-grid">' + CHOICES.map(function(c){
+        '<div class="yaku-grid">' + choices.map(function(c){
           const on = quiz.picked.indexOf(c[0]) >= 0;
-          return '<button type="button" class="choice' + (on ? ' sel' : '') + '" data-yaku="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + '</button>';
+          return '<button type="button" class="choice' + (c[0] === "none" ? ' wide' : '') + (on ? ' sel' : '') + '" data-yaku="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + '</button>';
         }).join("") + '</div>' +
-        '<div class="q-main">② 合わせて何翻？</div><div class="han-grid">' + hans + '</div>' +
-        '<button type="button" class="primary-btn" data-submit="1"' + (quiz.picked.length && quiz.han ? '' : ' disabled') + '>これで回答</button></div>';
+        (none ? '<div class="q-main">② 役なしなら、翻数はなし</div>' :
+          '<div class="q-main">② 合わせて何翻？' + (quiz.hard ? ' <span class="han-note">ドラも足してね</span>' : '') + '</div><div class="han-grid">' + hans + '</div>') +
+        '<button type="button" class="primary-btn" data-submit="1"' + (canSubmit() ? '' : ' disabled') + '>これで回答</button></div>';
       return;
     }
     const a = item.a;
@@ -1013,20 +1211,38 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
       const missed = quiz.picked.indexOf(y.id) < 0;
       return whyHtml("⭕ " + y.name + "　" + y.han + "翻" + (missed ? "（見落とし）" : ""), reasonOf(y, item.hand), y.id, false);
     }).join("");
-    rows += wrong.map(function(id){ return whyHtml("✖ " + LABEL[id] + "は付きません", whyNot(id, item.hand), id, true); }).join("");
+    if(!a.yaku.length){
+      // 役なしの手は、習った役が全部付かない理由を並べる
+      rows = whyHtml("⭕ 役なし（アガれない）", { text: "役が1つも付いていない", chips: [], keys: [] }, "intro", false) +
+        CHOICES.map(function(c){
+          return whyHtml("✖ " + c[1] + (quiz.picked.indexOf(c[0]) >= 0 ? "は付きません（選んだ役）" : "は付きません"), whyNot(c[0], item.hand), c[0], true);
+        }).join("");
+    } else {
+      rows += wrong.filter(function(id){ return id !== "none"; }).map(function(id){ return whyHtml("✖ " + LABEL[id] + "は付きません", whyNot(id, item.hand), id, true); }).join("");
+    }
+    if(quiz.hard && item.dora){
+      rows += a.yaku.length
+        ? whyHtml("⭕ ドラ　" + item.dora + "翻", doraReason(item), "dora", false)
+        : whyHtml("✖ ドラがあってもアガれない", doraReason(item), "dora", true);
+    }
+    const totalText = !a.yaku.length ? "正しくは 役なし" : "正しくは 合計" + item.total + "翻" +
+      (item.dora ? "（役" + a.han + "翻＋ドラ" + item.dora + "翻）" : "");
+    const yours = quiz.picked.map(function(id){ return LABEL[id]; }).join("・") + (quiz.picked.indexOf("none") >= 0 ? "" : "／" + hanLabel(quiz.han));
     $("panel").innerHTML = '<div class="result ' + (item.correct ? "ok" : "ng") + '">' +
       '<div class="verdict ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) + (item.correct ? " 正解！" : " 不正解…") + '</div>' +
-      '<div class="total">正しくは 合計' + a.han + '翻</div>' +
-      (item.correct ? '' : '<div class="yours">あなたの回答：' + quiz.picked.map(function(id){ return LABEL[id]; }).join("・") + "／" + hanLabel(quiz.han) + '</div>') +
+      '<div class="total">' + totalText + '</div>' +
+      (item.correct ? '' : '<div class="yours">あなたの回答：' + yours + '</div>') +
       rows + '<div class="why-tip">役をタップすると、手牌の見る場所が光ります</div></div>' +
       '<button type="button" class="primary-btn" data-next="1">' + (quiz.idx === quiz.list.length - 1 ? "結果を見る" : "次の問題へ") + '</button>';
   }
 
   function submit(){
-    if(quiz.done || !quiz.picked.length || !quiz.han) return;
+    if(quiz.done || !canSubmit()) return;
     const item = current();
     const ids = E.idsOf(item.a);
-    item.correct = quiz.picked.slice().sort().join(",") === ids.join(",") && quiz.han === Math.min(item.a.han, 8);
+    item.correct = ids.length
+      ? quiz.picked.slice().sort().join(",") === ids.join(",") && quiz.han === Math.min(item.total, 8)
+      : quiz.picked.join(",") === "none";
     if(item.correct) quiz.correct++;
     quiz.done = true;
     tintStage(item.correct);
@@ -1046,13 +1262,16 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
   }
   function showResult(){
     const n = quiz.correct;
-    const best = safeGet(BEST_KEY);
-    if(best === null || n > Number(best)) safeSet(BEST_KEY, String(n));
+    const key = quiz.hard ? BEST_HARD_KEY : BEST_KEY;
+    const best = safeGet(key);
+    if(best === null || n > Number(best)) safeSet(key, String(n));
     $("resScore").textContent = n + " / " + quiz.list.length;
-    $("resTitle").textContent = "称号：" + titleFor(n);
+    $("resTitle").textContent = (quiz.hard ? "難しめ　" : "") + "称号：" + titleFor(n);
     $("review").innerHTML = quiz.list.map(function(item, k){
       return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
-        item.a.yaku.map(function(y){ return y.name; }).join("＋") + "（" + item.a.han + "翻）</li>";
+        (item.a.yaku.length
+          ? item.a.yaku.map(function(y){ return y.name; }).join("＋") + (item.dora ? "＋ドラ" + item.dora : "") + "（" + item.total + "翻）"
+          : "役なし" + (item.dora ? "（ドラ" + item.dora + "）" : "")) + "</li>";
     }).join("");
     showScreen("screenResult");
     renderPlate();
@@ -1063,14 +1282,21 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     const b = e.target.closest("button");
     if(!b) return;
     if(b.dataset.course === "learn") showCard(0);
-    if(b.dataset.course === "easy") startQuiz();
+    if(b.dataset.course === "easy") startQuiz(false);
+    if(b.dataset.course === "hard") openHard();
   });
+  $("hardStart").addEventListener("click", function(){
+    safeSet(HARD_INTRO_KEY, "1");
+    $("hardIntro").classList.add("hidden");
+    startQuiz(true);
+  });
+  $("hardCancel").addEventListener("click", function(){ $("hardIntro").classList.add("hidden"); });
   document.querySelectorAll("[data-home]").forEach(function(b){ b.addEventListener("click", showHome); });
   $("prevCard").addEventListener("click", function(){ if(cardIdx > 0) showCard(cardIdx - 1); });
   $("nextCard").addEventListener("click", function(){
-    if(cardIdx < YK_STAGE1_CARDS.length - 1) showCard(cardIdx + 1); else startQuiz();
+    if(cardIdx < YK_STAGE1_CARDS.length - 1) showCard(cardIdx + 1); else startQuiz(false);
   });
-  $("retryBtn").addEventListener("click", startQuiz);
+  $("retryBtn").addEventListener("click", function(){ startQuiz(quiz.hard); });
   $("reviewCardsBtn").addEventListener("click", function(){ showCard(0); });
 
   $("panel").addEventListener("click", function(e){
@@ -1078,7 +1304,10 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     if(!b) return;
     if(b.dataset.yaku !== undefined){
       const i = quiz.picked.indexOf(b.dataset.yaku);
-      if(i < 0) quiz.picked.push(b.dataset.yaku); else quiz.picked.splice(i, 1);
+      // 「役なし」と役は、同時には選べない
+      if(i >= 0) quiz.picked.splice(i, 1);
+      else if(b.dataset.yaku === "none") quiz.picked = ["none"];
+      else quiz.picked = quiz.picked.filter(function(id){ return id !== "none"; }).concat([b.dataset.yaku]);
       renderPanel();
       return;
     }
@@ -1135,7 +1364,7 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
   $("xShareBtn").addEventListener("click", function(){
     let text = "「ヤクミちゃん」で";
     if(quiz && !$("screenResult").classList.contains("hidden")){
-      text += quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
+      text += (quiz.hard ? "難しめ" : "") + quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
     } else {
       text += "麻雀の役を修行中🀄";
     }
