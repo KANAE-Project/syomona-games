@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>ヤクミちゃん｜しょーもなゲームズ</title>
+<meta name="description" content="麻雀の役を、カードで覚えてクイズで確かめる初心者向けゲーム">
+<style>
+  :root{
+    --bg1:#f4fbef;
+    --bg2:#dcefd0;
+    --card:#ffffff;
+    --ink:#1f2a1c;
+    --accent:#3f8a2f;
+    --accent-dark:#2a5f1f;
+    --accent2:#e0a100;
+    --ok:#1e88e5;
+    --ng:#d64545;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c","Yu Gothic",sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--ink);
+    display:flex; justify-content:center; padding:20px 10px 60px;
+  }
+  .wrap{ width:100%; max-width:480px; min-width:0; }
+  h1{ text-align:center; font-size:1.6rem; margin:0 0 4px; }
+  .tagline{ text-align:center; font-size:.9rem; font-weight:900; color:var(--accent); margin-bottom:12px; }
+  .stage{ background:rgba(255,255,255,.65); border-radius:20px; padding:14px 10px 20px; box-shadow:0 8px 24px rgba(42,95,31,.14); }
+  .hidden{ display:none !important; }
+  button{ font-family:inherit; }
+
+  .bubble{ background:var(--card); border:3px solid var(--ink); border-radius:18px; padding:12px 14px; margin:0 auto 12px; font-size:.9rem; line-height:1.8; }
+  .who{ display:block; font-size:.72rem; font-weight:900; color:var(--accent); margin-bottom:2px; }
+
+  .series{ display:flex; gap:4px; align-items:stretch; font-size:.68rem; font-weight:900; text-align:center; margin-bottom:12px; }
+  .series > *{ flex:1; border-radius:10px; padding:6px 2px; background:#fff; border:2px solid #cfe3c4; color:var(--ink); text-decoration:none; line-height:1.5; }
+  .series > .here{ background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  .stage-card{ background:var(--card); border:2px solid #cfe3c4; border-radius:14px; padding:10px 12px; margin-bottom:10px; }
+  .stage-name{ font-size:.95rem; font-weight:900; }
+  .stage-yaku{ font-size:.74rem; line-height:1.6; opacity:.8; margin:2px 0 8px; }
+  .course{ display:flex; gap:6px; }
+  .course button{ flex:1; cursor:pointer; border:2px solid var(--accent); background:#fff; color:var(--accent); border-radius:12px; padding:9px 2px; font-size:.9rem; font-weight:900; }
+  .course button small{ display:block; font-size:.62rem; font-weight:700; }
+  .course button.main{ background:var(--accent); color:#fff; }
+  .course button:disabled{ opacity:.35; cursor:default; }
+  .stage-card.soon{ opacity:.6; }
+
+  .primary-btn{ display:block; width:100%; max-width:340px; margin:14px auto 4px; cursor:pointer; border:none; border-radius:14px; padding:14px 16px; font-size:1.05rem; font-weight:900; color:#fff; background:var(--accent); box-shadow:0 4px 0 var(--accent-dark); }
+  .primary-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 var(--accent-dark); }
+  .primary-btn:disabled{ opacity:.4; cursor:default; }
+  .sub-btn{ display:block; width:100%; max-width:340px; margin:10px auto 0; cursor:pointer; border:2px solid var(--accent); border-radius:14px; padding:10px; font-size:.9rem; font-weight:900; color:var(--accent); background:#fff; }
+
+  .progress{ display:flex; justify-content:space-between; align-items:center; font-size:.85rem; font-weight:900; margin-bottom:8px; gap:8px; }
+  .quit{ cursor:pointer; border:none; background:none; color:var(--ink); opacity:.65; font-size:.75rem; font-weight:700; text-decoration:underline; padding:2px; }
+
+  /* ==== 卓（手牌エリア） ==== */
+  .board{ background:#1f7a4d; color:#fff; border-radius:16px; padding:10px 6px 12px; margin-bottom:10px; transition:background .35s ease; --tw:min(30px, calc((100vw - 58px) / 13)); }
+  #screenQuiz .board{ position:sticky; top:6px; z-index:5; box-shadow:0 6px 14px rgba(0,0,0,.25); }
+  .board.spot{ background:#161616; }
+  .info{ display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-bottom:10px; }
+  .chip{ font-size:.75rem; font-weight:900; border-radius:8px; padding:2px 8px; background:rgba(255,255,255,.18); }
+  .chip.tsumo{ background:#e0a100; }
+  .chip.ron{ background:#d64545; }
+  .chip.naki{ background:#ff8a00; }
+  .chip.riichi{ background:#1e88e5; }
+  .board.spot .chip{ opacity:.3; }
+  .board.spot .chip.lit{ opacity:1; box-shadow:0 0 0 2px #ffe34d, 0 0 12px 3px rgba(255,227,77,.75); }
+  .hand-row{ display:flex; justify-content:center; }
+  .hand-row.second{ flex-wrap:wrap; gap:8px 10px; margin-top:14px; align-items:flex-end; }
+  .set{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .set-tiles{ display:flex; align-items:flex-end; }
+  .set-label{ font-size:.66rem; font-weight:900; opacity:.95; }
+  .tile{ width:var(--tw); flex:none; display:block; line-height:0; border-radius:4px; transition:opacity .3s ease, filter .3s ease, transform .3s ease, box-shadow .3s ease; }
+  .tile svg{ width:100%; height:auto; display:block; }
+  .tile.sideways{ width:calc(var(--tw) * 1.34); }
+  .board.spot .tile{ opacity:.22; filter:grayscale(1); }
+  .board.spot .tile.lit{ opacity:1; filter:none; transform:translateY(-5px); box-shadow:0 0 0 2px #ffe34d, 0 0 14px 4px rgba(255,227,77,.75); position:relative; z-index:1; }
+  .board.spot .set-label{ opacity:.45; }
+
+  /* ==== 解答 ==== */
+  .now{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:10px 10px 12px; }
+  .q-main{ font-size:1rem; font-weight:900; line-height:1.5; }
+  .q-hint{ font-size:.72rem; opacity:.75; line-height:1.5; }
+  .yaku-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 12px; }
+  .han-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:8px; }
+  .choice{ cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:14px; padding:10px 4px; font-size:1rem; font-weight:900; box-shadow:0 3px 0 rgba(0,0,0,.25); }
+  .choice.sel{ background:var(--ink); color:#fff; }
+  .mark{ width:1em; height:1em; vertical-align:-0.12em; }
+  .verdict{ font-size:1.7rem; font-weight:900; line-height:1.4; text-align:center; color:#fff; border-radius:10px; padding:8px; margin-bottom:8px; animation:verdict-pop .3s ease-out; }
+  .verdict.ok{ background:var(--ok); }
+  .verdict.ng{ background:var(--ng); }
+  .verdict .mark circle, .verdict .mark path{ stroke:#fff; }
+  @keyframes verdict-pop{ from{ transform:scale(.6); opacity:0; } 70%{ transform:scale(1.06); } to{ transform:scale(1); opacity:1; } }
+  .result{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:9px 10px; }
+  .result.ok{ border-color:var(--ok); background:#f1f8ff; }
+  .result.ng{ border-color:var(--ng); background:#fff3f3; }
+  .stage.res-ok{ background:#cde6ff; box-shadow:0 0 0 5px var(--ok); }
+  .stage.res-ng{ background:#ffd0d0; box-shadow:0 0 0 5px var(--ng); }
+  .total{ text-align:center; font-size:1.15rem; font-weight:900; color:var(--accent-dark); margin-bottom:6px; }
+  .yours{ font-size:.78rem; line-height:1.6; color:var(--ng); font-weight:900; text-align:center; margin-bottom:6px; }
+  .why{ display:flex; gap:6px; align-items:stretch; margin-bottom:6px; }
+  .why-main{ flex:1; text-align:left; cursor:pointer; color:var(--ink); background:#fff; border:2px solid #cfe3c4; border-left:6px solid var(--ok); border-radius:10px; padding:6px 8px; font-size:.78rem; line-height:1.5; }
+  .why-main b{ display:block; font-size:.86rem; }
+  .why-main.no{ border-left-color:var(--ng); background:#ffe9e9; }
+  .why-card{ flex:none; width:52px; cursor:pointer; border:2px solid var(--accent); background:#fff; color:var(--accent); border-radius:10px; font-size:.66rem; font-weight:900; line-height:1.4; padding:2px; }
+  .why-tip{ font-size:.68rem; opacity:.65; text-align:center; }
+
+  /* ==== 役カード ==== */
+  .ycard{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:12px 12px 14px; }
+  .ycard-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
+  .ycard-name{ font-size:1.45rem; font-weight:900; line-height:1.3; }
+  .ycard-read{ font-size:.72rem; font-weight:700; opacity:.7; }
+  .ycard-han{ flex:none; text-align:right; }
+  .badge{ display:inline-block; font-size:.72rem; font-weight:900; border-radius:999px; padding:3px 10px; margin:2px 0 0 4px; background:#e8f3e1; color:var(--accent-dark); }
+  .badge.han{ background:var(--accent); color:#fff; font-size:.95rem; }
+  .badge.no{ background:#ffe0e0; color:#a02b2b; }
+  .ycard h3{ font-size:.78rem; color:var(--accent); margin:12px 0 4px; }
+  .ycard p{ margin:0; font-size:.86rem; line-height:1.75; }
+  .ycard ul{ margin:0; padding-left:1.2em; font-size:.86rem; line-height:1.75; }
+  .ycard .board{ margin:0; padding:8px 4px; --tw:min(24px, calc((100vw - 96px) / 13)); }
+  .ycard .info{ margin-bottom:8px; }
+  .ex-note{ font-size:.74rem; line-height:1.6; margin-top:4px; }
+  .ex-note.no{ color:#a02b2b; font-weight:900; }
+  .kotsu{ background:#fff8e1; border-radius:10px; padding:8px 10px; font-weight:900; }
+  .card-nav{ display:flex; gap:8px; margin-top:10px; }
+  .card-nav button{ flex:1; margin:0; }
+  .card-nav .primary-btn{ padding:11px; font-size:.95rem; }
+  .card-nav .sub-btn{ margin:0; }
+  .dots{ text-align:center; font-size:.8rem; font-weight:900; margin-bottom:8px; }
+
+  .overlay{ position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.6); overflow-y:auto; padding:16px 10px 30px; }
+  .overlay-inner{ max-width:460px; margin:0 auto; }
+
+  /* ==== 薬味（グレードアップ） ==== */
+  .yakumi-plate{ font-size:1.1rem; line-height:1.4; min-height:1.4em; word-break:break-all; text-align:center; margin-bottom:6px; }
+  .yakumi-plate span{ display:inline-block; animation:verdict-pop .4s ease-out; }
+
+  .score-big{ text-align:center; font-size:2.6rem; font-weight:900; color:var(--accent); line-height:1.2; }
+  .score-title{ text-align:center; font-size:1.1rem; font-weight:900; margin:4px 0 12px; }
+  .review{ list-style:none; margin:10px 0 6px; padding:0; }
+  .review li{ background:#e6f3ff; border-radius:10px; padding:7px 10px; margin-bottom:6px; font-size:.8rem; line-height:1.6; border-left:6px solid var(--ok); }
+  .review li.ng{ background:#ffe3e3; border-left-color:var(--ng); }
+  .next-step{ text-align:center; font-size:.82rem; line-height:1.9; margin-top:14px; }
+  .next-step a{ color:var(--accent-dark); font-weight:900; }
+
+  .grade-zone{ margin-top:26px; padding-top:16px; border-top:1px dashed #a9cdb6; text-align:center; }
+  .grade-headline{ font-size:1.15rem; font-weight:bold; color:#a87a00; margin-bottom:6px; }
+  .grade-price{ display:inline-block; font-size:.85rem; font-weight:900; background:#fff3c4; border-radius:999px; padding:3px 12px; margin-bottom:10px; }
+  .note-link-btn{ display:block; max-width:320px; margin:0 auto 12px; background:#41c9b4; color:#fff; font-weight:900; text-decoration:none; padding:12px; border-radius:14px; box-shadow:0 4px 0 #2e9c8c; }
+  .grade-teaser{ font-size:.85rem; font-weight:bold; margin-bottom:14px; }
+  .grade-form{ display:flex; flex-direction:column; gap:10px; max-width:320px; margin:0 auto; }
+  .grade-form input[type=text]{ text-align:center; padding:10px 12px; border-radius:12px; border:2px solid var(--accent2); font-size:1rem; font-family:inherit; }
+  .grade-form button{ cursor:pointer; border:none; border-radius:12px; padding:11px; font-weight:900; font-size:.95rem; background:var(--accent2); color:#fff; }
+  .grade-msg{ font-size:.8rem; margin-top:8px; }
+  .unlocked-badge{ display:inline-block; background:var(--accent); color:#fff; font-size:.7rem; padding:3px 10px; border-radius:999px; margin-top:8px; }
+  .unlocked-note{ font-size:.8rem; opacity:.8; margin-top:10px; }
+  .grade-toggle-btn{ cursor:pointer; border:none; border-radius:12px; font-weight:bold; margin-top:12px; font-size:.8rem; padding:8px 14px; background:var(--accent); color:#fff; }
+  .grade-toggle-btn.grade-off{ background:rgba(128,128,128,.4); color:inherit; }
+
+  .x-share-zone{ margin-top:24px; padding-top:16px; border-top:1px dashed #a9cdb6; text-align:center; }
+  .x-share-title{ font-size:1rem; font-weight:bold; color:var(--accent); margin-bottom:12px; }
+  .x-link-btn{ display:block; background:#000; color:#fff; font-size:1rem; font-weight:900; text-align:center; padding:14px; border-radius:14px; box-shadow:0 4px 0 #444; border:none; width:100%; max-width:320px; margin:0 auto; cursor:pointer; }
+  .x-link-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #444; }
+  .usage-notice{ margin-top:18px; font-size:.72rem; line-height:1.8; opacity:.85; text-align:left; background:#f7fcf4; border-radius:10px; padding:12px 14px; border:1px solid #cfe3c4; }
+  .usage-notice .usage-title{ font-weight:bold; color:var(--accent); display:block; margin-bottom:4px; }
+  .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
+  .back-link-btn{ display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900; text-decoration:none; text-align:center; padding:14px 16px; border-radius:14px; margin-top:20px; box-shadow:0 4px 0 var(--accent-dark); }
+  @media (prefers-reduced-motion: reduce){ .tile, .board{ transition:none; } .verdict, .yakumi-plate span{ animation:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
+  <h1>ヤクミちゃん</h1>
+  <div class="tagline">麻雀の役を、見て覚える。</div>
+
+  <div class="stage">
+
+    <!-- ==== 画面1：ステージ選択 ==== -->
+    <div id="screenHome">
+      <div class="bubble">
+        <span class="who">ヤクミちゃん</span>
+        麻雀は<b>役が1つもないとアガれない</b>の。まずは役を覚えよう！<br>
+        「<b>覚える</b>」でカードを読んで、「<b>やさしめ</b>」で確かめてね。どこから始めてもOK。
+      </div>
+      <div class="series">
+        <span class="here">① 役を覚える<br>（いまここ）</span>
+        <a href="../012-mahjong-yomiage/">② 点数を<br>答える</a>
+        <a href="../014-tenpane-chan/">③ テンパネを<br>数える</a>
+      </div>
+      <div id="stageList"></div>
+    </div>
+
+    <!-- ==== 画面2：覚える ==== -->
+    <div id="screenLearn" class="hidden">
+      <div class="progress"><span id="learnTitle"></span><button type="button" class="quit" data-home="1">ステージ選択へ</button></div>
+      <div id="learnDots" class="dots"></div>
+      <div id="learnCard"></div>
+      <div class="card-nav">
+        <button type="button" class="sub-btn" id="prevCard">← 前へ</button>
+        <button type="button" class="primary-btn" id="nextCard">次へ →</button>
+      </div>
+    </div>
+
+    <!-- ==== 画面3：クイズ ==== -->
+    <div id="screenQuiz" class="hidden">
+      <div class="progress"><span id="progQ"></span><span id="progScore"></span><button type="button" class="quit" data-home="1">やめる</button></div>
+      <div id="plate" class="yakumi-plate hidden" aria-label="盛られた薬味"></div>
+      <div id="board" class="board"></div>
+      <div id="panel"></div>
+    </div>
+
+    <!-- ==== 画面4：結果 ==== -->
+    <div id="screenResult" class="hidden">
+      <div id="resScore" class="score-big"></div>
+      <div id="resTitle" class="score-title"></div>
+      <div id="resPlate" class="yakumi-plate hidden"></div>
+      <ul id="review" class="review"></ul>
+      <button type="button" id="retryBtn" class="primary-btn">🔁 もう一度（問題は変わります）</button>
+      <button type="button" class="sub-btn" id="reviewCardsBtn">📖 役カードを読み返す</button>
+      <button type="button" class="sub-btn" data-home="1">ステージ選択へ</button>
+      <div class="next-step">役に慣れたら次のステップ：<br>
+        <a href="../012-mahjong-yomiage/">② 点数を答える（麻雀 読み上げ点数計算）</a><br>
+        <a href="../014-tenpane-chan/">③ テンパネを数える（テンパネちゃん）</a>
+      </div>
+    </div>
+
+    <!-- ==== 課金 ==== -->
+    <div class="grade-zone">
+      <div id="gradeForm">
+        <div class="grade-headline">損しかない課金はこちら💁</div>
+        <div class="grade-price">🪙 ワンコイン500円</div>
+        <a href="https://note.com/kanae_project" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">課金すると、正解するたびに薬味が盛られます（それだけです）</div>
+        <div class="grade-form">
+          <input type="text" id="passwordInput" placeholder="合言葉">
+          <button type="button" id="unlockBtn">解放する</button>
+        </div>
+      </div>
+      <div id="gradeMsg" class="grade-msg"></div>
+      <div id="unlockedZone" class="hidden">
+        <div id="gradeEffects">
+          <span class="unlocked-badge">グレードアップ解放済み</span>
+          <div class="unlocked-note">（正解するたびに薬味が盛られます。それだけです）</div>
+        </div>
+        <button type="button" class="grade-toggle-btn" id="gradeToggleBtn"></button>
+      </div>
+    </div>
+
+    <div class="x-share-zone">
+      <div class="x-share-title">このゲームを拡散！</div>
+      <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xでシェアする</button>
+    </div>
+
+    <div class="usage-notice">
+      <span class="usage-title">🎥 実況・動画での使用について</span>
+      「しょーもなゲームズ」シリーズは、YouTubeなどでの実況・配信・動画への使用OKです！広告付き・収益化された動画でもご自由にお使いください。<br>
+      ただし、グレードアップ用の「合言葉」を画面に映したり読み上げたりするのはご遠慮ください。<br>
+      それ以外は自由に、しょーもなく広めていただけると嬉しいです。
+    </div>
+  </div>
+
+  <a href="../../" class="back-link-btn">← ゲーム一覧に戻る</a>
+</div>
+
+<div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="役カード">
+  <div class="overlay-inner">
+    <div id="overlayCard"></div>
+    <button type="button" class="primary-btn" id="overlayClose">閉じる</button>
+  </div>
+</div>
+
+<!-- ==== 出題・役判定（画面なし。test-engine.js がこのブロックを取り出して検証する） ==== -->
+<script id="engine">
+var YkEngine = (function(){
+  "use strict";
+  // 牌ID: 0-8 萬子 / 9-17 筒子 / 18-26 索子 / 27東 28南 29西 30北 31白 32發 33中
+  function isHonor(t){ return t >= 27; }
+  function isYaochu(t){ return isHonor(t) || t % 9 === 0 || t % 9 === 8; }
+  function tileName(t){
+    if(isHonor(t)) return "東南西北白發中".charAt(t - 27);
+    return "一二三四五六七八九".charAt(t % 9) + ["萬", "筒", "索"][Math.floor(t / 9)];
+  }
+  function isMenzen(hand){ return hand.melds.every(function(m){ return m.type === "ankan"; }); }
+  function allTiles(hand){
+    let all = hand.concealed.concat([hand.win]);
+    hand.melds.forEach(function(m){ all = all.concat(m.tiles); });
+    return all;
+  }
+
+  // 手の表記 "234m 456p 77z" → 牌ID
+  function parse(str){
+    const out = [];
+    str.replace(/(\d+)([mpsz])/g, function(_, ds, s){
+      for(const d of ds) out.push(Number(d) - 1 + { m: 0, p: 9, s: 18, z: 27 }[s]);
+    });
+    return out;
+  }
+  function makeHand(o){
+    return {
+      concealed: parse(o.c).sort(function(a, b){ return a - b; }),
+      win: parse(o.w)[0],
+      melds: (o.melds || []).map(function(m){ return { type: m[0], tiles: parse(m[1]) }; }),
+      tsumo: !!o.tsumo, riichi: !!o.riichi,
+      bakaze: o.bakaze === undefined ? 27 : o.bakaze,
+      jikaze: o.jikaze === undefined ? 28 : o.jikaze
+    };
+  }
+
+  // 手の内（和了り牌込み）を「雀頭1＋面子n」に分ける全パターン
+  function decompose(counts, n){
+    const out = [];
+    const groups = [];
+    let pair = -1;
+    function rec(){
+      let i = 0;
+      while(i < 34 && counts[i] === 0) i++;
+      if(i === 34){
+        if(pair >= 0 && groups.length === n) out.push({ pair: pair, groups: groups.slice() });
+        return;
+      }
+      if(pair < 0 && counts[i] >= 2){
+        counts[i] -= 2; pair = i; rec(); pair = -1; counts[i] += 2;
+      }
+      if(counts[i] >= 3){
+        counts[i] -= 3; groups.push({ kind: "kou", tile: i }); rec(); groups.pop(); counts[i] += 3;
+      }
+      if(i < 27 && i % 9 <= 6 && counts[i + 1] > 0 && counts[i + 2] > 0){
+        counts[i]--; counts[i + 1]--; counts[i + 2]--;
+        groups.push({ kind: "shun", tile: i }); rec(); groups.pop();
+        counts[i]++; counts[i + 1]++; counts[i + 2]++;
+      }
+    }
+    rec();
+    return out;
+  }
+
+  function waitOf(group, win){
+    if(group.kind === "kou") return "shanpon";
+    const pos = win - group.tile;
+    if(pos === 1) return "kanchan";
+    const low = group.tile % 9;
+    if((pos === 2 && low === 0) || (pos === 0 && low === 6)) return "penchan";
+    return "ryanmen";
+  }
+
+  const GREENS = [19, 20, 21, 23, 25, 32];
+  function yakumanOf(hand, triplets, pair){
+    const all = allTiles(hand);
+    const tri = triplets.map(function(t){ return t.tile; });
+    const names = [];
+    if(triplets.filter(function(t){ return !t.open; }).length === 4) names.push("四暗刻");
+    if([31, 32, 33].every(function(d){ return tri.indexOf(d) >= 0; })) names.push("大三元");
+    const winds = [27, 28, 29, 30].filter(function(w){ return tri.indexOf(w) >= 0; }).length;
+    if(winds === 4) names.push("大四喜");
+    else if(winds === 3 && pair >= 27 && pair <= 30) names.push("小四喜");
+    if(all.every(isHonor)) names.push("字一色");
+    if(all.every(function(t){ return GREENS.indexOf(t) >= 0; })) names.push("緑一色");
+    if(all.every(function(t){ return !isHonor(t) && isYaochu(t); })) names.push("清老頭");
+    if(triplets.filter(function(t){ return t.kind === "kan"; }).length === 4) names.push("四槓子");
+    if(!hand.melds.length && all.every(function(t){ return t < 27 && Math.floor(t / 9) === Math.floor(all[0] / 9); })){
+      const c = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      all.forEach(function(t){ c[t % 9]++; });
+      if(c[0] >= 3 && c[8] >= 3 && c.every(function(n){ return n >= 1; })) names.push("九蓮宝燈");
+    }
+    return names;
+  }
+
+  // 一色系（七対子でも共通）
+  function suitYaku(all, down, add){
+    const honors = all.some(isHonor);
+    const suits = new Set(all.filter(function(t){ return !isHonor(t); }).map(function(t){ return Math.floor(t / 9); }));
+    if(suits.size === 1) add(honors ? "honitsu" : "chinitsu", honors ? "混一色" : "清一色", (honors ? 3 : 6) - down);
+  }
+
+  // 4面子1雀頭の形の役
+  function yakuOf(hand, groups, triplets, pair, wait){
+    const all = allTiles(hand);
+    const menzen = isMenzen(hand);
+    const down = menzen ? 0 : 1;
+    const shun = groups.filter(function(g){ return g.kind === "shun"; }).map(function(g){ return g.tile; });
+    const kou = triplets.map(function(t){ return t.tile; });
+    const list = [];
+    function add(id, name, han, tile){ list.push({ id: id, name: name, han: han, tile: tile }); }
+
+    if(hand.riichi) add("riichi", "リーチ", 1);
+    if(menzen && hand.tsumo) add("tsumo", "ツモ", 1);
+    const yakuhaiPair = pair >= 31 || pair === hand.bakaze || pair === hand.jikaze;
+    if(menzen && shun.length === 4 && !yakuhaiPair && wait === "ryanmen") add("pinfu", "ピンフ", 1);
+    if(all.every(function(t){ return !isYaochu(t); })) add("tanyao", "タンヤオ", 1);
+    kou.forEach(function(t){
+      if(t >= 31) add("yakuhai", "役牌（" + tileName(t) + "）", 1, t);
+      if(t === hand.bakaze) add("yakuhai", "役牌（場風の" + tileName(t) + "）", 1, t);
+      if(t === hand.jikaze) add("yakuhai", "役牌（自風の" + tileName(t) + "）", 1, t);
+    });
+    if(menzen){
+      const seen = {};
+      shun.forEach(function(t){ seen[t] = (seen[t] || 0) + 1; });
+      const same = Object.keys(seen).reduce(function(s, t){ return s + Math.floor(seen[t] / 2); }, 0);
+      if(same >= 2) add("ryanpeiko", "二盃口", 3); else if(same === 1) add("iipeiko", "一盃口", 1);
+    }
+    for(let n = 0; n <= 6; n++){
+      if([n, n + 9, n + 18].every(function(t){ return shun.indexOf(t) >= 0; })){ add("sanshoku", "三色同順", 2 - down); break; }
+    }
+    for(let s = 0; s < 27; s += 9){
+      if([s, s + 3, s + 6].every(function(t){ return shun.indexOf(t) >= 0; })){ add("ittsu", "一気通貫", 2 - down); break; }
+    }
+    for(let n = 0; n <= 8; n++){
+      if([n, n + 9, n + 18].every(function(t){ return kou.indexOf(t) >= 0; })){ add("doukou", "三色同刻", 2); break; }
+    }
+    if(kou.length === 4) add("toitoi", "対々和", 2);
+    if(triplets.filter(function(t){ return !t.open; }).length >= 3) add("sananko", "三暗刻", 2);
+    if(triplets.filter(function(t){ return t.kind === "kan"; }).length === 3) add("sankantsu", "三槓子", 2);
+
+    const everyYaochu = isYaochu(pair) && groups.every(function(g){
+      return g.kind === "shun" ? (g.tile % 9 === 0 || g.tile % 9 === 6) : isYaochu(g.tile);
+    });
+    if(all.every(isYaochu)) add("honroto", "混老頭", 2);
+    else if(everyYaochu && shun.length){
+      if(all.some(isHonor)) add("chanta", "チャンタ", 2 - down); else add("junchan", "純チャン", 3 - down);
+    }
+    if(kou.filter(function(t){ return t >= 31; }).length === 2 && pair >= 31) add("shosangen", "小三元", 2);
+    suitYaku(all, down, add);
+    return list;
+  }
+
+  // 七対子の形の役
+  function chiitoiYaku(hand){
+    const all = allTiles(hand);
+    const list = [];
+    function add(id, name, han){ list.push({ id: id, name: name, han: han }); }
+    if(hand.riichi) add("riichi", "リーチ", 1);
+    if(hand.tsumo) add("tsumo", "ツモ", 1);
+    add("chiitoi", "七対子", 2);
+    if(all.every(function(t){ return !isYaochu(t); })) add("tanyao", "タンヤオ", 1);
+    if(all.every(isYaochu)) add("honroto", "混老頭", 2);
+    suitYaku(all, 0, add);
+    return list;
+  }
+
+  function signature(r){
+    return r.yaku.map(function(y){ return y.name + y.han; }).sort().join(",") + "/" + r.yakuman.join(",");
+  }
+
+  // 役を判定。解釈によって役や翻が変わる手は ok:false（出題しない）
+  function analyze(hand){
+    const counts = new Array(34).fill(0);
+    hand.concealed.forEach(function(t){ counts[t]++; });
+    counts[hand.win]++;
+    if(allTiles(hand).reduce(function(c, t){ c[t] = (c[t] || 0) + 1; return c; }, []).some(function(n){ return n > 4; })) return { ok: false };
+    const results = [];
+
+    decompose(counts, 4 - hand.melds.length).forEach(function(d){
+      const targets = [];
+      if(d.pair === hand.win) targets.push(-1);
+      d.groups.forEach(function(g, i){
+        const has = g.kind === "kou" ? g.tile === hand.win : (hand.win >= g.tile && hand.win <= g.tile + 2);
+        if(has) targets.push(i);
+      });
+      targets.forEach(function(w){
+        const wait = w < 0 ? "tanki" : waitOf(d.groups[w], hand.win);
+        const groups = d.groups.map(function(g){ return { kind: g.kind, tile: g.tile }; });
+        const triplets = [];
+        d.groups.forEach(function(g, i){
+          // ロンで完成した刻子は明刻扱い
+          if(g.kind === "kou") triplets.push({ kind: "kou", tile: g.tile, open: i === w && !hand.tsumo });
+        });
+        hand.melds.forEach(function(m){
+          const low = Math.min.apply(null, m.tiles);
+          if(m.type === "chi"){ groups.push({ kind: "shun", tile: low }); return; }
+          const kind = m.type === "pon" ? "kou" : "kan";
+          groups.push({ kind: kind, tile: low });
+          triplets.push({ kind: kind, tile: low, open: m.type !== "ankan" });
+        });
+        results.push({ yaku: yakuOf(hand, groups, triplets, d.pair, wait), yakuman: yakumanOf(hand, triplets, d.pair) });
+      });
+    });
+
+    if(!hand.melds.length){
+      const pairs = counts.filter(function(n){ return n === 2; }).length;
+      // 二盃口の形は七対子より高いので、七対子としては数えない
+      const ryanpeiko = results.some(function(r){ return r.yaku.some(function(y){ return y.id === "ryanpeiko"; }); });
+      if(pairs === 7 && !ryanpeiko){
+        const all = allTiles(hand);
+        results.push({ yaku: chiitoiYaku(hand), yakuman: all.every(isHonor) ? ["字一色"] : [] });
+      }
+      const yaochu = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+      if(yaochu.every(function(t){ return counts[t] >= 1; }) && yaochu.reduce(function(s, t){ return s + counts[t]; }, 0) === 14){
+        results.push({ yaku: [], yakuman: ["国士無双"] });
+      }
+    }
+
+    if(!results.length) return { ok: false };
+    const first = signature(results[0]);
+    if(results.some(function(r){ return signature(r) !== first; })) return { ok: false };
+    const r = results[0];
+    return {
+      ok: true, menzen: isMenzen(hand), yaku: r.yaku, yakuman: r.yakuman,
+      han: r.yaku.reduce(function(s, y){ return s + y.han; }, 0)
+    };
+  }
+
+  function idsOf(a){
+    return a.yaku.map(function(y){ return y.id; }).filter(function(id, i, list){ return list.indexOf(id) === i; }).sort();
+  }
+
+  // ---- 出題 ----
+  function int(rng, n){ return Math.floor(rng() * n); }
+  function shuffle(rng, list){
+    for(let i = list.length - 1; i > 0; i--){
+      const j = int(rng, i + 1);
+      const x = list[i]; list[i] = list[j]; list[j] = x;
+    }
+    return list;
+  }
+
+  // ステージ1の手を、狙った役の組み合わせになるように組み立てる
+  function buildHand(rng, spec){
+    const tanyao = spec.ids.indexOf("tanyao") >= 0;
+    const yakuhaiCount = spec.ids.indexOf("yakuhai") >= 0 ? (spec.yakuhaiHan || 1) : 0;
+    const bakaze = 27 + int(rng, 2), jikaze = 27 + int(rng, 4);
+    const counts = new Array(34).fill(0);
+    function take(tiles){
+      const add = {};
+      tiles.forEach(function(t){ add[t] = (add[t] || 0) + 1; });
+      if(Object.keys(add).some(function(t){ return counts[t] + add[t] > 4; })) return false;
+      tiles.forEach(function(t){ counts[t]++; });
+      return true;
+    }
+    function anyTile(){
+      if(tanyao) return int(rng, 3) * 9 + 1 + int(rng, 7);
+      return rng() < 0.2 ? 27 + int(rng, 7) : int(rng, 27);
+    }
+    const groups = [];
+    if(yakuhaiCount){
+      const values = [31, 32, 33, bakaze, jikaze];
+      let tries = 0;
+      while(groups.length < yakuhaiCount){
+        if(++tries > 50) return null;
+        const t = values[int(rng, values.length)];
+        if(groups.some(function(g){ return g.tiles[0] === t; })) continue;
+        if(take([t, t, t])) groups.push({ kind: "kou", tiles: [t, t, t], yakuhai: true });
+      }
+    }
+    let guard = 0;
+    while(groups.length < 4){
+      if(++guard > 100) return null;
+      let tiles, kind;
+      if(rng() < 0.2){
+        const t = anyTile(); kind = "kou"; tiles = [t, t, t];
+      } else {
+        const s = int(rng, 3) * 9 + (tanyao ? 1 + int(rng, 5) : int(rng, 7));
+        kind = "shun"; tiles = [s, s + 1, s + 2];
+      }
+      if(take(tiles)) groups.push({ kind: kind, tiles: tiles });
+    }
+    let pair = null;
+    for(let k = 0; k < 50 && pair === null; k++){
+      const t = anyTile();
+      if(take([t, t])) pair = t;
+    }
+    if(pair === null) return null;
+
+    const melds = [];
+    if(spec.open){
+      // 役牌の手は、まず役牌を鳴く
+      const order = shuffle(rng, groups.slice()).sort(function(a, b){ return (b.yakuhai ? 1 : 0) - (a.yakuhai ? 1 : 0); });
+      order.slice(0, rng() < 0.7 ? 1 : 2).forEach(function(g){
+        melds.push({ type: g.kind === "shun" ? "chi" : "pon", tiles: g.tiles });
+        groups.splice(groups.indexOf(g), 1);
+      });
+    }
+    const closed = [pair, pair];
+    groups.forEach(function(g){ g.tiles.forEach(function(t){ closed.push(t); }); });
+    const win = closed.splice(int(rng, closed.length), 1)[0];
+    closed.sort(function(a, b){ return a - b; });
+    return {
+      melds: melds, concealed: closed, win: win, bakaze: bakaze, jikaze: jikaze,
+      riichi: spec.ids.indexOf("riichi") >= 0,
+      // 鳴いた手はツモでも「ツモ」の役が付かないので、どちらもあり
+      tsumo: spec.ids.indexOf("tsumo") >= 0 || (!!spec.open && rng() < 0.5)
+    };
+  }
+
+  function generate(spec, rng){
+    rng = rng || Math.random;
+    const want = spec.ids.slice().sort().join(",");
+    for(let i = 0; i < 20000; i++){
+      const hand = buildHand(rng, spec);
+      if(!hand) continue;
+      const a = analyze(hand);
+      if(!a.ok || a.yakuman.length || idsOf(a).join(",") !== want) continue;
+      // 役牌の翻数は指定どおりにする（指定がなければ1翻）
+      const yh = a.yaku.filter(function(y){ return y.id === "yakuhai"; }).length;
+      if(yh && yh !== (spec.yakuhaiHan || 1)) continue;
+      return { hand: hand, a: a };
+    }
+    throw new Error("出題を作れませんでした: " + want);
+  }
+
+  // やさしめステージ1：前半6問は1役ずつ、後半4問は組み合わせ
+  function makeEasySet(rng){
+    rng = rng || Math.random;
+    const single = [
+      { ids: ["riichi"] }, { ids: ["tsumo"] }, { ids: ["tanyao"] }, { ids: ["tanyao"], open: true },
+      { ids: ["yakuhai"] }, { ids: ["yakuhai"], open: true }
+    ];
+    const extra = [
+      { ids: ["riichi", "tsumo"] }, { ids: ["riichi", "tsumo", "tanyao"] },
+      { ids: ["yakuhai"], yakuhaiHan: 2, open: true }
+    ];
+    const combo = [
+      { ids: ["riichi", "tanyao"] }, { ids: ["tsumo", "tanyao"] },
+      { ids: [rng() < 0.5 ? "riichi" : "tsumo", "yakuhai"] },
+      extra[int(rng, extra.length)]
+    ];
+    return shuffle(rng, single).concat(shuffle(rng, combo)).map(function(s){ return generate(s, rng); });
+  }
+
+  return {
+    tileName: tileName, isHonor: isHonor, isYaochu: isYaochu, isMenzen: isMenzen, allTiles: allTiles,
+    parse: parse, makeHand: makeHand, analyze: analyze, idsOf: idsOf, generate: generate, makeEasySet: makeEasySet
+  };
+})();
+</script>
+
+<!-- ==== 役カードの中身（例の手は test-engine.js が役を確認する） ==== -->
+<script id="cards">
+var YK_CARDS = {
+  intro: {
+    name: "役と翻", read: "やく と はん",
+    sections: [
+      { h: "役ってなに？", p: "アガるための条件。<b>役が1つもないと、形ができていてもアガれません。</b>" },
+      { h: "翻ってなに？", p: "役の大きさ。役ごとに1翻・2翻…と決まっていて、<b>合計が大きいほど点数が高くなります。</b>" },
+      { h: "門前と鳴き", p: "<b>門前（メンゼン）</b>は、他の人の捨て牌をもらっていない手。<b>鳴き</b>は、ポン・チー・カンでもらった手です。鳴くと使えない役があります。<br>（暗槓は鳴きに数えません。ロンでアガるのは、鳴きにはなりません）" },
+      { h: "このゲームのルール", p: "喰いタンあり（鳴いてもタンヤオOK）。ステージ1のやさしめでは、ドラは出しません。" }
+    ]
+  },
+  riichi: {
+    name: "リーチ", read: "立直", han: "1翻", open: false,
+    cond: ["鳴いていない（門前）", "あと1枚でアガれる形（テンパイ）", "「リーチ」と宣言する"],
+    kotsu: "門前でテンパイしたら、まず思い出す役。",
+    ex: { c: "234m 999p 789s 55s 46s", w: "5s", riichi: true },
+    exNote: "形にほかの役がなくても、宣言すれば「リーチ」でアガれます",
+    ng: { c: "999p 789s 55s 46s", w: "5s", melds: [["chi", "234m"]] },
+    ngNote: "チーしたので、もうリーチはできません",
+    trivia: "リーチはもともと、局の最初の1打でしか宣言できなかった（今のダブルリーチ）とされます。途中でかけるリーチは戦後に広まりました。なお、英語の reach が語源という話は、こじつけの類とされています。",
+    source: "ウィキペディア「立直」"
+  },
+  tsumo: {
+    name: "ツモ", read: "門前清自摸和（メンゼンツモ）", han: "1翻", open: false,
+    cond: ["鳴いていない（門前）", "アガリ牌を自分で引く（ツモ）"],
+    kotsu: "門前＋自分で引いた。この2つがそろえば付く。",
+    ex: { c: "234m 999p 789s 55s 46s", w: "5s", tsumo: true },
+    exNote: "門前のまま自分で5索を引いたので「ツモ」",
+    ng: { c: "999p 789s 55s 46s", w: "5s", tsumo: true, melds: [["chi", "234m"]] },
+    ngNote: "鳴いた手は、自分で引いても「ツモ」の役は付きません",
+    meaning: "門前清（鳴きがまじらない）・自摸（自分で引く）・和（アガリ）。"
+  },
+  tanyao: {
+    name: "タンヤオ", read: "断么九（タンヤオチュー）", han: "1翻", open: true,
+    cond: ["全部の牌が2〜8（1・9・字牌を1枚も使わない）"],
+    kotsu: "はしっこ（1・9）と字は、仲間はずれ。",
+    ex: { c: "567p 66s 345s 67m", w: "8m", melds: [["pon", "222m"]] },
+    exNote: "全部2〜8。鳴いていてもOK（喰いタンありの場合）",
+    ng: { c: "567p 66s 345s 12m", w: "3m", melds: [["pon", "222m"]] },
+    ngNote: "123の順子に1萬があるので不成立",
+    meaning: "么九（1・9・字牌）を断つ、という意味です。",
+    trivia: "鳴いたタンヤオは「クイタン（喰いタン）」。ピンフと一緒だと「タンピン」、そこにリーチも付くと「メンタンピン」と呼ばれます。",
+    source: "ウィキペディア「断么九」"
+  },
+  yakuhai: {
+    name: "役牌", read: "やくはい", han: "1組で1翻", open: true,
+    cond: ["次の牌を3枚そろえる（4枚のカンでもOK）", "白・發・中（三元牌）", "場風（その場の風）", "自風（自分の風）"],
+    kotsu: "白發中はいつでも役。風は「場」か「自分」の時だけ。",
+    ex: { c: "234m 567p 99s 34s", w: "5s", melds: [["pon", "777z"]] },
+    exNote: "中を3枚。鳴いてもOK",
+    ng: { c: "234m 567p 99s 34s", w: "5s", melds: [["pon", "333z"]], bakaze: 27, jikaze: 28 },
+    ngNote: "場風が東、自風が南の時の西は、役牌ではありません",
+    trivia: "場風と自風が同じ牌（ダブ東など）は、1組で2翻になります。「ファンパイ」とも呼びます。白・發・中の名前の意味には、諸説があります。",
+    source: "ウィキペディア「麻雀の役一覧」「麻雀牌」"
+  }
+};
+var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const E = YkEngine;
+  const CARDS = YK_CARDS;
+  const GAME_URL = "https://kanae-project.github.io/syomona-games/games/015-yakumi-chan/";
+  // ==== 合言葉は未定（プレースホルダー）。全ゲーム共通「金ドブ全開放」は有効 ====
+  const PASSWORD = "＜合言葉は検討中＞";
+  const MASTER_PASSWORD = "金ドブ全開放";
+  const STORAGE_KEY = "yakumi_unlocked";
+  const GRADE_OFF_KEY = "yakumi_grade_off"; // OFFにしても解放の記録（STORAGE_KEY）は残る
+  const BEST_KEY = "yakumi_best_easy1";
+  const YAKUMI = ["🌿", "🧄", "🌶️", "🧅", "🍋"];
+
+  function safeGet(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
+  function safeSet(key, val){ try{ localStorage.setItem(key, val); }catch(e){} }
+  function $(id){ return document.getElementById(id); }
+
+  const STAGES = [
+    { name: "ステージ1", yaku: "リーチ・ツモ・タンヤオ・役牌", open: true },
+    { name: "ステージ2", yaku: "ピンフ・一盃口" },
+    { name: "ステージ3", yaku: "三色同順・一気通貫・チャンタ・純チャン" },
+    { name: "ステージ4", yaku: "対々和・三暗刻・七対子・三色同刻・三槓子" },
+    { name: "ステージ5", yaku: "混一色・清一色・小三元・混老頭・二盃口" }
+  ];
+  const CHOICES = [["riichi", "リーチ"], ["tsumo", "ツモ"], ["tanyao", "タンヤオ"], ["yakuhai", "役牌"]];
+  const LABEL = {};
+  CHOICES.forEach(function(c){ LABEL[c[0]] = c[1]; });
+
+  // ==== 牌の絵（端末ごとの見た目の差が出ないようにSVGで描く） ====
+  const BLUE = "#1d4e9e", GREEN = "#1c7a3c", RED = "#c62828", BLACK = "#1c1c1c";
+  function txt(x, y, size, color, s){
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + color + '" text-anchor="middle" font-weight="900" font-family="\'Yu Mincho\',\'Hiragino Mincho ProN\',serif">' + s + '</text>';
+  }
+  function dot(x, y, r, color){
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + color + '"/><circle cx="' + x + '" cy="' + y + '" r="' + (r * 0.35) + '" fill="#fff"/>';
+  }
+  function stick(x, y, h, color, rot){
+    const t = rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : "";
+    return '<g' + t + '><rect x="' + (x - 2.1) + '" y="' + (y - h / 2) + '" width="4.2" height="' + h + '" rx="2" fill="' + color + '"/>' +
+      '<rect x="' + (x - 2.6) + '" y="' + (y - 0.6) + '" width="5.2" height="1.2" fill="#fff"/></g>';
+  }
+  function pinFace(n){
+    const d = function(list, r){ return list.map(function(p){ return dot(p[0], p[1], r, p[2]); }).join(""); };
+    switch(n){
+      case 1: return '<circle cx="15" cy="20" r="11" fill="' + GREEN + '"/><circle cx="15" cy="20" r="7.5" fill="#fff"/><circle cx="15" cy="20" r="4.5" fill="' + RED + '"/>';
+      case 2: return d([[15,10,GREEN],[15,30,BLUE]], 6);
+      case 3: return d([[7.5,8,BLUE],[15,20,RED],[22.5,32,GREEN]], 5);
+      case 4: return d([[8,11,BLUE],[22,11,GREEN],[8,29,GREEN],[22,29,BLUE]], 5.5);
+      case 5: return d([[8,9,BLUE],[22,9,GREEN],[15,20,RED],[8,31,GREEN],[22,31,BLUE]], 5);
+      case 6: return d([[8,8,GREEN],[22,8,GREEN],[8,22,RED],[22,22,RED],[8,33,RED],[22,33,RED]], 5);
+      case 7: return d([[6,6,GREEN],[15,10,GREEN],[24,14,GREEN],[8,24,RED],[22,24,RED],[8,34,RED],[22,34,RED]], 4.2);
+      case 8: return d([[9,6,BLUE],[21,6,BLUE],[9,15.5,BLUE],[21,15.5,BLUE],[9,25,BLUE],[21,25,BLUE],[9,34.5,BLUE],[21,34.5,BLUE]], 4.3);
+      default: return d([[6,8,BLUE],[15,8,BLUE],[24,8,BLUE],[6,20,RED],[15,20,RED],[24,20,RED],[6,32,GREEN],[15,32,GREEN],[24,32,GREEN]], 4.2);
+    }
+  }
+  function souFace(n){
+    const s = function(list, h){ return list.map(function(p){ return stick(p[0], p[1], h, p[2] || GREEN, p[3]); }).join(""); };
+    switch(n){
+      case 1: // 一索は鳥
+        return '<path d="M8 33 L13 23 L17 27 Z" fill="' + BLUE + '"/><ellipse cx="16" cy="22" rx="7" ry="9" fill="' + GREEN + '" transform="rotate(28 16 22)"/>' +
+          '<circle cx="19" cy="11" r="5" fill="' + GREEN + '"/><circle cx="20" cy="10" r="1.3" fill="#fff"/><path d="M23 11 L28 13 L23 14.5 Z" fill="' + RED + '"/>' +
+          '<path d="M19 6 L17 2 L21 4 L23 1.5 L22.5 6.5 Z" fill="' + RED + '"/><path d="M14 31 V37 M18 31 V37" stroke="' + RED + '" stroke-width="1.6"/>';
+      case 2: return s([[15,11],[15,29,BLUE]], 15);
+      case 3: return s([[15,11,BLUE],[8,29],[22,29]], 15);
+      case 4: return s([[8,11,BLUE],[22,11],[8,29],[22,29,BLUE]], 15);
+      case 5: return s([[6.5,11],[23.5,11,BLUE],[15,20,RED],[6.5,29,BLUE],[23.5,29]], 15);
+      case 6: return s([[6.5,11],[15,11],[23.5,11],[6.5,29,BLUE],[15,29,BLUE],[23.5,29,BLUE]], 15);
+      case 7: return s([[15,7,RED]], 11) + s([[6.5,20],[15,20,BLUE],[23.5,20],[6.5,33],[15,33,BLUE],[23.5,33]], 11);
+      case 8: return s([[5,11],[11.5,11,GREEN,32],[18.5,11,GREEN,-32],[25,11]], 15) + s([[5,29,BLUE],[11.5,29,BLUE,-32],[18.5,29,BLUE,32],[25,29,BLUE]], 15);
+      default: return s([[6.5,7,RED],[15,7,BLUE],[23.5,7],[6.5,20,RED],[15,20,BLUE],[23.5,20],[6.5,33,RED],[15,33,BLUE],[23.5,33]], 11);
+    }
+  }
+  function faceSvg(t){
+    if(t < 9) return txt(15, 18, 18, BLACK, "一二三四五六七八九".charAt(t)) + txt(15, 36, 17, RED, "萬");
+    if(t < 18) return pinFace(t - 9 + 1);
+    if(t < 27) return souFace(t - 18 + 1);
+    if(t === 31) return '<rect x="5" y="6" width="20" height="28" rx="2" fill="none" stroke="' + BLUE + '" stroke-width="2.6"/>';
+    const color = t === 32 ? GREEN : t === 33 ? RED : BLACK;
+    return txt(15, 28, 23, color, "東南西北白發中".charAt(t - 27));
+  }
+  function tileSvg(t, opts){
+    opts = opts || {};
+    const back = opts.back;
+    const body = back
+      ? '<rect x="0.5" y="0.5" width="29" height="39" rx="4" fill="#e8a22a" stroke="#8a5a00"/>'
+      : '<rect x="0.5" y="0.5" width="29" height="39" rx="4" fill="#fffdf6" stroke="#8d8676"/>' + faceSvg(t);
+    const label = back ? "伏せ牌" : E.tileName(t);
+    if(opts.sideways){
+      return '<svg viewBox="0 0 40 30" role="img" aria-label="' + label + '（横向き）"><g transform="translate(0 30) rotate(-90)">' + body + '</g></svg>';
+    }
+    return '<svg viewBox="0 0 30 40" role="img" aria-label="' + label + '">' + body + '</svg>';
+  }
+  function tileHtml(t, key, opts){
+    return '<span class="tile' + (opts && opts.sideways ? ' sideways' : '') + '"' + (key ? ' data-key="' + key + '"' : '') + '>' + tileSvg(t, opts) + '</span>';
+  }
+
+  // ==== 卓 ====
+  const MELD_LABELS = { chi: "チー", pon: "ポン", minkan: "明槓", ankan: "暗槓" };
+  function boardHtml(h){
+    let chips = '<span class="chip" data-chip="ba">場風 ' + E.tileName(h.bakaze) + '</span><span class="chip" data-chip="ji">自風 ' + E.tileName(h.jikaze) + '</span>';
+    chips += h.tsumo ? '<span class="chip tsumo" data-chip="agari">ツモ</span>' : '<span class="chip ron" data-chip="agari">ロン</span>';
+    if(h.riichi) chips += '<span class="chip riichi" data-chip="riichi">リーチ</span>';
+    chips += E.isMenzen(h) ? '<span class="chip" data-chip="menzen">門前</span>' : '<span class="chip naki" data-chip="menzen">鳴きあり</span>';
+    let second = '<div class="set"><div class="set-tiles">' + tileHtml(h.win, "w") + '</div><div class="set-label">' + (h.tsumo ? "ツモ牌" : "ロン牌") + '</div></div>';
+    h.melds.forEach(function(m, i){
+      const tiles = m.tiles.map(function(t, k){
+        const key = "m" + i + "-" + k;
+        if(m.type === "ankan") return tileHtml(t, key, { back: (k === 0 || k === 3) });
+        return tileHtml(t, key, { sideways: k === 0 });
+      }).join("");
+      second += '<div class="set"><div class="set-tiles">' + tiles + '</div><div class="set-label">' + MELD_LABELS[m.type] + '</div></div>';
+    });
+    return '<div class="info">' + chips + '</div>' +
+      '<div class="hand-row">' + h.concealed.map(function(t, i){ return tileHtml(t, "c" + i); }).join("") + '</div>' +
+      '<div class="hand-row second">' + second + '</div>';
+  }
+
+  // ==== 役カード ====
+  function cardHtml(id){
+    const c = CARDS[id];
+    let html = '<div class="ycard"><div class="ycard-head"><div><div class="ycard-read">' + c.read + '</div><div class="ycard-name">' + c.name + '</div></div>';
+    if(c.han){
+      html += '<div class="ycard-han"><span class="badge han">' + c.han + '</span><br>' +
+        (c.open ? '<span class="badge">鳴いてもOK</span>' : '<span class="badge no">鳴くとNG</span>') + '</div>';
+    }
+    html += '</div>';
+    if(c.sections){
+      html += c.sections.map(function(s){ return '<h3>' + s.h + '</h3><p>' + s.p + '</p>'; }).join("");
+      return html + '</div>';
+    }
+    html += '<h3>条件</h3><ul>' + c.cond.map(function(s){ return '<li>' + s + '</li>'; }).join("") + '</ul>';
+    html += '<h3>コツ</h3><p class="kotsu">' + c.kotsu + '</p>';
+    html += '<h3>⭕ 成立する例</h3><div class="board">' + boardHtml(E.makeHand(c.ex)) + '</div><div class="ex-note">' + c.exNote + '</div>';
+    html += '<h3>✖ まちがえやすい例</h3><div class="board">' + boardHtml(E.makeHand(c.ng)) + '</div><div class="ex-note no">' + c.ngNote + '</div>';
+    if(c.meaning) html += '<h3>漢字の意味</h3><p>' + c.meaning + '</p>';
+    if(c.trivia) html += '<h3>ヤクミの小ネタ</h3><p>' + c.trivia + '</p>';
+    if(c.source) html += '<div class="ex-note">参考：' + c.source + '</div>';
+    return html + '</div>';
+  }
+
+  // ==== 画面の切り替え ====
+  function tintStage(ok){
+    const stage = document.querySelector(".stage");
+    stage.classList.toggle("res-ok", ok === true);
+    stage.classList.toggle("res-ng", ok === false);
+  }
+  function showScreen(id){
+    tintStage(null);
+    ["screenHome", "screenLearn", "screenQuiz", "screenResult"].forEach(function(s){ $(s).classList.toggle("hidden", s !== id); });
+    window.scrollTo(0, 0);
+  }
+  function showHome(){
+    const best = safeGet(BEST_KEY);
+    $("stageList").innerHTML = STAGES.map(function(s){
+      return '<div class="stage-card' + (s.open ? '' : ' soon') + '"><div class="stage-name">' + s.name + (s.open ? '' : '（準備中）') + '</div>' +
+        '<div class="stage-yaku">' + s.yaku + '</div>' +
+        (s.open ? '<div class="course">' +
+          '<button type="button" class="main" data-course="learn">📖 覚える<small>役カード</small></button>' +
+          '<button type="button" data-course="easy">やさしめ<small>' + (best === null ? '10問' : 'ベスト ' + Number(best) + '/10') + '</small></button>' +
+          '<button type="button" disabled>難しめ<small>準備中</small></button></div>' : '') +
+        '</div>';
+    }).join("");
+    quiz = null;
+    showScreen("screenHome");
+  }
+
+  // ==== 覚える ====
+  let cardIdx = 0;
+  function showCard(i){
+    cardIdx = i;
+    const id = YK_STAGE1_CARDS[i];
+    $("learnTitle").textContent = "ステージ1を覚える";
+    $("learnDots").textContent = (i + 1) + " / " + YK_STAGE1_CARDS.length;
+    $("learnCard").innerHTML = cardHtml(id);
+    $("prevCard").disabled = i === 0;
+    $("prevCard").style.visibility = i === 0 ? "hidden" : "visible";
+    $("nextCard").textContent = i === YK_STAGE1_CARDS.length - 1 ? "やさしめに挑戦 →" : "次へ →";
+    showScreen("screenLearn");
+  }
+
+  // ==== グレードアップ ====
+  function isPurchased(){ return safeGet(STORAGE_KEY) === "1"; }
+  function isGraded(){ return isPurchased() && safeGet(GRADE_OFF_KEY) !== "1"; }
+  function plateHtml(n){
+    let s = "";
+    for(let i = 0; i < n; i++) s += '<span>' + YAKUMI[i % YAKUMI.length] + '</span>';
+    return s;
+  }
+  function renderPlate(){
+    const on = isGraded() && !!quiz && quiz.correct > 0;
+    $("plate").classList.toggle("hidden", !on);
+    $("resPlate").classList.toggle("hidden", !on);
+    if(!on) return;
+    // 1問正解するごとに薬味が3つ増える
+    if($("plate").children.length !== quiz.correct * 3) $("plate").innerHTML = plateHtml(quiz.correct * 3);
+    $("resPlate").innerHTML = plateHtml(quiz.correct * 3);
+  }
+
+  // ==== クイズ ====
+  let quiz = null;
+  function startQuiz(){
+    quiz = { list: E.makeEasySet().map(function(r){ return { hand: r.hand, a: r.a, correct: false }; }), idx: 0, correct: 0 };
+    $("plate").innerHTML = "";
+    showScreen("screenQuiz");
+    showHand();
+  }
+  function current(){ return quiz.list[quiz.idx]; }
+  function showHand(){
+    quiz.done = false;
+    quiz.picked = [];
+    quiz.han = null;
+    quiz.lit = -1;
+    $("progQ").textContent = "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
+    $("board").innerHTML = boardHtml(current().hand);
+    $("board").classList.remove("spot");
+    tintStage(null);
+    renderPanel();
+    $("progQ").parentNode.scrollIntoView({ block: "start" });
+  }
+
+  function markSvg(ok){
+    return ok
+      ? '<svg class="mark" viewBox="0 0 100 100" role="img" aria-label="正解"><circle cx="50" cy="50" r="38" fill="none" stroke="#1e88e5" stroke-width="16"/></svg>'
+      : '<svg class="mark" viewBox="0 0 100 100" role="img" aria-label="不正解"><path d="M18 18L82 82M82 18L18 82" stroke="#d64545" stroke-width="17" stroke-linecap="round"/></svg>';
+  }
+  function hanLabel(n){ return n >= 8 ? "8翻以上" : n + "翻"; }
+
+  // その役が付く理由と、照らす場所
+  function reasonOf(y, hand){
+    if(y.id === "riichi") return { text: "門前で「リーチ」を宣言している", chips: ["riichi", "menzen"], keys: [] };
+    if(y.id === "tsumo") return { text: "門前で、アガリ牌を自分で引いた", chips: ["agari", "menzen"], keys: ["w"] };
+    if(y.id === "tanyao") return { text: "全部の牌が2〜8" + (E.isMenzen(hand) ? "" : "（鳴いてもOK）"), chips: [], keys: allKeys(hand) };
+    const chips = [];
+    if(y.tile === hand.bakaze) chips.push("ba");
+    if(y.tile === hand.jikaze) chips.push("ji");
+    return { text: E.tileName(y.tile) + "が3枚そろっている", chips: chips, keys: allKeys(hand).filter(function(k){ return tileAt(hand, k) === y.tile; }) };
+  }
+  // 選んだのに付かない役の理由
+  function whyNot(id, hand){
+    if(id === "riichi") return { text: E.isMenzen(hand) ? "「リーチ」を宣言していない" : "鳴いているので、リーチはできない", chips: ["menzen"], keys: [] };
+    if(id === "tsumo"){
+      if(!hand.tsumo) return { text: "ロンでアガっている（自分で引いていない）", chips: ["agari"], keys: ["w"] };
+      return { text: "鳴いているので、自分で引いても「ツモ」は付かない", chips: ["menzen"], keys: [] };
+    }
+    if(id === "tanyao"){
+      const bad = allKeys(hand).filter(function(k){ return E.isYaochu(tileAt(hand, k)); });
+      const names = bad.map(function(k){ return E.tileName(tileAt(hand, k)); }).filter(function(n, i, l){ return l.indexOf(n) === i; });
+      return { text: "1・9・字牌（" + names.join("・") + "）がある", chips: [], keys: bad };
+    }
+    const counts = {};
+    E.allTiles(hand).forEach(function(t){ counts[t] = (counts[t] || 0) + 1; });
+    const honors = Object.keys(counts).map(Number).filter(E.isHonor);
+    const isValue = function(t){ return t >= 31 || t === hand.bakaze || t === hand.jikaze; };
+    const guest = honors.filter(function(t){ return counts[t] >= 3 && !isValue(t); })[0];
+    const two = honors.filter(function(t){ return counts[t] === 2 && isValue(t); })[0];
+    const keysOf = function(t){ return allKeys(hand).filter(function(k){ return tileAt(hand, k) === t; }); };
+    if(guest !== undefined) return { text: E.tileName(guest) + "は、場風でも自風でもないので役牌ではない", chips: ["ba", "ji"], keys: keysOf(guest) };
+    if(two !== undefined) return { text: E.tileName(two) + "は2枚だけ。3枚そろわないと役牌にならない", chips: [], keys: keysOf(two) };
+    return { text: "白・發・中・場風・自風の3枚組がない", chips: ["ba", "ji"], keys: [] };
+  }
+
+  function tileAt(h, key){
+    if(key === "w") return h.win;
+    if(key.charAt(0) === "c") return h.concealed[Number(key.slice(1))];
+    const p = key.slice(1).split("-");
+    return h.melds[Number(p[0])].tiles[Number(p[1])];
+  }
+  function allKeys(h){
+    let keys = h.concealed.map(function(t, i){ return "c" + i; }).concat(["w"]);
+    h.melds.forEach(function(m, i){ keys = keys.concat(m.tiles.map(function(t, k){ return "m" + i + "-" + k; })); });
+    return keys;
+  }
+  function spotlight(r){
+    const board = $("board");
+    board.classList.toggle("spot", !!r);
+    board.querySelectorAll(".tile").forEach(function(el){ el.classList.toggle("lit", !!r && r.keys.indexOf(el.dataset.key) >= 0); });
+    board.querySelectorAll(".chip").forEach(function(el){ el.classList.toggle("lit", !!r && r.chips.indexOf(el.dataset.chip) >= 0); });
+  }
+
+  function renderPanel(){
+    const item = current();
+    renderPlate();
+    $("progScore").textContent = "正解 " + quiz.correct;
+    if(!quiz.done){
+      let hans = "";
+      for(let n = 1; n <= 8; n++) hans += '<button type="button" class="choice' + (quiz.han === n ? ' sel' : '') + '" data-han="' + n + '" aria-pressed="' + (quiz.han === n) + '">' + hanLabel(n) + '</button>';
+      $("panel").innerHTML = '<div class="now"><span class="who">ヤクミちゃん</span>' +
+        '<div class="q-main">① 付いている役を全部えらんでね</div>' +
+        '<div class="yaku-grid">' + CHOICES.map(function(c){
+          const on = quiz.picked.indexOf(c[0]) >= 0;
+          return '<button type="button" class="choice' + (on ? ' sel' : '') + '" data-yaku="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + '</button>';
+        }).join("") + '</div>' +
+        '<div class="q-main">② 合わせて何翻？</div><div class="han-grid">' + hans + '</div>' +
+        '<button type="button" class="primary-btn" data-submit="1"' + (quiz.picked.length && quiz.han ? '' : ' disabled') + '>これで回答</button></div>';
+      return;
+    }
+    const a = item.a;
+    const ids = E.idsOf(a);
+    const wrong = quiz.picked.filter(function(id){ return ids.indexOf(id) < 0; });
+    quiz.reasons = [];
+    function whyHtml(title, r, id, no){
+      const i = quiz.reasons.push(r) - 1;
+      return '<div class="why"><button type="button" class="why-main' + (no ? ' no' : '') + '" data-why="' + i + '"><b>' + title + '</b>' + r.text + '</button>' +
+        '<button type="button" class="why-card" data-card="' + id + '">📖<br>カード</button></div>';
+    }
+    let rows = a.yaku.map(function(y){
+      const missed = quiz.picked.indexOf(y.id) < 0;
+      return whyHtml("⭕ " + y.name + "　" + y.han + "翻" + (missed ? "（見落とし）" : ""), reasonOf(y, item.hand), y.id, false);
+    }).join("");
+    rows += wrong.map(function(id){ return whyHtml("✖ " + LABEL[id] + "は付きません", whyNot(id, item.hand), id, true); }).join("");
+    $("panel").innerHTML = '<div class="result ' + (item.correct ? "ok" : "ng") + '">' +
+      '<div class="verdict ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) + (item.correct ? " 正解！" : " 不正解…") + '</div>' +
+      '<div class="total">正しくは 合計' + a.han + '翻</div>' +
+      (item.correct ? '' : '<div class="yours">あなたの回答：' + quiz.picked.map(function(id){ return LABEL[id]; }).join("・") + "／" + hanLabel(quiz.han) + '</div>') +
+      rows + '<div class="why-tip">役をタップすると、手牌の見る場所が光ります</div></div>' +
+      '<button type="button" class="primary-btn" data-next="1">' + (quiz.idx === quiz.list.length - 1 ? "結果を見る" : "次の問題へ") + '</button>';
+  }
+
+  function submit(){
+    if(quiz.done || !quiz.picked.length || !quiz.han) return;
+    const item = current();
+    const ids = E.idsOf(item.a);
+    item.correct = quiz.picked.slice().sort().join(",") === ids.join(",") && quiz.han === Math.min(item.a.han, 8);
+    if(item.correct) quiz.correct++;
+    quiz.done = true;
+    tintStage(item.correct);
+    renderPanel();
+    // 「正解！／不正解」の帯が、固定表示の手牌のすぐ下に来るように送る
+    const v = $("panel").querySelector(".result");
+    const top = v.getBoundingClientRect().top + window.scrollY - $("board").offsetHeight - 16;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }
+
+  function titleFor(n){
+    if(n === 10) return "役の薬味マスター";
+    if(n >= 8) return "役見名人";
+    if(n >= 5) return "役見習い";
+    if(n >= 2) return "まだ素うどん";
+    return "役なし";
+  }
+  function showResult(){
+    const n = quiz.correct;
+    const best = safeGet(BEST_KEY);
+    if(best === null || n > Number(best)) safeSet(BEST_KEY, String(n));
+    $("resScore").textContent = n + " / " + quiz.list.length;
+    $("resTitle").textContent = "称号：" + titleFor(n);
+    $("review").innerHTML = quiz.list.map(function(item, k){
+      return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
+        item.a.yaku.map(function(y){ return y.name; }).join("＋") + "（" + item.a.han + "翻）</li>";
+    }).join("");
+    showScreen("screenResult");
+    renderPlate();
+  }
+
+  // ==== 操作 ====
+  $("stageList").addEventListener("click", function(e){
+    const b = e.target.closest("button");
+    if(!b) return;
+    if(b.dataset.course === "learn") showCard(0);
+    if(b.dataset.course === "easy") startQuiz();
+  });
+  document.querySelectorAll("[data-home]").forEach(function(b){ b.addEventListener("click", showHome); });
+  $("prevCard").addEventListener("click", function(){ if(cardIdx > 0) showCard(cardIdx - 1); });
+  $("nextCard").addEventListener("click", function(){
+    if(cardIdx < YK_STAGE1_CARDS.length - 1) showCard(cardIdx + 1); else startQuiz();
+  });
+  $("retryBtn").addEventListener("click", startQuiz);
+  $("reviewCardsBtn").addEventListener("click", function(){ showCard(0); });
+
+  $("panel").addEventListener("click", function(e){
+    const b = e.target.closest("button");
+    if(!b) return;
+    if(b.dataset.yaku !== undefined){
+      const i = quiz.picked.indexOf(b.dataset.yaku);
+      if(i < 0) quiz.picked.push(b.dataset.yaku); else quiz.picked.splice(i, 1);
+      renderPanel();
+      return;
+    }
+    if(b.dataset.han !== undefined){ quiz.han = Number(b.dataset.han); renderPanel(); return; }
+    if(b.dataset.submit !== undefined){ submit(); return; }
+    if(b.dataset.why !== undefined){
+      const i = Number(b.dataset.why);
+      quiz.lit = quiz.lit === i ? -1 : i;
+      spotlight(quiz.lit < 0 ? null : quiz.reasons[i]);
+      return;
+    }
+    if(b.dataset.card !== undefined){
+      $("overlayCard").innerHTML = cardHtml(b.dataset.card);
+      $("overlay").classList.remove("hidden");
+      $("overlay").scrollTop = 0;
+      return;
+    }
+    if(b.dataset.next !== undefined){
+      if(quiz.idx >= quiz.list.length - 1){ showResult(); return; }
+      quiz.idx++;
+      showHand();
+    }
+  });
+  $("overlayClose").addEventListener("click", function(){ $("overlay").classList.add("hidden"); });
+
+  // ==== 合言葉 ====
+  function refreshGrade(){
+    const bought = isPurchased();
+    $("gradeForm").classList.toggle("hidden", bought);
+    $("unlockedZone").classList.toggle("hidden", !bought);
+    const on = isGraded();
+    $("gradeEffects").classList.toggle("hidden", !on);
+    $("gradeToggleBtn").textContent = on ? "グレードアップ：ON（タップでOFF）" : "グレードアップ：OFF（タップでON）";
+    $("gradeToggleBtn").classList.toggle("grade-off", !on);
+    renderPlate();
+  }
+  $("gradeToggleBtn").addEventListener("click", function(){
+    safeSet(GRADE_OFF_KEY, isGraded() ? "1" : "0");
+    refreshGrade();
+  });
+  $("unlockBtn").addEventListener("click", function(){
+    const val = $("passwordInput").value.trim();
+    if(val === PASSWORD || val === MASTER_PASSWORD){
+      safeSet(STORAGE_KEY, "1");
+      safeSet(GRADE_OFF_KEY, "0");
+      $("gradeMsg").textContent = "";
+      refreshGrade();
+    } else {
+      $("gradeMsg").textContent = "違います、もう一度確認してください。";
+    }
+  });
+
+  // ==== Xシェア（window.open方式） ====
+  $("xShareBtn").addEventListener("click", function(){
+    let text = "「ヤクミちゃん」で";
+    if(quiz && !$("screenResult").classList.contains("hidden")){
+      text += quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
+    } else {
+      text += "麻雀の役を修行中🀄";
+    }
+    text += "\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
+    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+  });
+
+  showHome();
+  refreshGrade();
+})();
+</script>
+</body>
+</html>
