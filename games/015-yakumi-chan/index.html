@@ -126,6 +126,12 @@
   .ycard .info{ margin-bottom:8px; }
   .ex-note{ font-size:.74rem; line-height:1.6; margin-top:4px; }
   .ex-note.no{ color:#a02b2b; font-weight:900; }
+  /* まちがえやすい例は、卓の色を赤茶にして見分ける */
+  .ycard .board.bad{ background:#7d2e2e; }
+  .board.bad .chip.ron{ box-shadow:0 0 0 1.5px #fff; }
+  .ex-han{ margin-top:6px; border-radius:10px; padding:7px 10px; font-size:.86rem; font-weight:900; line-height:1.6; background:#e8f3e1; color:var(--accent-dark); }
+  .ex-han b{ font-size:1.1rem; }
+  .ex-han.no{ background:#ffe0e0; color:#a02b2b; }
   .kotsu{ background:#fff8e1; border-radius:10px; padding:8px 10px; font-weight:900; }
   .card-nav{ display:flex; gap:8px; margin-top:10px; }
   .card-nav button{ flex:1; margin:0; }
@@ -636,7 +642,7 @@ var YK_CARDS = {
     name: "役と翻", read: "やく と はん",
     sections: [
       { h: "役ってなに？", p: "アガるための条件。<b>役が1つもないと、形ができていてもアガれません。</b>" },
-      { h: "翻ってなに？", p: "役の大きさ。役ごとに1翻・2翻…と決まっていて、<b>合計が大きいほど点数が高くなります。</b>" },
+      { h: "翻ってなに？", p: "役の大きさ。役ごとに1翻・2翻…と決まっていて、<b>合計が大きいほど点数が高くなります。</b><br>1つの手に役が2つあれば、翻を足します。<br>例：リーチ1翻 ＋ タンヤオ1翻 ＝ <b>2翻の手</b>" },
       { h: "門前と鳴き", p: "<b>門前（メンゼン）</b>は、他の人の捨て牌をもらっていない手。<b>鳴き</b>は、ポン・チー・カンでもらった手です。鳴くと使えない役があります。<br>（暗槓は鳴きに数えません。ロンでアガるのは、鳴きにはなりません）" },
       { h: "このゲームのルール", p: "喰いタンあり（鳴いてもタンヤオOK）。ステージ1のやさしめでは、ドラは出しません。" }
     ]
@@ -808,11 +814,19 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
   }
 
   // ==== 役カード ====
+  // 例の手が何翻かは、出題と同じ判定で出す（手で書かない）
+  function exampleHtml(spec, bad){
+    const h = E.makeHand(spec), a = E.analyze(h);
+    const han = a.yaku.length
+      ? '<div class="ex-han">この手は <b>合計' + a.han + '翻</b>（' + a.yaku.map(function(y){ return y.name + ' ' + y.han + '翻'; }).join(' ＋ ') + '）</div>'
+      : '<div class="ex-han no">この手は <b>役なし（0翻）</b>＝アガれません</div>';
+    return '<div class="board' + (bad ? ' bad' : '') + '">' + boardHtml(h) + '</div>' + han;
+  }
   function cardHtml(id){
     const c = CARDS[id];
     let html = '<div class="ycard"><div class="ycard-head"><div><div class="ycard-read">' + c.read + '</div><div class="ycard-name">' + c.name + '</div></div>';
     if(c.han){
-      html += '<div class="ycard-han"><span class="badge han">' + c.han + '</span><br>' +
+      html += '<div class="ycard-han"><span class="badge han">この役は ' + c.han + '</span><br>' +
         (c.open ? '<span class="badge">鳴いてもOK</span>' : '<span class="badge no">鳴くとNG</span>') + '</div>';
     }
     html += '</div>';
@@ -822,8 +836,8 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai"];
     }
     html += '<h3>条件</h3><ul>' + c.cond.map(function(s){ return '<li>' + s + '</li>'; }).join("") + '</ul>';
     html += '<h3>コツ</h3><p class="kotsu">' + c.kotsu + '</p>';
-    html += '<h3>⭕ 成立する例</h3><div class="board">' + boardHtml(E.makeHand(c.ex)) + '</div><div class="ex-note">' + c.exNote + '</div>';
-    html += '<h3>✖ まちがえやすい例</h3><div class="board">' + boardHtml(E.makeHand(c.ng)) + '</div><div class="ex-note no">' + c.ngNote + '</div>';
+    html += '<h3>⭕ 成立する例</h3>' + exampleHtml(c.ex, false) + '<div class="ex-note">' + c.exNote + '</div>';
+    html += '<h3>✖ まちがえやすい例</h3>' + exampleHtml(c.ng, true) + '<div class="ex-note no">' + c.ngNote + '</div>';
     if(c.meaning) html += '<h3>漢字の意味</h3><p>' + c.meaning + '</p>';
     if(c.trivia) html += '<h3>ヤクミの小ネタ</h3><p>' + c.trivia + '</p>';
     if(c.source) html += '<div class="ex-note">参考：' + c.source + '</div>';
