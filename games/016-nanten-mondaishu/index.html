@@ -265,6 +265,9 @@
   .pf span{ font-size:1.35rem; font-weight:900; letter-spacing:.04em; min-width:2.4em; }
   .pf i{ font-style:normal; font-size:.8rem; font-weight:900; }
   .pf.sel{ border-color:var(--accent); background:#efe5f8; }
+  /* 連打してもダブルタップ拡大・文字選択・タップの灰色ハイライトが出ないように */
+  button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+  .keypad, .pay-fields{ touch-action:manipulation; }
   .keypad{ display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; margin-top:4px; }
   .key{ font-family:inherit; cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:10px; padding:5px 0; font-size:1.1rem; font-weight:900; box-shadow:0 2px 0 rgba(0,0,0,.25); }
   .key:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.25); }
