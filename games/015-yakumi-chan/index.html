@@ -88,6 +88,8 @@
   .q-hint{ font-size:.72rem; opacity:.75; line-height:1.5; }
   .yaku-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 12px; }
   .yaku-grid .wide{ grid-column:1 / -1; }
+  .yaku-grid.many{ gap:6px; }
+  .yaku-grid.many .choice{ padding:7px 2px; font-size:.92rem; }
   .han-note{ font-size:.76rem; font-weight:900; color:var(--accent-dark); }
   .chip.dora{ display:inline-flex; align-items:center; gap:5px; background:#ffe34d; color:#3a2a00; }
   .dora-face{ display:inline-block; width:20px; line-height:0; }
@@ -533,6 +535,69 @@ var YkEngine = (function(){
     return { same: same, cross: cross, menzen: isMenzen(hand) };
   }
 
+  // 雀頭と面子の読み方（鳴いた面子も含む）
+  function shapes(hand){
+    const melds = hand.melds.map(function(m){ return { kind: m.type === "chi" ? "shun" : "kou", tile: Math.min.apply(null, m.tiles) }; });
+    return readings(hand).map(function(rd){ return { pair: rd.pair, groups: rd.closed.concat(melds) }; });
+  }
+  function shunOf(shape){ return shape.groups.filter(function(g){ return g.kind === "shun"; }).map(function(g){ return g.tile; }); }
+
+  // 同じ数字の順子が何種類そろっているか。2種類なら、残りの種類で1つずれた順子（off）も探す
+  function sanshokuCheck(hand){
+    let best = { count: 0, low: null, suits: [], off: null }, score = -1;
+    shapes(hand).forEach(function(sh){
+      const shun = shunOf(sh);
+      for(let n = 0; n <= 6; n++){
+        const suits = [0, 1, 2].filter(function(k){ return shun.indexOf(k * 9 + n) >= 0; });
+        let off = null;
+        if(suits.length === 2){
+          const rest = 3 - suits[0] - suits[1];
+          const near = shun.filter(function(t){ return Math.floor(t / 9) === rest && Math.abs(t % 9 - n) === 1; });
+          if(near.length) off = near[0];
+        }
+        const v = suits.length * 2 + (off === null ? 0 : 1);
+        if(v > score){ score = v; best = { count: suits.length, low: n, suits: suits, off: off }; }
+      }
+    });
+    return best;
+  }
+
+  // 1つの種類で123・456・789がいくつあるか。mixed は種類を問わなければ3つそろう
+  function ittsuCheck(hand){
+    let best = { count: 0, suit: null, has: [], other: null, mixed: false };
+    shapes(hand).forEach(function(sh){
+      const shun = shunOf(sh);
+      const mixed = [0, 3, 6].every(function(d){ return shun.some(function(t){ return t % 9 === d; }); });
+      for(let k = 0; k < 3; k++){
+        const has = [0, 3, 6].filter(function(d){ return shun.indexOf(k * 9 + d) >= 0; });
+        if(has.length > best.count || (has.length === best.count && mixed && !best.mixed)){
+          let other = null;
+          if(has.length === 2){
+            const miss = [0, 3, 6].filter(function(d){ return has.indexOf(d) < 0; })[0];
+            const found = shun.filter(function(t){ return t % 9 === miss; });
+            if(found.length) other = found[0];
+          }
+          best = { count: has.length, suit: k, has: has, other: other, mixed: mixed };
+        }
+      }
+    });
+    return best;
+  }
+
+  // 1・9・字牌が入っていない組と雀頭（いちばん惜しい読み方で）
+  function yaochuCheck(hand){
+    let lacking = null;
+    shapes(hand).forEach(function(sh){
+      const out = sh.groups.filter(function(g){
+        return g.kind === "shun" ? !(g.tile % 9 === 0 || g.tile % 9 === 6) : !isYaochu(g.tile);
+      }).map(function(g){ return { type: g.kind, tile: g.tile }; });
+      if(!isYaochu(sh.pair)) out.push({ type: "pair", tile: sh.pair });
+      if(!lacking || out.length < lacking.length) lacking = out;
+    });
+    const honors = allTiles(hand).filter(isHonor).filter(function(t, i, l){ return l.indexOf(t) === i; });
+    return { lacking: lacking, honors: honors };
+  }
+
   // 役を判定。解釈によって役や翻が変わる手は ok:false（出題しない）
   function analyze(hand){
     const counts = countsOf(hand);
@@ -598,6 +663,8 @@ var YkEngine = (function(){
   function buildHand(rng, spec){
     const tanyao = spec.ids.indexOf("tanyao") >= 0;
     const pinfu = spec.ids.indexOf("pinfu") >= 0, iipeiko = spec.ids.indexOf("iipeiko") >= 0;
+    const sanshoku = spec.ids.indexOf("sanshoku") >= 0, ittsu = spec.ids.indexOf("ittsu") >= 0;
+    const chanta = spec.ids.indexOf("chanta") >= 0, edge = chanta || spec.ids.indexOf("junchan") >= 0;
     const yakuhaiCount = spec.ids.indexOf("yakuhai") >= 0 ? (spec.yakuhaiHan || 1) : 0;
     const bakaze = 27 + int(rng, 2), jikaze = 27 + int(rng, 4);
     const counts = new Array(34).fill(0);
@@ -608,9 +675,18 @@ var YkEngine = (function(){
       tiles.forEach(function(t){ counts[t]++; });
       return true;
     }
+    // edge：チャンタ・純チャンは、全部の組に1・9（チャンタは字牌も）を入れる
     function anyTile(){
+      if(edge){
+        if(chanta && rng() < 0.4) return 27 + int(rng, 7);
+        return int(rng, 3) * 9 + (rng() < 0.5 ? 0 : 8);
+      }
       if(tanyao) return int(rng, 3) * 9 + 1 + int(rng, 7);
       return rng() < 0.2 ? 27 + int(rng, 7) : int(rng, 27);
+    }
+    function startNum(){
+      if(edge) return rng() < 0.5 ? 0 : 6;
+      return tanyao ? 1 + int(rng, 5) : int(rng, 7);
     }
     const groups = [];
     if(yakuhaiCount){
@@ -623,8 +699,24 @@ var YkEngine = (function(){
         if(take([t, t, t])) groups.push({ kind: "kou", tiles: [t, t, t], yakuhai: true });
       }
     }
+    if(sanshoku){
+      const n = startNum();
+      for(let k = 0; k < 3; k++){
+        const s = k * 9 + n;
+        if(!take([s, s + 1, s + 2])) return null;
+        groups.push({ kind: "shun", tiles: [s, s + 1, s + 2] });
+      }
+    }
+    if(ittsu){
+      const base = int(rng, 3) * 9;
+      for(let d = 0; d <= 6; d += 3){
+        const s = base + d;
+        if(!take([s, s + 1, s + 2])) return null;
+        groups.push({ kind: "shun", tiles: [s, s + 1, s + 2] });
+      }
+    }
     if(iipeiko){
-      const s = int(rng, 3) * 9 + (tanyao ? 1 + int(rng, 5) : int(rng, 7));
+      const s = int(rng, 3) * 9 + startNum();
       for(let k = 0; k < 2; k++){
         if(!take([s, s + 1, s + 2])) return null;
         groups.push({ kind: "shun", tiles: [s, s + 1, s + 2] });
@@ -637,7 +729,7 @@ var YkEngine = (function(){
       if(!pinfu && rng() < 0.2){
         const t = anyTile(); kind = "kou"; tiles = [t, t, t];
       } else {
-        const s = int(rng, 3) * 9 + (tanyao ? 1 + int(rng, 5) : int(rng, 7));
+        const s = int(rng, 3) * 9 + startNum();
         kind = "shun"; tiles = [s, s + 1, s + 2];
       }
       if(take(tiles)) groups.push({ kind: kind, tiles: tiles });
@@ -802,6 +894,8 @@ var YkEngine = (function(){
   // ステージ2のひっかけ：ピンフや一盃口に見えるのに付かない手
   const TRAPS2 = ["nakiPinfu", "waitPinfu", "valuePairPinfu", "kouPinfu", "nakiIipeiko", "otherSuit", "doraOnly"];
   const PINFU_MISS = { nakiPinfu: "naki", waitPinfu: "wait", valuePairPinfu: "pairYakuhai", kouPinfu: "kou" };
+  const TRAPS3 = ["offSanshoku", "mixedIttsu", "shiftIttsu", "almostChanta", "doraOnly"];
+  const SHAPE3 = ["offSanshoku", "mixedIttsu", "shiftIttsu", "almostChanta"];
   function buildShape(rng, trap){
     const bakaze = 27 + int(rng, 2), jikaze = 27 + int(rng, 4);
     const counts = new Array(34).fill(0);
@@ -823,7 +917,7 @@ var YkEngine = (function(){
       groups.push({ kind: "kou", tiles: [t, t, t] });
       return true;
     }
-    let pair = null;
+    let pair = null, tries = 0;
     if(trap === "valuePairPinfu"){
       const values = [31, 32, 33, bakaze, jikaze];
       pair = values[int(rng, values.length)];
@@ -838,6 +932,36 @@ var YkEngine = (function(){
       const n = int(rng, 7), a = int(rng, 3), b = (a + 1 + int(rng, 2)) % 3;
       shun(a * 9 + n, true); shun(b * 9 + n, true);
     }
+    if(trap === "offSanshoku"){
+      const n = int(rng, 7), m = n === 0 ? 1 : n === 6 ? 5 : n + (rng() < 0.5 ? -1 : 1);
+      const order = shuffle(rng, [0, 1, 2]);
+      shun(order[0] * 9 + n, true); shun(order[1] * 9 + n, true); shun(order[2] * 9 + m, true);
+    }
+    if(trap === "mixedIttsu"){
+      const a = int(rng, 3), b = (a + 1 + int(rng, 2)) % 3, odd = int(rng, 3);
+      [0, 3, 6].forEach(function(d, i){ shun((i === odd ? b : a) * 9 + d, true); });
+    }
+    if(trap === "shiftIttsu"){
+      const base = int(rng, 3) * 9, odd = int(rng, 3);
+      const moved = [1, rng() < 0.5 ? 2 : 4, 5][odd];
+      [0, 3, 6].forEach(function(d, i){ shun(base + (i === odd ? moved : d), true); });
+    }
+    if(trap === "almostChanta"){
+      // 端を含む3組＋中だけの1組。雀頭は端か字牌
+      const honors = rng() < 0.6;
+      while(groups.length < 3){
+        if(++tries > 60) return null;
+        if(honors && rng() < 0.3){
+          const t = 27 + int(rng, 7);
+          if(take([t, t, t])) groups.push({ kind: "kou", tiles: [t, t, t] });
+        } else shun(int(rng, 3) * 9 + (rng() < 0.5 ? 0 : 6), false);
+      }
+      shun(int(rng, 3) * 9 + 1 + int(rng, 5), false);
+      for(let k = 0; k < 50 && pair === null; k++){
+        const t = honors && rng() < 0.4 ? 27 + int(rng, 7) : int(rng, 3) * 9 + (rng() < 0.5 ? 0 : 8);
+        if(take([t, t])) pair = t;
+      }
+    }
     const allShun = !!PINFU_MISS[trap];
     let guard = 0;
     while(groups.length < 4){
@@ -851,7 +975,7 @@ var YkEngine = (function(){
     }
     if(pair === null) return null;
 
-    const open = trap === "nakiPinfu" || trap === "nakiIipeiko";
+    const open = trap === "nakiPinfu" || trap === "nakiIipeiko" || (SHAPE3.indexOf(trap) >= 0 && rng() < 0.4);
     const melds = [];
     if(open){
       // 一盃口のひっかけは、2組のうち1組をチーして見せる
@@ -878,6 +1002,10 @@ var YkEngine = (function(){
       const p = pinfuCheck(hand);
       return p.problems.length === 1 && p.problems[0] === miss && p.common.indexOf(miss) >= 0;
     }
+    if(trap === "offSanshoku"){ const c = sanshokuCheck(hand); return c.count === 2 && c.off !== null; }
+    if(trap === "mixedIttsu") return ittsuCheck(hand).mixed;
+    if(trap === "shiftIttsu") return ittsuCheck(hand).count === 2;
+    if(trap === "almostChanta") return yaochuCheck(hand).lacking.length === 1;
     if(trap === "nakiIipeiko"){ const c = iipeikoCheck(hand); return c.same !== null && !c.menzen; }
     if(trap === "otherSuit"){ const c = iipeikoCheck(hand); return c.same === null && c.cross !== null && c.menzen; }
     return true;
@@ -885,7 +1013,7 @@ var YkEngine = (function(){
 
   function generateNoYaku(trap, rng){
     rng = rng || Math.random;
-    const build = PINFU_MISS[trap] || trap === "nakiIipeiko" || trap === "otherSuit" ? buildShape : buildNoYaku;
+    const build = PINFU_MISS[trap] || trap === "nakiIipeiko" || trap === "otherSuit" || SHAPE3.indexOf(trap) >= 0 ? buildShape : buildNoYaku;
     for(let i = 0; i < 20000; i++){
       const hand = build(rng, trap);
       if(!hand) continue;
@@ -959,6 +1087,47 @@ var YkEngine = (function(){
     return finishHard(rng, list);
   }
 
+  // やさしめステージ3：前半6問は新しい役を1つずつ（三色・一通は鳴きも）、後半4問は組み合わせ3問＋復習1問
+  function makeEasySet3(rng){
+    rng = rng || Math.random;
+    function maybeOpen(){ return rng() < 0.4; }
+    const basic = [
+      { ids: ["sanshoku"] }, { ids: ["sanshoku"], open: true }, { ids: ["ittsu"] }, { ids: ["ittsu"], open: true },
+      { ids: ["chanta"], open: maybeOpen() }, { ids: ["junchan"], open: maybeOpen() }
+    ];
+    const mixed = [
+      { ids: ["riichi", "sanshoku"] }, { ids: ["riichi", "ittsu"] }, { ids: ["riichi", "chanta"] }, { ids: ["riichi", "junchan"] },
+      { ids: ["yakuhai", "chanta"], open: true }, { ids: ["riichi", "pinfu", "sanshoku"] }, { ids: ["pinfu", "ittsu"] },
+      { ids: ["tanyao", "sanshoku"], open: true }, { ids: ["tsumo", "sanshoku"] }
+    ];
+    const review = [{ ids: ["pinfu"] }, { ids: ["iipeiko"] }, { ids: ["tanyao"], open: true }, { ids: ["yakuhai"], open: true }];
+    const combo = shuffle(rng, mixed).slice(0, 3).concat([review[int(rng, review.length)]]);
+    return shuffle(rng, basic).concat(shuffle(rng, combo)).map(function(s){ return generate(s, rng); });
+  }
+
+  // 難しめステージ3：役なしを2～4問。役のある手は、今回の4役が中心で復習を2問
+  function makeHardSet3(rng){
+    rng = rng || Math.random;
+    const main = [
+      { ids: ["sanshoku"] }, { ids: ["sanshoku"], open: true }, { ids: ["ittsu"] }, { ids: ["ittsu"], open: true },
+      { ids: ["chanta"] }, { ids: ["chanta"], open: true }, { ids: ["junchan"] }, { ids: ["junchan"], open: true },
+      { ids: ["riichi", "sanshoku"] }, { ids: ["riichi", "ittsu"] }, { ids: ["yakuhai", "chanta"], open: true }, { ids: ["riichi", "chanta"] }
+    ];
+    const review = [
+      { ids: ["pinfu"] }, { ids: ["iipeiko"] }, { ids: ["riichi"] }, { ids: ["tsumo"] },
+      { ids: ["tanyao"], open: true }, { ids: ["yakuhai"], open: true }, { ids: ["riichi", "pinfu"] }
+    ];
+    const none = 2 + int(rng, 3);
+    const list = shuffle(rng, main).slice(0, 8 - none).concat(shuffle(rng, review).slice(0, 2))
+      .map(function(s){ return generate(s, rng); })
+      .concat(shuffle(rng, TRAPS3.slice()).slice(0, none).map(function(trap){
+        const q = generateNoYaku(trap, rng);
+        q.trap = trap;
+        return q;
+      }));
+    return finishHard(rng, list);
+  }
+
   function finishHard(rng, list){
     return shuffle(rng, list).map(function(q){
       const r = rng();
@@ -975,7 +1144,9 @@ var YkEngine = (function(){
     parse: parse, makeHand: makeHand, analyze: analyze, idsOf: idsOf, generate: generate, makeEasySet: makeEasySet,
     doraCount: doraCount, makeHardSet: makeHardSet, generateNoYaku: generateNoYaku, TRAPS: TRAPS,
     makeEasySet2: makeEasySet2, makeHardSet2: makeHardSet2, TRAPS2: TRAPS2,
-    pinfuCheck: pinfuCheck, iipeikoCheck: iipeikoCheck
+    pinfuCheck: pinfuCheck, iipeikoCheck: iipeikoCheck,
+    makeEasySet3: makeEasySet3, makeHardSet3: makeHardSet3, TRAPS3: TRAPS3,
+    sanshokuCheck: sanshokuCheck, ittsuCheck: ittsuCheck, yaochuCheck: yaochuCheck
   };
 })();
 </script>
@@ -1082,10 +1253,70 @@ var YK_CARDS = {
     extra: { h: "3組・2ペアのとき", p: "同じ順子が3組あっても、一盃口は1回分です。一盃口の形が2つある手は「二盃口（リャンペーコー）」という3翻の役になります（ステージ5で登場）。" },
     trivia: "「一色二順」「一色同順」という別名があり、昔は中国麻雀にならって「一般高」とも書きました。",
     source: "ウィキペディア「一盃口」"
+  },
+  kuisagari: {
+    name: "食い下がり", read: "くいさがり",
+    sections: [
+      { h: "鳴くと1翻下がる役", p: "ステージ3の4つは、鳴いても付きます。ただし<b>翻が1つ下がります</b>。これを「食い下がり」といいます。" },
+      { h: "門前 → 鳴き", p: "三色同順　2翻 → 1翻<br>一気通貫　2翻 → 1翻<br>チャンタ　2翻 → 1翻<br>純チャン　3翻 → 2翻" },
+      { h: "下がらない役", p: "タンヤオ（喰いタンありの場合）と役牌は、鳴いても1翻のままです。リーチ・ツモ・ピンフ・一盃口は、鳴くと付きません。" }
+    ]
+  },
+  sanshoku: {
+    name: "三色同順", read: "サンショクドウジュン", han: "2翻", badge: "門前で 2翻", down: "鳴くと 1翻",
+    cond: ["萬子・筒子・索子の3種類で", "同じ数字の順子を1組ずつ"],
+    kotsu: "同じ並びを、3色そろえる。",
+    ex: { c: "234m 234p 888p 99s 23s", w: "4s" },
+    exNote: "234が、萬子・筒子・索子にそろっている",
+    ex2: { spec: { c: "234m 888p 99s 23s", w: "4s", melds: [["chi", "234p"]] }, note: "筒子をチーした形。付くけれど1翻になる" },
+    ng: { c: "234m 234p 888p 99s 34s", w: "5s" },
+    ngNote: "索子だけ345。数字が1つでもずれると付きません",
+    meaning: "三色（3種類の色）で、同順（同じ並びの順子）という意味です。",
+    trivia: "略して「三色」。タンヤオ・ピンフと合わさった形は「タンピン三色」と呼ばれ、きれいなアガリ形とされます。",
+    source: "ウィキペディア「三色同順」"
+  },
+  ittsu: {
+    name: "一気通貫", read: "イッキツウカン", han: "2翻", badge: "門前で 2翻", down: "鳴くと 1翻",
+    cond: ["同じ1種類の牌で", "123・456・789の順子を全部そろえる"],
+    kotsu: "1から9まで、1色でまっすぐ。",
+    ex: { c: "123m 456m 888p 99s 78m", w: "9m" },
+    exNote: "萬子で123・456・789",
+    ex2: { spec: { c: "123m 888p 99s 78m", w: "9m", melds: [["chi", "456m"]] }, note: "456をチーした形。付くけれど1翻になる" },
+    ng: { c: "123m 456m 888p 99s 78p", w: "9p" },
+    ngNote: "789が筒子。3つとも同じ種類でないと付きません",
+    more: [{ spec: { c: "123m 456m 888p 99s 67m", w: "8m" }, note: "678では代わりになりません。123・456・789の3組です" }],
+    trivia: "略して「一通（イッツー）」。三色同順と並ぶ、9枚の形でできる代表的な役です。",
+    source: "ウィキペディア「一気通貫」"
+  },
+  chanta: {
+    name: "チャンタ", read: "混全帯么九（ホンチャンタイヤオチュー）", han: "2翻", badge: "門前で 2翻", down: "鳴くと 1翻",
+    cond: ["4組と雀頭の全部に、1・9か字牌が入る", "順子が1組以上ある", "字牌がまじる（字牌がなければ純チャン）"],
+    kotsu: "どの組にも「はしっこ」か「字」。",
+    ex: { c: "123m 789p 111s 33z 78s", w: "9s" },
+    exNote: "全部の組と雀頭に、1・9か字牌がある",
+    ex2: { spec: { c: "123m 789p 33z 78s", w: "9s", melds: [["pon", "111s"]] }, note: "1索をポンした形。付くけれど1翻になる" },
+    ng: { c: "123m 789p 111s 55p 78s", w: "9s" },
+    ngNote: "雀頭の5筒に、1・9も字牌もありません",
+    more: [{ spec: { c: "123m 456p 111s 33z 78s", w: "9s" }, note: "456筒の組に、1・9がありません" }],
+    trivia: "もとは字牌の有無を問わない「全帯么九（チャンタ）」で、日本で純チャンが考えられてから、字牌を含むほうに「混」が付くようになったとされます。",
+    source: "ウィキペディア「混全帯么九」"
+  },
+  junchan: {
+    name: "純チャン", read: "純全帯么九（ジュンチャンタイヤオチュー）", han: "3翻", badge: "門前で 3翻", down: "鳴くと 2翻",
+    cond: ["4組と雀頭の全部に、1か9が入る", "字牌は使わない", "順子が1組以上ある"],
+    kotsu: "字を使わないチャンタ。そのぶん1翻高い。",
+    ex: { c: "123m 789p 111s 99m 78s", w: "9s" },
+    exNote: "全部の組と雀頭に1か9があり、字牌がない",
+    ex2: { spec: { c: "123m 789p 99m 78s", w: "9s", melds: [["pon", "111s"]] }, note: "1索をポンした形。付くけれど2翻になる" },
+    ng: { c: "123m 789p 111s 33z 78s", w: "9s" },
+    ngNote: "雀頭が字牌なので、純チャンではなくチャンタになります",
+    trivia: "戦後の日本で生まれた役とされます。「純」は字牌がまじらないという意味で使われています。",
+    source: "ウィキペディア「純全帯么九」"
   }
 };
 var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai", "dora"];
 var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
+var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
 </script>
 
 <script>
@@ -1112,11 +1343,22 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
       choices: ["riichi", "tsumo", "tanyao", "yakuhai"], fresh: ["riichi", "tsumo", "tanyao", "yakuhai"] },
     { no: 2, yaku: "ピンフ・一盃口", cards: YK_STAGE2_CARDS, easy: E.makeEasySet2, hard: E.makeHardSet2,
       choices: ["riichi", "tsumo", "tanyao", "yakuhai", "pinfu", "iipeiko"], fresh: ["pinfu", "iipeiko"] },
-    { no: 3, yaku: "三色同順・一気通貫・チャンタ・純チャン" },
+    { no: 3, yaku: "三色同順・一気通貫・チャンタ・純チャン", cards: YK_STAGE3_CARDS, easy: E.makeEasySet3, hard: E.makeHardSet3,
+      choices: ["riichi", "tsumo", "tanyao", "yakuhai", "pinfu", "iipeiko", "sanshoku", "ittsu", "chanta", "junchan"],
+      fresh: ["sanshoku", "ittsu", "chanta", "junchan"] },
     { no: 4, yaku: "対々和・三暗刻・七対子・三色同刻・三槓子" },
     { no: 5, yaku: "混一色・清一色・小三元・混老頭・二盃口" }
   ];
-  const LABEL = { riichi: "リーチ", tsumo: "ツモ", tanyao: "タンヤオ", yakuhai: "役牌", pinfu: "ピンフ", iipeiko: "一盃口", none: "役なし" };
+  const LABEL = { riichi: "リーチ", tsumo: "ツモ", tanyao: "タンヤオ", yakuhai: "役牌", pinfu: "ピンフ", iipeiko: "一盃口",
+    sanshoku: "三色同順", ittsu: "一気通貫", chanta: "チャンタ", junchan: "純チャン", none: "役なし" };
+  const EASY_MAX = 8; // やさしめの候補は多くて8個（正解＋今回の役＋まぎらわしいもの）
+  function easyChoices(stage, ids){
+    if(stage.choices.length <= EASY_MAX) return stage.choices;
+    const use = stage.choices.filter(function(id){ return ids.indexOf(id) >= 0 || stage.fresh.indexOf(id) >= 0; });
+    const rest = stage.choices.filter(function(id){ return use.indexOf(id) < 0; });
+    while(use.length < EASY_MAX && rest.length) use.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+    return stage.choices.filter(function(id){ return use.indexOf(id) >= 0; });
+  }
   function stageOf(no){ return STAGES[no - 1]; }
   function bestKey(no, hard){ return "yakumi_best_" + (hard ? "hard" : "easy") + no; }
 
@@ -1234,7 +1476,7 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
     let html = '<div class="ycard"><div class="ycard-head"><div><div class="ycard-read">' + c.read + '</div><div class="ycard-name">' + c.name + '</div></div>';
     if(c.han){
       html += '<div class="ycard-han"><span class="badge han">' + (c.badge || 'この役は ' + c.han) + '</span><br>' +
-        (c.sub ? '<span class="badge no">' + c.sub + '</span>' : c.open ? '<span class="badge">鳴いてもOK</span>' : '<span class="badge no">鳴くとNG</span>') + '</div>';
+        (c.down ? '<span class="badge">' + c.down + '</span>' : c.sub ? '<span class="badge no">' + c.sub + '</span>' : c.open ? '<span class="badge">鳴いてもOK</span>' : '<span class="badge no">鳴くとNG</span>') + '</div>';
     }
     html += '</div>';
     if(c.sections){
@@ -1244,6 +1486,7 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
     html += '<h3>条件</h3><ul>' + c.cond.map(function(s){ return '<li>' + s + '</li>'; }).join("") + '</ul>';
     html += '<h3>コツ</h3><p class="kotsu">' + c.kotsu + '</p>';
     html += '<h3>⭕ 成立する例</h3>' + exampleHtml(c.ex, false) + '<div class="ex-note">' + c.exNote + '</div>';
+    if(c.ex2) html += '<h3>⭕ 鳴いた例</h3>' + exampleHtml(c.ex2.spec, false) + '<div class="ex-note">' + c.ex2.note + '</div>';
     html += '<h3>✖ まちがえやすい例</h3>' + exampleHtml(c.ng, true) + '<div class="ex-note no">' + c.ngNote + '</div>';
     (c.more || []).forEach(function(m){
       html += '<h3>✖ まちがえやすい例（その2）</h3>' + exampleHtml(m.spec, true) + '<div class="ex-note no">' + m.note + '</div>';
@@ -1323,7 +1566,7 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
   function startQuiz(no, hard){
     const set = hard ? stageOf(no).hard() : stageOf(no).easy();
     quiz = { stage: no, hard: !!hard, idx: 0, correct: 0, list: set.map(function(r){
-      return { hand: r.hand, a: r.a, dora: r.dora || 0, total: hard ? r.total : r.a.han, correct: false };
+      return { choices: hard ? stageOf(no).choices : easyChoices(stageOf(no), E.idsOf(r.a)), hand: r.hand, a: r.a, dora: r.dora || 0, total: hard ? r.total : r.a.han, correct: false };
     }) };
     $("plate").innerHTML = "";
     showScreen("screenQuiz");
@@ -1399,6 +1642,19 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
       const p = E.pinfuCheck(hand), w = waitInfo(p.reading, hand);
       return { text: "順子4つ・雀頭の" + E.tileName(p.reading.pair) + "は役牌ではない・" + w.text, chips: ["menzen"], keys: w.keys };
     }
+    const down = E.isMenzen(hand) ? "" : "（鳴いているので1翻下がる）";
+    if(y.id === "sanshoku"){
+      const c = E.sanshokuCheck(hand);
+      return { text: runNum(c.low) + "の順子が萬子・筒子・索子にそろっている" + down, chips: down ? ["menzen"] : [], keys: runKeys(hand, [c.low, c.low + 9, c.low + 18]) };
+    }
+    if(y.id === "ittsu"){
+      const c = E.ittsuCheck(hand);
+      return { text: SUIT_NAMES[c.suit] + "の123・456・789がそろっている" + down, chips: down ? ["menzen"] : [], keys: runKeys(hand, [c.suit * 9, c.suit * 9 + 3, c.suit * 9 + 6]) };
+    }
+    if(y.id === "chanta" || y.id === "junchan"){
+      return { text: "4組と雀頭の全部に、" + (y.id === "chanta" ? "1・9か字牌" : "1か9") + "がある" + down,
+        chips: down ? ["menzen"] : [], keys: allKeys(hand).filter(function(k){ return E.isYaochu(tileAt(hand, k)); }) };
+    }
     if(y.id === "iipeiko"){
       const low = E.iipeikoCheck(hand).same;
       return { text: seqName(low) + "の順子が2組（門前）", chips: ["menzen"], keys: handKeys(hand, [low, low + 1, low + 2, low, low + 1, low + 2]) };
@@ -1411,6 +1667,73 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
     if(y.tile === hand.jikaze) chips.push("ji");
     return { text: E.tileName(y.tile) + "が3枚そろっている", chips: chips, keys: allKeys(hand).filter(function(k){ return tileAt(hand, k) === y.tile; }) };
   }
+  // 指定した順子の組を照らす（鳴いた組があれば、そちらを使う）
+  function runKeys(hand, lows){
+    let keys = [], tiles = [];
+    const used = {};
+    lows.forEach(function(low){
+      let meld = -1;
+      hand.melds.forEach(function(m, i){ if(meld < 0 && !used[i] && m.type === "chi" && Math.min.apply(null, m.tiles) === low) meld = i; });
+      if(meld < 0){ tiles.push(low, low + 1, low + 2); return; }
+      used[meld] = true;
+      hand.melds[meld].tiles.forEach(function(t, k){ keys.push("m" + meld + "-" + k); });
+    });
+    return keys.concat(handKeys(hand, tiles));
+  }
+  const SUIT_NAMES = ["萬子", "筒子", "索子"];
+  function runNum(d){ return "" + (d + 1) + (d + 2) + (d + 3); }
+  function sanshokuWhyNot(hand){
+    const c = E.sanshokuCheck(hand);
+    if(c.count < 2) return { text: "同じ数字の順子が、3種類にそろっていない", chips: [], keys: [] };
+    const lows = c.suits.map(function(k){ return k * 9 + c.low; });
+    let text = runNum(c.low) + "は" + SUIT_NAMES[c.suits[0]] + "と" + SUIT_NAMES[c.suits[1]] + "の2種類だけ";
+    if(c.off !== null){
+      lows.push(c.off);
+      text += "。" + SUIT_NAMES[Math.floor(c.off / 9)] + "は" + runNum(c.off % 9) + "で、数字がずれている";
+    }
+    return { text: text, chips: [], keys: runKeys(hand, lows) };
+  }
+  function ittsuWhyNot(hand){
+    const c = E.ittsuCheck(hand);
+    if(c.count < 2) return { text: c.mixed ? "123・456・789はあるけれど、種類がバラバラ" : "同じ種類の123・456・789がそろっていない", chips: [], keys: [] };
+    const lows = c.has.map(function(d){ return c.suit * 9 + d; });
+    const miss = [0, 3, 6].filter(function(d){ return c.has.indexOf(d) < 0; })[0];
+    let text = SUIT_NAMES[c.suit] + "は" + c.has.map(runNum).join("と") + "まで。";
+    if(c.other !== null){
+      lows.push(c.other);
+      text += runNum(miss) + "は" + SUIT_NAMES[Math.floor(c.other / 9)] + "なので、そろわない";
+    } else text += SUIT_NAMES[c.suit] + "の" + runNum(miss) + "がない";
+    return { text: text, chips: [], keys: runKeys(hand, lows) };
+  }
+  // チャンタ・純チャンが付かない理由
+  function edgeWhyNot(id, hand){
+    const c = E.yaochuCheck(hand);
+    const texts = [], lows = [];
+    let tiles = [], keys = [];
+    if(id === "junchan" && c.honors.length){
+      texts.push("字牌（" + c.honors.map(E.tileName).join("・") + "）がある");
+      keys = keys.concat(allKeys(hand).filter(function(k){ return E.isHonor(tileAt(hand, k)); }));
+    }
+    if(c.lacking.length){
+      const names = c.lacking.map(function(g){
+        if(g.type === "shun"){ lows.push(g.tile); return seqName(g.tile); }
+        if(g.type === "pair"){ tiles.push(g.tile, g.tile); return "雀頭の" + E.tileName(g.tile); }
+        tiles.push(g.tile, g.tile, g.tile);
+        return E.tileName(g.tile) + "の刻子";
+      });
+      texts.push(names.join("と") + "に、1・9" + (id === "chanta" ? "・字牌" : "") + "がない");
+      hand.melds.forEach(function(m, i){
+        if(m.type !== "chi" && !E.isYaochu(m.tiles[0])){
+          m.tiles.forEach(function(t, k){ keys.push("m" + i + "-" + k); });
+          tiles = tiles.filter(function(t){ return t !== m.tiles[0]; });
+        }
+      });
+      keys = keys.concat(runKeys(hand, lows), handKeys(hand, tiles));
+    }
+    if(id === "chanta" && !c.lacking.length && !c.honors.length) texts.push("字牌がないので、チャンタではなく純チャンになる");
+    return { text: texts.join("。"), chips: [], keys: keys };
+  }
+
   // ピンフが付かない理由（当てはまるものを全部）
   function pinfuWhyNot(hand){
     const p = E.pinfuCheck(hand), rd = p.reading;
@@ -1462,6 +1785,9 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
   function whyNot(id, hand){
     if(id === "pinfu") return pinfuWhyNot(hand);
     if(id === "iipeiko") return iipeikoWhyNot(hand);
+    if(id === "sanshoku") return sanshokuWhyNot(hand);
+    if(id === "ittsu") return ittsuWhyNot(hand);
+    if(id === "chanta" || id === "junchan") return edgeWhyNot(id, hand);
     if(id === "riichi") return { text: E.isMenzen(hand) ? "「リーチ」を宣言していない" : "鳴いているので、リーチはできない", chips: ["menzen"], keys: [] };
     if(id === "tsumo"){
       if(!hand.tsumo) return { text: "ロンでアガっている（自分で引いていない）", chips: ["agari"], keys: ["w"] };
@@ -1518,12 +1844,13 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
     if(!quiz.done){
       let hans = "";
       for(let n = 1; n <= 8; n++) hans += '<button type="button" class="choice' + (quiz.han === n ? ' sel' : '') + '" data-han="' + n + '" aria-pressed="' + (quiz.han === n) + '">' + hanLabel(n) + '</button>';
-      const choices = stageOf(quiz.stage).choices.map(function(id){ return [id, LABEL[id]]; });
+      const choices = item.choices.map(function(id){ return [id, LABEL[id]]; });
+      const many = choices.length > 6;
       if(quiz.hard) choices.push(["none", "役なし（アガれない）"]);
       const none = quiz.picked.indexOf("none") >= 0;
       $("panel").innerHTML = '<div class="now"><span class="who">ヤクミちゃん</span>' +
         '<div class="q-main">① 付いている役を全部えらんでね</div>' +
-        '<div class="yaku-grid">' + choices.map(function(c){
+        '<div class="yaku-grid' + (many ? ' many' : '') + '">' + choices.map(function(c){
           const on = quiz.picked.indexOf(c[0]) >= 0;
           return '<button type="button" class="choice' + (c[0] === "none" ? ' wide' : '') + (on ? ' sel' : '') + '" data-yaku="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + '</button>';
         }).join("") + '</div>' +
