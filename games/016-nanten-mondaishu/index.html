@@ -256,6 +256,15 @@
   .pay-line{ margin-top:2px; }
   .level-note{ font-size:.72rem; line-height:1.6; opacity:.85; text-align:center; margin:2px 0 6px; min-height:2.4em; }
   .bubble b{ color:var(--accent-dark); }
+  .pay-fields{ display:flex; gap:8px; margin:8px 0 6px; }
+  .pf{ flex:1; font-family:inherit; cursor:pointer; text-align:center; background:#fff; border:3px solid #cdb7e3; border-radius:12px; padding:2px 6px; color:var(--ink); display:flex; align-items:baseline; justify-content:center; gap:4px; flex-wrap:wrap; }
+  .pf small{ flex-basis:100%; font-size:.68rem; font-weight:900; opacity:.75; }
+  .pf span{ font-size:1.35rem; font-weight:900; letter-spacing:.04em; min-width:2.4em; }
+  .pf i{ font-style:normal; font-size:.8rem; font-weight:900; }
+  .pf.sel{ border-color:var(--accent); background:#efe5f8; }
+  .keypad{ display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; margin-top:4px; }
+  .key{ font-family:inherit; cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:10px; padding:5px 0; font-size:1.1rem; font-weight:900; box-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .key:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.25); }
   .big-pay{ display:block; font-size:1.25rem; color:var(--accent-dark); font-weight:900; margin-top:2px; }
 </style>
 </head>
@@ -278,14 +287,15 @@
           <li>何符？（5翻以上は符なし）</li>
           <li>点数は？（4択）</li>
         </ol>
-        1問につき、3つとも合っていれば正解です。答えるたびに、数え方を見せるよ。
+        <b>ふつう・むずい</b>は、3つとも合って正解。答えるたびに数え方を見せるよ。<br>
+        <b>激ムズ</b>は逆順。先に<b>点数を数字で答え</b>（合っていれば正解）、そのあと翻・符に分解して答え合わせ！
       </div>
       <div class="rules-slot"></div>
       <div class="mode-label">コースを選んでね</div>
       <div class="seg" id="modeSeg">
         <button type="button" data-level="1">ふつう<small>門前中心</small></button>
         <button type="button" data-level="2">むずい<small>鳴き・七対子</small></button>
-        <button type="button" data-level="3">激ムズ<small>槓・複数の読み方</small></button>
+        <button type="button" data-level="3">激ムズ<small>点数→分解</small></button>
       </div>
       <div class="level-note" id="levelNote"></div>
       <button type="button" id="startBtn" class="primary-btn">10問チャレンジ！</button>
@@ -1044,7 +1054,7 @@ var NtEngine = (function(){
   const LEVEL_NOTES = {
     1: "門前が中心。リーチ・ツモ・ピンフ・タンヤオ・役牌・ドラ。まずはここから",
     2: "鳴き・七対子・一発・裏ドラ・海底など。高い手も混ざります",
-    3: "槓とカンドラ・嶺上・槍槓・ダブルリーチ・本場・役満・読み方が複数の手。何でもあり"
+    3: "先に点数を数字パッドで答えて、あとから翻・符に分解。槓・嶺上・槍槓・ダブルリーチ・本場・役満・読み方が複数の手まで何でもあり"
   };
   function loadLevel(){ const v = Number(safeGet(LEVEL_KEY)); return v === 2 || v === 3 ? v : 1; }
   let level = loadLevel();
@@ -1080,7 +1090,54 @@ var NtEngine = (function(){
 
   function current(){ return quiz.list[quiz.idx]; }
   function hanLabel(k){ return k === "Y" ? "役満" : k === 13 ? "13翻以上" : k + "翻"; }
-  function stepsOf(item){ return E.fuMatters(item.ev.best) ? ["han", "fu", "pay"] : ["han", "pay"]; }
+  // 激ムズ（コース3）は逆順：先に点数を数字で答え、そのあと翻・符に分解して答え合わせ
+  function stepsOf(item){
+    const fu = E.fuMatters(item.ev.best);
+    if(quiz.level === 3) return fu ? ["pay", "han", "fu"] : ["pay", "han"];
+    return fu ? ["han", "fu", "pay"] : ["han", "pay"];
+  }
+  function stepTitle(step){
+    const t = quiz.level === 3 ? { pay: "① 点数は？", han: "② 何翻？（分解）", fu: "③ 何符？（分解）" } : { han: "① 何翻？", fu: "② 何符？", pay: "③ 点数は？" };
+    return t[step];
+  }
+  // ---- 数字パッド（激ムズの点数） ----
+  function payFields(item){ return !item.hand.tsumo ? ["ロン"] : item.ev.dealer ? ["オール"] : ["子から", "親から"]; }
+  function payExpected(item){
+    const p = item.ev.best.pay;
+    return p.kind === "ron" ? [p.ron] : p.kind === "tsumoD" ? [p.each] : [p.fromChild, p.fromDealer];
+  }
+  function payLabelOf(item, v){
+    const p = item.ev.best.pay;
+    return p.kind === "ron" ? v[0] + "点" : p.kind === "tsumoD" ? v[0] + "点オール" : v[0] + "・" + v[1] + "点";
+  }
+  function keypadHtml(item){
+    const fields = payFields(item), inp = quiz.input;
+    const ok = fields.every(function(f, i){ return inp.vals[i] !== ""; });
+    return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">① 点数は？</div>' +
+      '<div class="q-hint">数字パッドで入力。' + (fields.length === 2 ? "子のツモは「子から・親から」の2つ" : fields[0] === "オール" ? "親のツモは1人ぶん（オール）" : "") + '</div>' +
+      '<div class="pay-fields">' + fields.map(function(f, i){
+        return '<button type="button" class="pf' + (inp.at === i ? " sel" : "") + '" data-field="' + i + '"><small>' + f + '</small><span>' + (inp.vals[i] === "" ? "－" : inp.vals[i]) + '</span><i>点</i></button>';
+      }).join("") + '</div>' +
+      '<div class="keypad">' + ["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "00", "⌫"].map(function(k){
+        return '<button type="button" class="key" data-k="' + k + '">' + k + '</button>';
+      }).join("") + '</div>' +
+      '<button type="button" class="primary-btn" data-okpay="1"' + (inp.vals[inp.at] === "" ? " disabled" : "") + '>' + (inp.at < fields.length - 1 ? "次の欄へ" : "決定") + '</button></div>';
+  }
+  function keyPress(k){
+    const item = current(), inp = quiz.input;
+    let v = inp.vals[inp.at];
+    if(k === "⌫") v = v.slice(0, -1);
+    else if(v.length < 6 && !(v === "" && (k === "0" || k === "00"))) v += k;
+    inp.vals[inp.at] = v;
+    renderFlow();
+  }
+  function okPay(){
+    const item = current(), inp = quiz.input, n = payFields(item).length;
+    if(inp.vals[inp.at] === "") return;
+    if(inp.at < n - 1){ inp.at++; renderFlow(); return; }
+    const vals = inp.vals.slice(0, n).map(Number), exp = payExpected(item);
+    answer("pay", { ok: vals.every(function(x, i){ return x === exp[i]; }), label: payLabelOf(item, vals) });
+  }
 
   function renderBoard(){
     const h = current().hand;
@@ -1176,13 +1233,14 @@ var NtEngine = (function(){
     let title, ans, body, fix = "";
     const b = item.ev.best;
     if(rec.step === "han"){
-      title = "① 何翻？"; ans = hanLabel(rec.val); body = hanDetail(item);
+      title = stepTitle("han"); ans = hanLabel(rec.val); body = hanDetail(item);
       if(!rec.ok) fix = "正しくは「" + hanLabel(E.hanKey(b)) + "」";
     } else if(rec.step === "fu"){
-      title = "② 何符？"; ans = rec.val + "符"; body = fuDetail(item);
+      title = stepTitle("fu"); ans = rec.val + "符"; body = fuDetail(item);
       if(!rec.ok) fix = "正しくは「" + b.fu + "符」";
     } else {
-      title = "③ 点数は？"; ans = rec.label; body = '<div class="pay-line">' + payExplain(item) + '</div>';
+      title = stepTitle("pay"); ans = rec.label;
+      body = quiz.level === 3 ? '<div class="pay-line">↓ 翻と符に分解して、確かめます</div>' : '<div class="pay-line">' + payExplain(item) + '</div>';
       if(!rec.ok) fix = "正しくは「" + b.pay.label + "」";
     }
     return '<div class="row ' + (rec.ok ? "ok" : "ng") + '"><span class="row-head"><span>' + title + '</span><span class="row-a">' + ans + ' ' + markSvg(rec.ok) + '</span></span>' +
@@ -1194,16 +1252,17 @@ var NtEngine = (function(){
     if(step === "han"){
       let nums = "";
       for(let n = 1; n <= 12; n++) nums += '<button type="button" class="choice" data-han="' + n + '">' + n + '</button>';
-      return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">① 何翻？</div>' +
+      return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">' + stepTitle("han") + '</div>' +
         (hint ? '<div class="q-hint">役の翻数＋ドラ。リーチなら裏ドラも数えるよ（役がなければドラは数えない）</div>' : "") +
         '<div class="han-grid">' + nums + '</div>' +
         '<div class="han-wide"><button type="button" class="choice" data-han="13">13翻以上</button><button type="button" class="choice" data-han="Y">役満</button></div></div>';
     }
     if(step === "fu"){
-      return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">② 何符？</div>' +
+      return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">' + stepTitle("fu") + '</div>' +
         (hint ? '<div class="q-hint">10符単位に切り上げた後の符。七対子は25符、ピンフのツモは20符</div>' : "") +
         '<div class="fu-grid">' + E.FU_LIST.map(function(f){ return '<button type="button" class="choice" data-fu="' + f + '">' + f + '符</button>'; }).join("") + '</div></div>';
     }
+    if(quiz.level === 3) return keypadHtml(item);
     return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">③ 点数は？</div>' +
       (hint ? '<div class="q-hint">' + (item.hand.honba ? "本場の加算も忘れずに" : "基本点から、親子・ツモロンで支払いが決まるよ") + '</div>' : "") +
       '<div class="pay-grid">' + item.choices.map(function(c, i){ return '<button type="button" class="choice" data-pay="' + i + '">' + c.label + '</button>'; }).join("") + '</div></div>';
@@ -1212,10 +1271,13 @@ var NtEngine = (function(){
   function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + '</div>'; }
   function resultHtml(item){
     const b = item.ev.best, ok = item.correct;
-    const n = item.log.filter(function(r){ return !r.ok; }).length;
+    const misses = item.log.filter(function(r){ return !r.ok && (quiz.level !== 3 || r.step !== "pay"); });
+    const n = misses.length;
     return '<div class="result ' + (ok ? "ok" : "ng") + '">' + verdictHtml(ok) +
       '<div class="result-head ' + (ok ? "ok" : "ng") + '">答え：' + (b.yakuman.length ? "役満" : b.han + "翻" + (E.fuMatters(b) ? b.fu + "符" : "")) + '<span class="big-pay">' + b.pay.label + (b.pay.rank ? "（" + b.pay.rank + "）" : "") + '</span></div>' +
-      (n ? '<div class="result-note">ミス ' + n + '回：' + item.log.filter(function(r){ return !r.ok; }).map(function(r){ return { han: "翻", fu: "符", pay: "点数" }[r.step]; }).join("・") + '</div>' : "") +
+      (quiz.level === 3
+        ? '<div class="result-note">' + (ok ? "点数が合っていたので正解！" : "点数が違ったので不正解…") + (n ? " 分解のミス：" + misses.map(function(r){ return { han: "翻", fu: "符" }[r.step]; }).join("・") : " 分解はノーミス") + '</div>'
+        : n ? '<div class="result-note">ミス ' + n + '回：' + misses.map(function(r){ return { han: "翻", fu: "符", pay: "点数" }[r.step]; }).join("・") + '</div>' : "") +
       '</div><button type="button" id="nextBtn" class="primary-btn">' + (quiz.idx === quiz.list.length - 1 ? "結果を見る" : "次の問題へ") + '</button>';
   }
 
@@ -1239,10 +1301,11 @@ var NtEngine = (function(){
     item.log.forEach(function(rec){
       rows.push(rowHtml(item, rec));
       if(rec.step === "han" && !E.fuMatters(item.ev.best)){
-        rows.push('<div class="skip-row">② 何符？　' + (item.ev.best.yakuman.length ? "役満は" : item.ev.best.han + "翻（5翻以上）は") + '符を数えなくても点数が決まります</div>');
+        rows.push('<div class="skip-row">' + stepTitle("fu").replace("（分解）", "") + '　' + (item.ev.best.yakuman.length ? "役満は" : item.ev.best.han + "翻（5翻以上）は") + '符を数えなくても点数が決まります</div>');
       }
     });
     let html = rows.join("");
+    if(quiz.done && quiz.level === 3) html += '<div class="calc"><b>④ 点数の計算（まとめ）</b><br>' + payExplain(item) + '</div>';
     html += quiz.done ? resultHtml(item) : questionHtml(stepsOf(item)[item.log.length], item);
     $("flow").innerHTML = html;
     $("progScore").textContent = "正解 " + quiz.correct;
@@ -1251,12 +1314,13 @@ var NtEngine = (function(){
 
   function startQuiz(){
     quiz = { level: level, list: E.makeSet(level).map(function(r){ return { hand: r.hand, ev: r.ev, log: [], choices: null, correct: false }; }),
-      idx: 0, correct: 0, done: false };
+      idx: 0, correct: 0, done: false, input: { vals: ["", ""], at: 0 } };
     showScreen("screenQuiz");
     showHand();
   }
   function showHand(){
     quiz.done = false;
+    quiz.input = { vals: ["", ""], at: 0 };
     $("progQ").textContent = "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
     renderBoard();
     renderFlow();
@@ -1275,16 +1339,18 @@ var NtEngine = (function(){
     let ok, label;
     if(step === "han"){ ok = val === E.hanKey(b); label = hanLabel(val); }
     else if(step === "fu"){ ok = val === b.fu; label = val + "符"; }
+    else if(quiz.level === 3){ ok = val.ok; label = val.label; }
     else {
       const c = item.choices[val];
       ok = c.right; label = c.label;
     }
     item.log.push({ step: step, val: val, ok: ok, label: label });
     const nextStep = stepsOf(item)[item.log.length];
-    if(nextStep === "pay" && !item.choices) item.choices = E.payChoices(b, item.hand);
+    if(nextStep === "pay" && quiz.level !== 3 && !item.choices) item.choices = E.payChoices(b, item.hand);
     if(!nextStep){
       quiz.done = true;
-      item.correct = item.log.every(function(r){ return r.ok; });
+      // 激ムズは点数の正誤が正解（分解は答え合わせ）。ほかは3つとも合って正解
+      item.correct = quiz.level === 3 ? item.log[0].ok : item.log.every(function(r){ return r.ok; });
       if(item.correct) quiz.correct++;
     }
     renderFlow();
@@ -1298,6 +1364,9 @@ var NtEngine = (function(){
     if(btn.dataset.han !== undefined){ answer("han", btn.dataset.han === "Y" ? "Y" : Number(btn.dataset.han)); return; }
     if(btn.dataset.fu !== undefined){ answer("fu", Number(btn.dataset.fu)); return; }
     if(btn.dataset.pay !== undefined){ answer("pay", Number(btn.dataset.pay)); return; }
+    if(btn.dataset.k !== undefined){ keyPress(btn.dataset.k); return; }
+    if(btn.dataset.field !== undefined){ quiz.input.at = Number(btn.dataset.field); renderFlow(); return; }
+    if(btn.dataset.okpay !== undefined){ okPay(); return; }
   });
 
   // ==== 結果 ====
@@ -1315,10 +1384,10 @@ var NtEngine = (function(){
     $("resTitle").textContent = (quiz.level === 3 ? "激ムズの称号：" : quiz.level === 2 ? "むずいの称号：" : "称号：") + titleFor(quiz.correct);
     $("review").innerHTML = quiz.list.map(function(item, k){
       const b = item.ev.best;
-      const miss = item.log.filter(function(r){ return !r.ok; }).map(function(r){ return { han: "翻", fu: "符", pay: "点数" }[r.step]; });
+      const miss = item.log.filter(function(r){ return !r.ok && (quiz.level !== 3 || r.step !== "pay"); }).map(function(r){ return { han: "翻", fu: "符", pay: "点数" }[r.step]; });
       return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
         (b.yakuman.length ? "役満" : b.han + "翻" + (E.fuMatters(b) ? b.fu + "符" : "")) + " " + b.pay.label +
-        (miss.length ? "　ミス：" + miss.join("・") : "") + "</li>";
+        (miss.length ? (quiz.level === 3 ? "　分解のミス：" : "　ミス：") + miss.join("・") : "") + "</li>";
     }).join("");
     showScreen("screenResult");
     window.scrollTo(0, 0);
