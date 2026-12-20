@@ -223,6 +223,9 @@
   .seg button{ max-width:130px; padding:9px 4px; }
   .seg button small{ line-height:1.4; }
   .chip.dealer{ background:#d64545; }
+  .chip.honba{ background:#e0a100; color:#2d1f00; display:inline-flex; align-items:center; gap:6px; }
+  .chip.honba .sticks{ display:flex; flex-direction:column; gap:2px; }
+  .chip.honba svg{ display:block; }
   .chip.situ{ background:#e0a100; color:#2d1f00; }
   .dora-row{ display:flex; flex-wrap:wrap; gap:4px 8px; justify-content:center; align-items:center; margin-bottom:8px; font-size:.7rem; font-weight:900; }
   .dora-row .mini{ display:flex; --tw:19px; }
@@ -1139,6 +1142,14 @@ var NtEngine = (function(){
     answer("pay", { ok: vals.every(function(x, i){ return x === exp[i]; }), label: payLabelOf(item, vals) });
   }
 
+  // 本場は100点棒（白い棒に黒い点4つ）を本場の数だけ並べて見せる
+  function honbaChip(n){
+    const stick = '<svg viewBox="0 0 34 8" width="30" height="7" role="img" aria-label="100点棒"><rect x=".5" y=".5" width="33" height="7" rx="2.5" fill="#fffdf6" stroke="#6b5d3a"/>' +
+      [8, 14, 20, 26].map(function(x){ return '<circle cx="' + x + '" cy="4" r="1.4" fill="#1c1c1c"/>'; }).join("") + '</svg>';
+    let sticks = "";
+    for(let i = 0; i < n; i++) sticks += stick;
+    return '<span class="chip honba"><span class="sticks">' + sticks + '</span>' + n + '本場</span>';
+  }
   function renderBoard(){
     const h = current().hand;
     const wn = function(w){ return E.tileName(w); };
@@ -1146,6 +1157,7 @@ var NtEngine = (function(){
     let chips = '<span class="chip">場風 ' + wn(h.bakaze) + '</span><span class="chip">自風 ' + wn(h.jikaze) + '</span>' +
       '<span class="chip' + (dealer ? ' dealer' : '') + '">' + (dealer ? '親' : '子') + '</span>';
     chips += h.tsumo ? '<span class="chip tsumo">ツモ</span>' : '<span class="chip ron">ロン</span>';
+    if(h.honba) chips += honbaChip(h.honba);
     if(h.doubleRiichi) chips += '<span class="chip riichi">ダブルリーチ</span>';
     else if(h.riichi) chips += '<span class="chip riichi">リーチ</span>';
     if(h.ippatsu) chips += '<span class="chip situ">一発</span>';
@@ -1153,7 +1165,6 @@ var NtEngine = (function(){
     if(h.rinshan) chips += '<span class="chip situ">嶺上</span>';
     if(h.chankan) chips += '<span class="chip situ">槍槓</span>';
     chips += E.isMenzen(h) ? '<span class="chip">門前</span>' : '<span class="chip naki">鳴きあり</span>';
-    if(h.honba) chips += '<span class="chip">' + h.honba + '本場</span>';
     $("info").innerHTML = chips;
     $("doraRow").innerHTML = '<span class="dora-label">ドラ表示牌</span>' + miniHtml(h.indicators) +
       ((h.riichi || h.doubleRiichi) ? '<span class="dora-label">裏ドラ表示牌</span>' + miniHtml(h.ura) : "");
