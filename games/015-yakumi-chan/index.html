@@ -68,6 +68,7 @@
   .chip.ron{ background:#d64545; }
   .chip.naki{ background:#ff8a00; }
   .chip.riichi{ background:#1e88e5; }
+  .chip.situ{ background:#8e44ad; }
   .board.spot .chip{ opacity:.3; }
   .board.spot .chip.lit{ opacity:1; box-shadow:0 0 0 2px #ffe34d, 0 0 12px 3px rgba(255,227,77,.75); }
   .hand-row{ display:flex; justify-content:center; }
@@ -148,6 +149,9 @@
   .mini{ display:inline-flex; gap:1px; vertical-align:middle; margin:1px 2px; }
   .mini > span{ width:21px; line-height:0; }
   .mini svg{ width:100%; height:auto; display:block; }
+  .ym-tiles{ display:flex; flex-wrap:wrap; gap:3px 6px; justify-content:center; background:#1f7a4d; border-radius:12px; padding:8px 4px; margin-top:6px; }
+  .ym-tiles .mini{ margin:0; }
+  .ycard h3 .badge{ margin-left:8px; font-size:.68rem; }
   .kotsu{ background:#fff8e1; border-radius:10px; padding:8px 10px; font-weight:900; }
   .card-nav{ display:flex; gap:8px; margin-top:10px; }
   .card-nav button{ flex:1; margin:0; }
@@ -1993,6 +1997,129 @@ var YK_CARDS = {
     ngNote: "雀頭が字牌なので、純チャンではなくチャンタになります",
     trivia: "戦後の日本で生まれた役とされます。「純」は字牌がまじらないという意味で使われています。",
     source: "ウィキペディア「純全帯么九」"
+  },
+  // ==== おまけ（読むだけ。出題しない）。situ はアガり方で付く役（判定エンジンは扱わない） ====
+  omake: {
+    name: "おまけの役", read: "よむだけ",
+    sections: [
+      { h: "クイズには出ません", p: "前半は、形ではなく<b>アガるタイミング</b>で付く役。後半は、いちばん大きい役の「<b>役満</b>」です。" },
+      { h: "タイミングの役も、ちゃんと役", p: "海底・河底・嶺上開花・槍槓は、<b>ほかに役がなくても、これだけでアガれます。</b>鳴いていてもOKです。<br>一発とダブルリーチは、リーチした時だけの役です。" }
+    ]
+  },
+  ippatsu: {
+    name: "一発", read: "イッパツ", han: "1翻", open: false,
+    cond: ["リーチしている", "リーチしてから、次に自分が牌を捨てるまでにアガる（次の自分のツモもOK）", "その間に、誰もポン・チー・カンをしていない"],
+    kotsu: "リーチしてすぐのアガリ。誰かが鳴くと消える。",
+    ex: { c: "234m 999p 789s 55s 46s", w: "5s", riichi: true, situ: { chip: "リーチ後すぐ", name: "一発", han: 1 } },
+    exNote: "リーチして、1周する前にロン",
+    ng: { c: "234m 999p 789s 55s 46s", w: "5s", riichi: true, situ: { chip: "先に誰かがポン" } },
+    ngNote: "アガる前に誰かが鳴いたので、一発は消えてリーチだけ",
+    trivia: "関西では「即（ソク）」と呼ばれることも多いそうです。競技麻雀のリーグ戦では、伝統的に採用されていませんでした。",
+    source: "ウィキペディア「一発」"
+  },
+  daburii: {
+    name: "ダブルリーチ", read: "ダブル立直（ダブリー）", han: "2翻", open: false,
+    cond: ["自分の最初の捨て牌でリーチする", "それまでに、誰もポン・チー・カン（暗槓も）をしていない"],
+    kotsu: "配られてすぐテンパイ。ふつうのリーチ1翻の代わりに2翻。",
+    ex: { c: "234m 999p 789s 55s 46s", w: "5s", riichi: true, situ: { chip: "最初の打牌でリーチ", name: "ダブルリーチ", han: 2, instead: "riichi", riichiChip: "ダブルリーチ" } },
+    exNote: "リーチ1翻とは重ねず、ダブルリーチの2翻",
+    ng: { c: "234m 999p 789s 55s 46s", w: "5s", riichi: true, situ: { chip: "2打目でリーチ" } },
+    ngNote: "2打目からは、ふつうのリーチ（1翻）です",
+    trivia: "戦前は、今のダブルリーチのことをただ「立直」と呼んでいました。途中でかけるリーチが広まって、区別のために「ダブル」が付いたとされます。",
+    source: "ウィキペディア「ダブル立直」"
+  },
+  haitei: {
+    name: "海底摸月", read: "ハイテイモーユエ", han: "1翻", open: true,
+    cond: ["牌山の最後の1枚をツモってアガる（使わずに残す14枚は数えない）", "鳴いていてもOK", "カンして引く嶺上牌は、海底に数えない"],
+    kotsu: "山の最後の1枚でツモ。略して「ハイテイ」。",
+    ex: { c: "567p 345s 99p 78s", w: "9s", melds: [["chi", "123m"]], tsumo: true, situ: { chip: "山の最後の1枚", name: "海底摸月", han: 1 } },
+    exNote: "鳴いていてほかに役がなくても、海底でアガれます",
+    ng: { c: "567p 345s 99p 78s", w: "9s", melds: [["chi", "123m"]], tsumo: true, situ: { chip: "山はまだ残っている" } },
+    ngNote: "最後の1枚でなければ、この手は役なし",
+    extra: { h: "門前なら", p: "ツモの1翻も一緒に付きます。" },
+    meaning: "「海底」は牌山の最後のこと。「海の底から月をすくい取る」という意味の名前とされます。",
+    source: "ウィキペディア「海底 (麻雀)」"
+  },
+  houtei: {
+    name: "河底撈魚", read: "ホウテイラオユイ", han: "1翻", open: true,
+    cond: ["局の最後の捨て牌でロンする", "鳴いていてもOK", "最後の捨て牌は、ポン・チー・カンできない"],
+    kotsu: "最後の捨て牌でロン。略して「ホウテイ」。",
+    ex: { c: "567p 345s 99p 78s", w: "9s", melds: [["chi", "123m"]], situ: { chip: "最後の捨て牌", name: "河底撈魚", han: 1 } },
+    exNote: "ほかに役がなくても、河底でアガれます",
+    ng: { c: "567p 345s 99p 78s", w: "9s", melds: [["chi", "123m"]], situ: { chip: "途中の捨て牌" } },
+    ngNote: "最後の捨て牌でなければ、この手は役なし",
+    trivia: "「河底」は捨て牌（河）の最後のこと。名前を決める時、魚では生臭いので「撈藻（藻をすくう）」にする案も出たそうです。",
+    source: "ウィキペディア「海底 (麻雀)」"
+  },
+  rinshan: {
+    name: "嶺上開花", read: "リンシャンカイホウ", han: "1翻", open: true,
+    cond: ["テンパイしてカンをする", "カンで引く牌（嶺上牌）でアガる", "鳴いていてもOK（暗槓でも明槓でもOK）"],
+    kotsu: "カンして引いた牌でツモ。略して「リンシャン」。",
+    ex: { c: "567p 345s 99p 78s", w: "9s", melds: [["minkan", "1111m"]], tsumo: true, situ: { chip: "カンで引いた牌", name: "嶺上開花", han: 1 } },
+    exNote: "ほかに役がなくても、嶺上開花でアガれます",
+    ng: { c: "567p 345s 99p 78s", w: "9s", melds: [["minkan", "1111m"]], tsumo: true, situ: { chip: "次の順番でツモ" } },
+    ngNote: "カンのすぐ後でなければ付きません。この手は役なし",
+    extra: { h: "門前なら", p: "暗槓は鳴きに数えないので、門前ならツモの1翻も一緒に付きます。" }
+  },
+  chankan: {
+    name: "槍槓", read: "チャンカン", han: "1翻", open: true,
+    cond: ["相手がポンした刻子に4枚目を足す（加槓）時、その牌でロンする", "鳴いていてもOK", "暗槓の牌は横取りできない"],
+    kotsu: "カンしようとした牌を、横から奪う。",
+    ex: { c: "567p 345s 99p 78s", w: "9s", melds: [["chi", "123m"]], situ: { chip: "相手の加槓の牌", name: "槍槓", han: 1 } },
+    exNote: "相手が9索を足してカンしようとしたので、ロン",
+    ng: { c: "567p 345s 99p 78s", w: "9s", melds: [["chi", "123m"]], situ: { chip: "相手の暗槓の牌" } },
+    ngNote: "暗槓の牌ではロンできません",
+    extra: { h: "例外", p: "国士無双だけは、暗槓の牌でのロンを認めるルールもあります。" },
+    trivia: "本来の表記は「搶槓」。「搶」は「奪う」という意味で、「槍槓」は表記ゆれです。",
+    source: "ウィキペディア「搶槓」"
+  },
+  yakuman: {
+    name: "役満", read: "やくまん",
+    sections: [
+      { h: "いちばん大きい役", p: "翻を数えず、点数が決まっている特別な役。<b>子は32000点、親は48000点。</b><br>役満の手では、ほかの役やドラは数えません。" },
+      { h: "ルールで分かれること", p: "役満が2つ重なった時（ダブル役満）や、13翻以上を役満と同じに扱う「数え役満」は、ルールによって違います。" }
+    ]
+  },
+  yakuman1: {
+    name: "役満①", read: "よく聞く3つ", badge: "役満",
+    list: [
+      { name: "国士無双", read: "コクシムソウ", menzen: true, cond: "1・9・字牌の13種類を1枚ずつと、そのどれかをもう1枚。",
+        tiles: ["19m", "19p", "19s", "1234z", "567z", "7z"], note: "「国士」は国でいちばん優れた人物、「無双」は並ぶ者がいないという意味です。" },
+      { name: "四暗刻", read: "スーアンコウ", menzen: true, cond: "暗刻（暗槓もOK）を4組。",
+        tiles: ["222m", "555p", "888s", "333z", "99p"], note: "シャンポン待ちをロンすると、四暗刻ではなく対々和＋三暗刻になります。雀頭を待つ形（単騎）なら、ロンでもOKです。" },
+      { name: "大三元", read: "ダイサンゲン", menzen: false, cond: "白・發・中を3組とも刻子（槓子）にする。",
+        tiles: ["555z", "666z", "777z", "234m", "99p"], note: "三元牌を2組鳴いた人に3組目も鳴かせると、鳴かせた人も支払う「包（パオ）」というルールがあります（ないルールもあります）。" }
+    ],
+    source: "ウィキペディア「国士無双」「四暗刻」「大三元」"
+  },
+  yakuman2: {
+    name: "役満②", read: "字と色の役満", badge: "役満",
+    list: [
+      { name: "字一色", read: "ツーイーソー", menzen: false, cond: "全部が字牌。",
+        tiles: ["111z", "333z", "555z", "777z", "22z"] },
+      { name: "緑一色", read: "リューイーソー", menzen: false, cond: "緑だけの牌（索子の2・3・4・6・8と發）で作る。發がなくてもいいルールが一般的です。",
+        tiles: ["234s", "234s", "666s", "888s", "66z"], note: "英語では All Green と呼びます。" },
+      { name: "清老頭", read: "チンロウトウ", menzen: false, cond: "全部が1と9の数牌。字牌は入りません。",
+        tiles: ["111m", "999m", "111p", "999s", "11s"], note: "中国麻雀では「清幺九」と呼びます。" },
+      { name: "小四喜", read: "ショウスーシー", menzen: false, cond: "東南西北のうち3種類が刻子、残りの1種類が雀頭。",
+        tiles: ["111z", "222z", "333z", "44z", "234m"] },
+      { name: "大四喜", read: "ダイスーシー", menzen: false, cond: "東南西北の4種類とも刻子。ダブル役満にするルールもあります。",
+        tiles: ["111z", "222z", "333z", "444z", "55m"], note: "「四喜」は、中国の古い詩にある4つの喜びが由来です。" }
+    ],
+    source: "ウィキペディア「字一色」「緑一色」「清老頭」「四喜和」"
+  },
+  yakuman3: {
+    name: "役満③", read: "形・カン・最初のツモ", badge: "役満",
+    list: [
+      { name: "九蓮宝燈", read: "チューレンポウトウ", menzen: true, cond: "1種類の数牌で 1112345678999 の形と、同じ種類の牌をもう1枚。",
+        tiles: ["111m", "2345678m", "999m", "5m"], note: "別名は「天衣無縫」。英語では Nine Gates（九つの門）です。" },
+      { name: "四槓子", read: "スーカンツ", menzen: false, cond: "カンを4回して、雀頭を作る。",
+        tiles: ["2222m", "5555p", "8888s", "4444z", "99p"], note: "とにかく出ません。ある通信対戦の集計では、約74万回のアガリで2回だけでした。" },
+      { name: "天和", read: "テンホウ", badge: "親だけ", cond: "親が、配られた時点でアガっている。",
+        note: "「天の神様からいただいた和了」という意味の名前です。" },
+      { name: "地和", read: "チーホウ", badge: "子だけ", cond: "子が、最初のツモでアガる。それまでに誰も鳴いていないこと。" }
+    ],
+    source: "ウィキペディア「九蓮宝燈」「四槓子」「天和」"
   }
 };
 var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai", "dora"];
@@ -2000,6 +2127,7 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
 var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
 var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sankantsu"];
 var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", "ryanpeiko"];
+var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinshan", "chankan", "yakuman", "yakuman1", "yakuman2", "yakuman3"];
 </script>
 
 <script>
@@ -2051,7 +2179,8 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
     while(use.length < EASY_MAX && rest.length) use.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
     return stage.choices.filter(function(id){ return use.indexOf(id) >= 0; });
   }
-  function stageOf(no){ return STAGES[no - 1]; }
+  const OMAKE = { no: "omake", cards: YK_OMAKE_CARDS }; // 読むだけ。出題はない
+  function stageOf(no){ return no === "omake" ? OMAKE : STAGES[no - 1]; }
   function bestKey(no, hard){ return "yakumi_best_" + (hard ? "hard" : "easy") + no; }
 
   // ==== 牌の絵（端末ごとの見た目の差が出ないようにSVGで描く） ====
@@ -2128,7 +2257,8 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
   function boardHtml(h){
     let chips = '<span class="chip" data-chip="ba">場風 ' + E.tileName(h.bakaze) + '</span><span class="chip" data-chip="ji">自風 ' + E.tileName(h.jikaze) + '</span>';
     chips += h.tsumo ? '<span class="chip tsumo" data-chip="agari">ツモ</span>' : '<span class="chip ron" data-chip="agari">ロン</span>';
-    if(h.riichi) chips += '<span class="chip riichi" data-chip="riichi">リーチ</span>';
+    if(h.riichi) chips += '<span class="chip riichi" data-chip="riichi">' + ((h.situ && h.situ.riichiChip) || "リーチ") + '</span>';
+    if(h.situ) chips += '<span class="chip situ">' + h.situ.chip + '</span>';
     chips += E.isMenzen(h) ? '<span class="chip" data-chip="menzen">門前</span>' : '<span class="chip naki" data-chip="menzen">鳴きあり</span>';
     if(h.dora !== undefined) chips += '<span class="chip dora" data-chip="dora">ドラ<span class="dora-face">' + tileSvg(h.dora) + '</span></span>';
     let second = '<div class="set"><div class="set-tiles">' + tileHtml(h.win, "w") + '</div><div class="set-label">' + (h.tsumo ? "ツモ牌" : "ロン牌") + '</div></div>';
@@ -2151,10 +2281,17 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
     const h = E.makeHand(spec), a = E.analyze(h);
     if(!a.ok) return '<div class="board bad">' + boardHtml(h) + '</div><div class="ex-han no">この手は <b>アガリの形ではありません</b></div>';
     const dora = h.dora === undefined ? 0 : E.doraCount(h);
-    const parts = a.yaku.map(function(y){ return y.name + ' ' + y.han + '翻'; });
+    let yaku = a.yaku;
+    const situ = spec.situ; // おまけカードの、アガり方で付く役
+    if(situ){
+      h.situ = situ;
+      if(situ.name) yaku = yaku.filter(function(y){ return y.id !== situ.instead; }).concat([{ name: situ.name, han: situ.han }]);
+    }
+    const sum = yaku.reduce(function(n, y){ return n + y.han; }, 0);
+    const parts = yaku.map(function(y){ return y.name + ' ' + y.han + '翻'; });
     if(dora) parts.push('ドラ ' + dora + '翻');
-    const han = a.yaku.length
-      ? '<div class="ex-han">この手は <b>合計' + (a.han + dora) + '翻</b>（' + parts.join(' ＋ ') + '）</div>'
+    const han = yaku.length
+      ? '<div class="ex-han">この手は <b>合計' + (sum + dora) + '翻</b>（' + parts.join(' ＋ ') + '）</div>'
       : '<div class="ex-han no">この手は <b>役なし（0翻）</b>＝アガれません</div>';
     return '<div class="board' + (bad ? ' bad' : '') + '">' + boardHtml(h) + '</div>' + han;
   }
@@ -2171,7 +2308,17 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
       html += '<div class="ycard-han"><span class="badge han">' + (c.badge || 'この役は ' + c.han) + '</span><br>' +
         (c.down ? '<span class="badge">' + c.down + '</span>' : c.sub ? '<span class="badge no">' + c.sub + '</span>' : c.open ? '<span class="badge">鳴いてもOK</span>' : '<span class="badge no">鳴くとNG</span>') + '</div>';
     }
+    if(c.list) html += '<div class="ycard-han"><span class="badge han">' + c.badge + '</span></div>';
     html += '</div>';
+    if(c.list){
+      html += c.list.map(function(m){
+        const tag = m.badge ? '<span class="badge">' + m.badge + '</span>' : m.menzen ? '<span class="badge no">鳴くとNG</span>' : '<span class="badge">鳴いてもOK</span>';
+        return '<h3>' + m.name + '（' + m.read + '）' + tag + '</h3><p>' + m.cond + '</p>' +
+          (m.tiles ? '<div class="ym-tiles">' + inline(m.tiles.map(function(t){ return '[' + t + ']'; }).join("")) + '</div>' : '') +
+          (m.note ? '<div class="ex-note">' + m.note + '</div>' : '');
+      }).join("");
+      return html + '<div class="ex-note">参考：' + c.source + '</div></div>';
+    }
     if(c.sections){
       html += c.sections.map(function(s){ return '<h3>' + s.h + '</h3><p>' + inline(s.p) + '</p>'; }).join("");
       return html + '</div>';
@@ -2216,7 +2363,10 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
           '<button type="button" data-course="easy">やさしめ<small>' + bestLabel(s.no, false) + '</small></button>' +
           '<button type="button" data-course="hard">難しめ<small>' + bestLabel(s.no, true) + '</small></button></div>' : '') +
         '</div>';
-    }).join("");
+    }).join("") +
+      '<div class="stage-card"><div class="stage-name">おまけ</div>' +
+      '<div class="stage-yaku">一発・ダブルリーチ・海底・河底・嶺上開花・槍槓・役満（クイズには出ません）</div>' +
+      '<div class="course" data-stage="omake"><button type="button" class="main" data-course="learn">📖 覚える<small>読むだけ</small></button></div></div>';
     quiz = null;
     const last = loadLast();
     $("lastResult").innerHTML = last ? '<button type="button" class="sub-btn last-btn">📋 前回の結果を見返す<br><small>ステージ' +
@@ -2230,12 +2380,12 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
     cardStage = no;
     cardIdx = i;
     const cards = stageOf(no).cards;
-    $("learnTitle").textContent = "ステージ" + no + "を覚える";
+    $("learnTitle").textContent = no === "omake" ? "おまけを覚える" : "ステージ" + no + "を覚える";
     $("learnDots").textContent = (i + 1) + " / " + cards.length;
     $("learnCard").innerHTML = cardHtml(cards[i]);
     $("prevCard").disabled = i === 0;
     $("prevCard").style.visibility = i === 0 ? "hidden" : "visible";
-    $("nextCard").textContent = i === cards.length - 1 ? "やさしめに挑戦 →" : "次へ →";
+    $("nextCard").textContent = i < cards.length - 1 ? "次へ →" : no === "omake" ? "ステージ選択へ" : "やさしめに挑戦 →";
     showScreen("screenLearn");
   }
 
@@ -2849,7 +2999,7 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
   $("stageList").addEventListener("click", function(e){
     const b = e.target.closest("button");
     if(!b) return;
-    const no = Number(b.parentNode.dataset.stage);
+    const key = b.parentNode.dataset.stage, no = key === "omake" ? key : Number(key);
     if(b.dataset.course === "learn") showCard(no, 0);
     if(b.dataset.course === "easy") startQuiz(no, false);
     if(b.dataset.course === "hard") openHard(no);
@@ -2863,7 +3013,9 @@ var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", 
   document.querySelectorAll("[data-home]").forEach(function(b){ b.addEventListener("click", showHome); });
   $("prevCard").addEventListener("click", function(){ if(cardIdx > 0) showCard(cardStage, cardIdx - 1); });
   $("nextCard").addEventListener("click", function(){
-    if(cardIdx < stageOf(cardStage).cards.length - 1) showCard(cardStage, cardIdx + 1); else startQuiz(cardStage, false);
+    if(cardIdx < stageOf(cardStage).cards.length - 1) showCard(cardStage, cardIdx + 1);
+    else if(cardStage === "omake") showHome();
+    else startQuiz(cardStage, false);
   });
   $("retryBtn").addEventListener("click", function(){ startQuiz(quiz.stage, quiz.hard); });
   $("retryWrongBtn").addEventListener("click", startRetry);
