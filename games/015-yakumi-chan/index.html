@@ -893,7 +893,7 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai", "dora"];
   LABEL.none = "役なし";
 
   // ==== 牌の絵（端末ごとの見た目の差が出ないようにSVGで描く） ====
-  const BLUE = "#1d4e9e", GREEN = "#1c7a3c", RED = "#c62828", BLACK = "#1c1c1c";
+  const BLUE = "#1d4e9e", NAVY = "#172a74", GREEN = "#16893f", RED = "#d32626", BLACK = "#1c1c1c";
   function txt(x, y, size, color, s){
     return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + color + '" text-anchor="middle" font-weight="900" font-family="\'Yu Mincho\',\'Hiragino Mincho ProN\',serif">' + s + '</text>';
   }
@@ -905,35 +905,36 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai", "dora"];
     return '<g' + t + '><rect x="' + (x - 2.1) + '" y="' + (y - h / 2) + '" width="4.2" height="' + h + '" rx="2" fill="' + color + '"/>' +
       '<rect x="' + (x - 2.6) + '" y="' + (y - 0.6) + '" width="5.2" height="1.2" fill="#fff"/></g>';
   }
+  // ピンズは紺と赤、ソーズは緑と赤だけを使う（色で見分けられるように）
   function pinFace(n){
-    const d = function(list, r){ return list.map(function(p){ return dot(p[0], p[1], r, p[2]); }).join(""); };
+    const d = function(list, r){ return list.map(function(p){ return dot(p[0], p[1], r, p[2] || NAVY); }).join(""); };
     switch(n){
-      case 1: return '<circle cx="15" cy="20" r="11" fill="' + GREEN + '"/><circle cx="15" cy="20" r="7.5" fill="#fff"/><circle cx="15" cy="20" r="4.5" fill="' + RED + '"/>';
-      case 2: return d([[15,10,GREEN],[15,30,BLUE]], 6);
-      case 3: return d([[7.5,8,BLUE],[15,20,RED],[22.5,32,GREEN]], 5);
-      case 4: return d([[8,11,BLUE],[22,11,GREEN],[8,29,GREEN],[22,29,BLUE]], 5.5);
-      case 5: return d([[8,9,BLUE],[22,9,GREEN],[15,20,RED],[8,31,GREEN],[22,31,BLUE]], 5);
-      case 6: return d([[8,8,GREEN],[22,8,GREEN],[8,22,RED],[22,22,RED],[8,33,RED],[22,33,RED]], 5);
-      case 7: return d([[6,6,GREEN],[15,10,GREEN],[24,14,GREEN],[8,24,RED],[22,24,RED],[8,34,RED],[22,34,RED]], 4.2);
-      case 8: return d([[9,6,BLUE],[21,6,BLUE],[9,15.5,BLUE],[21,15.5,BLUE],[9,25,BLUE],[21,25,BLUE],[9,34.5,BLUE],[21,34.5,BLUE]], 4.3);
-      default: return d([[6,8,BLUE],[15,8,BLUE],[24,8,BLUE],[6,20,RED],[15,20,RED],[24,20,RED],[6,32,GREEN],[15,32,GREEN],[24,32,GREEN]], 4.2);
+      case 1: return '<circle cx="15" cy="20" r="11" fill="' + NAVY + '"/><circle cx="15" cy="20" r="7.5" fill="#fff"/><circle cx="15" cy="20" r="4.5" fill="' + RED + '"/>';
+      case 2: return d([[15,10],[15,30]], 6);
+      case 3: return d([[7.5,8],[15,20,RED],[22.5,32]], 5);
+      case 4: return d([[8,11],[22,11],[8,29],[22,29]], 5.5);
+      case 5: return d([[8,9],[22,9],[15,20,RED],[8,31],[22,31]], 5);
+      case 6: return d([[8,8],[22,8],[8,22,RED],[22,22,RED],[8,33,RED],[22,33,RED]], 5);
+      case 7: return d([[6,6],[15,10],[24,14],[8,24,RED],[22,24,RED],[8,34,RED],[22,34,RED]], 4.2);
+      case 8: return d([[9,6],[21,6],[9,15.5],[21,15.5],[9,25],[21,25],[9,34.5],[21,34.5]], 4.3);
+      default: return d([[6,8],[15,8],[24,8],[6,20,RED],[15,20,RED],[24,20,RED],[6,32],[15,32],[24,32]], 4.2);
     }
   }
   function souFace(n){
     const s = function(list, h){ return list.map(function(p){ return stick(p[0], p[1], h, p[2] || GREEN, p[3]); }).join(""); };
     switch(n){
       case 1: // 一索は鳥
-        return '<path d="M8 33 L13 23 L17 27 Z" fill="' + BLUE + '"/><ellipse cx="16" cy="22" rx="7" ry="9" fill="' + GREEN + '" transform="rotate(28 16 22)"/>' +
+        return '<path d="M8 33 L13 23 L17 27 Z" fill="' + GREEN + '"/><ellipse cx="16" cy="22" rx="7" ry="9" fill="' + GREEN + '" transform="rotate(28 16 22)"/>' +
           '<circle cx="19" cy="11" r="5" fill="' + GREEN + '"/><circle cx="20" cy="10" r="1.3" fill="#fff"/><path d="M23 11 L28 13 L23 14.5 Z" fill="' + RED + '"/>' +
           '<path d="M19 6 L17 2 L21 4 L23 1.5 L22.5 6.5 Z" fill="' + RED + '"/><path d="M14 31 V37 M18 31 V37" stroke="' + RED + '" stroke-width="1.6"/>';
-      case 2: return s([[15,11],[15,29,BLUE]], 15);
-      case 3: return s([[15,11,BLUE],[8,29],[22,29]], 15);
-      case 4: return s([[8,11,BLUE],[22,11],[8,29],[22,29,BLUE]], 15);
-      case 5: return s([[6.5,11],[23.5,11,BLUE],[15,20,RED],[6.5,29,BLUE],[23.5,29]], 15);
-      case 6: return s([[6.5,11],[15,11],[23.5,11],[6.5,29,BLUE],[15,29,BLUE],[23.5,29,BLUE]], 15);
-      case 7: return s([[15,7,RED]], 11) + s([[6.5,20],[15,20,BLUE],[23.5,20],[6.5,33],[15,33,BLUE],[23.5,33]], 11);
-      case 8: return s([[5,11],[11.5,11,GREEN,32],[18.5,11,GREEN,-32],[25,11]], 15) + s([[5,29,BLUE],[11.5,29,BLUE,-32],[18.5,29,BLUE,32],[25,29,BLUE]], 15);
-      default: return s([[6.5,7,RED],[15,7,BLUE],[23.5,7],[6.5,20,RED],[15,20,BLUE],[23.5,20],[6.5,33,RED],[15,33,BLUE],[23.5,33]], 11);
+      case 2: return s([[15,11],[15,29]], 15);
+      case 3: return s([[15,11],[8,29],[22,29]], 15);
+      case 4: return s([[8,11],[22,11],[8,29],[22,29]], 15);
+      case 5: return s([[6.5,11],[23.5,11],[15,20,RED],[6.5,29],[23.5,29]], 15);
+      case 6: return s([[6.5,11],[15,11],[23.5,11],[6.5,29],[15,29],[23.5,29]], 15);
+      case 7: return s([[15,7,RED]], 11) + s([[6.5,20],[15,20],[23.5,20],[6.5,33],[15,33],[23.5,33]], 11);
+      case 8: return s([[5,11],[11.5,11,GREEN,32],[18.5,11,GREEN,-32],[25,11]], 15) + s([[5,29],[11.5,29,GREEN,-32],[18.5,29,GREEN,32],[25,29]], 15);
+      default: return s([[6.5,7],[15,7,RED],[23.5,7],[6.5,20],[15,20,RED],[23.5,20],[6.5,33],[15,33,RED],[23.5,33]], 11);
     }
   }
   function faceSvg(t){
