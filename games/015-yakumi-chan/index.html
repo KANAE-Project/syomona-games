@@ -91,6 +91,8 @@
   .yaku-grid.many{ gap:6px; }
   .yaku-grid.many .choice{ padding:7px 2px; font-size:.92rem; }
   .yaku-grid.three{ grid-template-columns:1fr 1fr 1fr; }
+  .yaku-grid.four{ grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
+  .yaku-grid.four .choice{ font-size:.8rem; padding:8px 0; }
   .han-note{ font-size:.76rem; font-weight:900; color:var(--accent-dark); }
   .chip.dora{ display:inline-flex; align-items:center; gap:5px; background:#ffe34d; color:#3a2a00; }
   .dora-face{ display:inline-block; width:20px; line-height:0; }
@@ -894,9 +896,105 @@ var YkEngine = (function(){
     });
   }
 
+  // ステージ5の手：染め手・三元牌・1と9と字牌・二盃口。使える牌を先に絞ってから組み立てる
+  const STAGE5 = ["honitsu", "chinitsu", "shosangen", "honroto", "ryanpeiko"];
+  // half：三元牌が刻子1組と雀頭だけ（小三元に見えて役牌だけ）の手
+  function needs5(spec){ return !!spec.half || spec.ids.some(function(id){ return STAGE5.indexOf(id) >= 0; }); }
+  function buildHand5(rng, spec){
+    const has = function(id){ return spec.ids.indexOf(id) >= 0; };
+    const bakaze = 27 + int(rng, 2), jikaze = 27 + int(rng, 4);
+    const counts = new Array(34).fill(0);
+    const take = taker(counts);
+    const suit = has("honitsu") || has("chinitsu") ? int(rng, 3) : null;
+    const pool = [];
+    for(let t = 0; t < 34; t++){
+      if(suit !== null && !isHonor(t) && Math.floor(t / 9) !== suit) continue;
+      if(has("chinitsu") && isHonor(t)) continue;
+      if(has("tanyao") && isYaochu(t)) continue;
+      if(has("honroto") && !isYaochu(t)) continue;
+      pool.push(t);
+    }
+    function pick(){ return pool[int(rng, pool.length)]; }
+
+    if(has("chiitoi")){
+      if(pool.length < 7) return null;
+      const closed = [];
+      shuffle(rng, pool.slice()).slice(0, 7).forEach(function(t){ closed.push(t, t); });
+      const win = closed.splice(int(rng, closed.length), 1)[0];
+      closed.sort(function(a, b){ return a - b; });
+      return { melds: [], concealed: closed, win: win, bakaze: bakaze, jikaze: jikaze, riichi: has("riichi"), tsumo: has("tsumo") };
+    }
+
+    const starts = [];
+    for(let t = 0; t < 27; t++){
+      if(t % 9 <= 6 && pool.indexOf(t) >= 0 && pool.indexOf(t + 1) >= 0 && pool.indexOf(t + 2) >= 0) starts.push(t);
+    }
+    const groups = [];
+    function addKou(t, need){
+      if(!take([t, t, t])) return false;
+      groups.push({ kind: "kou", tile: t, mode: "hand", need: need });
+      return true;
+    }
+    function addShun(t, need){
+      if(!take([t, t + 1, t + 2])) return false;
+      groups.push({ kind: "shun", tile: t, mode: "hand", need: need });
+      return true;
+    }
+
+    let pair = null;
+    if(has("shosangen") || spec.half){
+      const d = shuffle(rng, [31, 32, 33]);
+      if(!addKou(d[0], true)) return null;
+      if(has("shosangen") && !addKou(d[1], true)) return null;
+      pair = has("shosangen") ? d[2] : d[1];
+      if(!take([pair, pair])) return null;
+    } else if(has("yakuhai")){
+      const values = [31, 32, 33, bakaze, jikaze].filter(function(t){ return pool.indexOf(t) >= 0; });
+      if(!values.length || !addKou(values[int(rng, values.length)], true)) return null;
+    }
+    if(has("ryanpeiko")){
+      for(let k = 0; k < 2; k++){
+        const s = starts[int(rng, starts.length)];
+        if(!addShun(s, true) || !addShun(s, true)) return null;
+      }
+    }
+    if(has("ittsu")){
+      const base = (suit === null ? int(rng, 3) : suit) * 9;
+      for(let d = 0; d <= 6; d += 3) if(!addShun(base + d, true)) return null;
+    }
+    const needKou = has("toitoi") || has("honroto") ? 4 : has("sananko") ? 3 : 0;
+    let guard = 0;
+    while(groups.length < needKou){
+      if(++guard > 100) return null;
+      addKou(pick(), true);
+    }
+    while(groups.length < 4){
+      if(++guard > 200) return null;
+      if(!has("pinfu") && (!starts.length || rng() < 0.2)) addKou(pick(), false);
+      else addShun(starts[int(rng, starts.length)], false);
+    }
+    if(groups.length > 4) return null;
+    for(let k = 0; k < 50 && pair === null; k++){
+      const t = pick();
+      if(take([t, t])) pair = t;
+    }
+    if(pair === null) return null;
+
+    if(spec.open){
+      const order = shuffle(rng, groups.slice()).sort(function(a, b){ return (a.need ? 1 : 0) - (b.need ? 1 : 0); });
+      order.slice(0, rng() < 0.7 ? 1 : 2).forEach(function(g){ g.mode = openMode(g); });
+    }
+    const open = groups.some(function(g){ return g.mode !== "hand"; });
+    if(open && has("riichi")) return null;
+    return assemble(rng, groups, pair, {
+      bakaze: bakaze, jikaze: jikaze, riichi: has("riichi"),
+      tsumo: has("tsumo") || (open && rng() < 0.4)
+    });
+  }
+
   function generate(spec, rng){
     rng = rng || Math.random;
-    const build = needs4(spec) ? buildHand4 : buildHand;
+    const build = needs5(spec) ? buildHand5 : needs4(spec) ? buildHand4 : buildHand;
     const want = spec.ids.slice().sort().join(",");
     for(let i = 0; i < 20000; i++){
       const hand = build(rng, spec);
@@ -1197,6 +1295,98 @@ var YkEngine = (function(){
     });
   }
 
+  // ステージ5のひっかけ：大物の役に見えるのに付かない手
+  const TRAPS5 = ["almostHonitsu", "almostChinitsu", "almostHonroto", "nakiRyanpeiko", "doraOnly"];
+  const SHAPE5 = ["almostHonitsu", "almostChinitsu", "almostHonroto", "nakiRyanpeiko"];
+  function buildShape5(rng, trap){
+    const bakaze = 27 + int(rng, 2), jikaze = 27 + int(rng, 4);
+    const counts = new Array(34).fill(0);
+    const take = taker(counts);
+    const groups = [];
+    let pair = null;
+    const main = int(rng, 3), other = (main + 1 + int(rng, 2)) % 3;
+    function addKou(t){
+      if(!take([t, t, t])) return false;
+      groups.push({ kind: "kou", tile: t, mode: "hand" });
+      return true;
+    }
+    function addShun(t){
+      if(!take([t, t + 1, t + 2])) return false;
+      groups.push({ kind: "shun", tile: t, mode: "hand" });
+      return true;
+    }
+    function setPair(t){ if(pair === null && take([t, t])) pair = t; }
+    const guests = [27, 28, 29, 30].filter(function(w){ return w !== bakaze && w !== jikaze; });
+    let guard = 0;
+
+    if(trap === "almostHonitsu" || trap === "almostChinitsu"){
+      addShun(other * 9 + int(rng, 7));
+      if(trap === "almostHonitsu"){
+        if(rng() < 0.5) setPair(27 + int(rng, 7)); else addKou(guests[int(rng, guests.length)]);
+      }
+      while(groups.length < 4){
+        if(++guard > 100) return null;
+        if(rng() < 0.15) addKou(main * 9 + int(rng, 9)); else addShun(main * 9 + int(rng, 7));
+      }
+      for(let k = 0; k < 50 && pair === null; k++) setPair(main * 9 + int(rng, 9));
+    } else if(trap === "almostHonroto"){
+      const ends = [0, 8, 9, 17, 18, 26].concat(guests);
+      while(groups.length < 3){
+        if(++guard > 100) return null;
+        addKou(ends[int(rng, ends.length)]);
+      }
+      if(!addShun(int(rng, 3) * 9 + 1 + int(rng, 5))) return null;
+      for(let k = 0; k < 50 && pair === null; k++) setPair(ends[int(rng, ends.length)]);
+    } else {
+      // nakiRyanpeiko：同じ順子が2組ずつ。1組か2組をチーする
+      for(let k = 0; k < 2; k++){
+        const s = int(rng, 3) * 9 + int(rng, 7);
+        if(!addShun(s) || !addShun(s)) return null;
+      }
+      for(let k = 0; k < 50 && pair === null; k++) setPair(rng() < 0.12 ? 27 + int(rng, 7) : int(rng, 27));
+    }
+    if(pair === null || groups.length !== 4) return null;
+
+    if(trap === "almostHonroto"){
+      // 刻子を2組ポンする（三暗刻にならないように）
+      groups[0].mode = "pon"; groups[1].mode = "pon";
+    } else if(trap === "nakiRyanpeiko" || rng() < 0.4){
+      shuffle(rng, groups.slice()).slice(0, rng() < 0.7 ? 1 : 2).forEach(function(g){ g.mode = openMode(g); });
+    }
+    const open = groups.some(function(g){ return g.mode !== "hand"; });
+    return assemble(rng, groups, pair, { bakaze: bakaze, jikaze: jikaze, tsumo: open && rng() < 0.2 });
+  }
+
+  // ---- ステージ5の役の数え方（解説でも使う） ----
+  // 数牌の種類ごとの枚数と、字牌の枚数
+  function suitCount(hand){
+    const suits = [0, 0, 0];
+    let honors = 0;
+    allTiles(hand).forEach(function(t){ if(isHonor(t)) honors++; else suits[Math.floor(t / 9)]++; });
+    return { suits: suits, honors: honors };
+  }
+  // 三元牌の刻子（kou）と、雀頭（pair。なければ null）
+  function sangenCheck(hand){
+    const all = allTiles(hand);
+    const n = function(d){ return all.filter(function(t){ return t === d; }).length; };
+    const pair = [31, 32, 33].filter(function(d){ return n(d) === 2; });
+    return { kou: [31, 32, 33].filter(function(d){ return n(d) >= 3; }), pair: pair.length ? pair[0] : null };
+  }
+  // 同じ順子のペア（pairs は順子の先頭の牌）。いちばん多くそろう読み方で
+  function ryanpeikoCheck(hand){
+    const chis = hand.melds.filter(function(m){ return m.type === "chi"; }).map(function(m){ return Math.min.apply(null, m.tiles); });
+    let best = [];
+    readings(hand).forEach(function(rd){
+      const shun = rd.closed.filter(function(g){ return g.kind === "shun"; }).map(function(g){ return g.tile; }).concat(chis);
+      const waiting = {}, pairs = [];
+      shun.forEach(function(t){
+        if(waiting[t]){ pairs.push(t); waiting[t] = false; } else waiting[t] = true;
+      });
+      if(pairs.length > best.length) best = pairs;
+    });
+    return { pairs: best.sort(function(a, b){ return a - b; }), menzen: isMenzen(hand) };
+  }
+
   // ---- ステージ4の役の数え方（解説でも使う） ----
   // 鳴いた面子も含めた刻子・槓子の読み方を、全部返す
   function kouOf(shape){ return shape.groups.filter(function(g){ return g.kind === "kou"; }).map(function(g){ return g.tile; }); }
@@ -1244,6 +1434,14 @@ var YkEngine = (function(){
     if(trap === "almostToitoi") return shapes(hand).every(function(sh){ return kouOf(sh).length === 3; });
     if(trap === "offDoukou"){ const c = doukouCheck(hand); return c.count === 2 && c.off !== null; }
     if(trap === "twoKantsu") return kanCount(hand) === 2 && shapes(hand).some(function(sh){ return kouOf(sh).length === 3; });
+    if(trap === "almostHonitsu" || trap === "almostChinitsu"){
+      const c = suitCount(hand);
+      const used = c.suits.filter(function(n){ return n > 0; });
+      const few = Math.min.apply(null, used);
+      return used.length === 2 && (few === 2 || few === 3) && (trap === "almostHonitsu") === (c.honors > 0);
+    }
+    if(trap === "almostHonroto") return allTiles(hand).filter(function(t){ return !isYaochu(t); }).length === 3;
+    if(trap === "nakiRyanpeiko"){ const c = ryanpeikoCheck(hand); return c.pairs.length === 2 && !c.menzen; }
     const miss = PINFU_MISS[trap];
     if(miss){
       const p = pinfuCheck(hand);
@@ -1260,7 +1458,7 @@ var YkEngine = (function(){
 
   function generateNoYaku(trap, rng){
     rng = rng || Math.random;
-    const build = SHAPE4.indexOf(trap) >= 0 ? buildShape4 :
+    const build = SHAPE5.indexOf(trap) >= 0 ? buildShape5 : SHAPE4.indexOf(trap) >= 0 ? buildShape4 :
       PINFU_MISS[trap] || trap === "nakiIipeiko" || trap === "otherSuit" || SHAPE3.indexOf(trap) >= 0 ? buildShape : buildNoYaku;
     for(let i = 0; i < 20000; i++){
       const hand = build(rng, trap);
@@ -1421,6 +1619,59 @@ var YkEngine = (function(){
     return finishHard(rng, list);
   }
 
+  // やさしめステージ5：前半6問は新しい役を1つずつ、後半4問は組み合わせ3問＋復習1問
+  function makeEasySet5(rng){
+    rng = rng || Math.random;
+    function maybeOpen(){ return rng() < 0.4; }
+    const basic = [
+      { ids: ["honitsu"] }, { ids: ["honitsu"], open: true }, { ids: ["chinitsu"], open: maybeOpen() },
+      { ids: ["shosangen", "yakuhai"], yakuhaiHan: 2, open: maybeOpen() },
+      rng() < 0.5 ? { ids: ["honroto", "toitoi"], open: true } : { ids: ["honroto", "chiitoi"] },
+      { ids: ["ryanpeiko"] }
+    ];
+    const mixed = [
+      { ids: ["riichi", "ryanpeiko"] }, { ids: ["ryanpeiko", "tanyao"] }, { ids: ["pinfu", "ryanpeiko"] },
+      { ids: ["riichi", "honitsu"] }, { ids: ["honitsu", "yakuhai"], open: true }, { ids: ["honitsu", "chiitoi"] },
+      { ids: ["honitsu", "toitoi"], open: true }, { ids: ["honitsu", "ittsu"], open: maybeOpen() },
+      { ids: ["chinitsu", "chiitoi"] }, { ids: ["chinitsu", "tanyao"], open: maybeOpen() }, { ids: ["chinitsu", "ittsu"], open: maybeOpen() },
+      { ids: ["honroto", "toitoi", "yakuhai"], open: true }
+    ];
+    const review = [
+      { ids: ["pinfu"] }, { ids: ["iipeiko"] }, { ids: ["toitoi"], open: true }, { ids: ["chiitoi"] },
+      { ids: ["sanshoku"], open: true }, { ids: ["chanta"], open: maybeOpen() }
+    ];
+    const combo = shuffle(rng, mixed).slice(0, 3).concat([review[int(rng, review.length)]]);
+    return shuffle(rng, basic).concat(shuffle(rng, combo)).map(function(s){ return generate(s, rng); });
+  }
+
+  // 難しめステージ5：役なしを2～4問。役のある手は、今回の5役が中心で復習を2問
+  function makeHardSet5(rng){
+    rng = rng || Math.random;
+    const main = [
+      { ids: ["honitsu"] }, { ids: ["honitsu"], open: true }, { ids: ["chinitsu"] }, { ids: ["chinitsu"], open: true },
+      { ids: ["shosangen", "yakuhai"], yakuhaiHan: 2 }, { ids: ["shosangen", "yakuhai"], yakuhaiHan: 2, open: true },
+      { ids: ["honroto", "toitoi"], open: true }, { ids: ["honroto", "chiitoi"] },
+      { ids: ["ryanpeiko"] }, { ids: ["riichi", "ryanpeiko"] },
+      { ids: ["honitsu", "yakuhai"], open: true }, { ids: ["honitsu", "chiitoi"] },
+      { ids: ["yakuhai"], half: true }, { ids: ["yakuhai"], half: true, open: true }
+    ];
+    const review = [
+      { ids: ["riichi"] }, { ids: ["tsumo"] }, { ids: ["tanyao"], open: true }, { ids: ["yakuhai"], open: true },
+      { ids: ["pinfu"] }, { ids: ["iipeiko"] },
+      { ids: ["sanshoku"], open: true }, { ids: ["ittsu"] }, { ids: ["chanta"], open: true }, { ids: ["junchan"] },
+      { ids: ["toitoi"], open: true }, { ids: ["sananko"] }, { ids: ["chiitoi"] }, { ids: ["doukou"], open: true }, { ids: ["sankantsu"] }
+    ];
+    const none = 2 + int(rng, 3);
+    const list = shuffle(rng, main).slice(0, 8 - none).concat(shuffle(rng, review).slice(0, 2))
+      .map(function(s){ return generate(s, rng); })
+      .concat(shuffle(rng, TRAPS5.slice()).slice(0, none).map(function(trap){
+        const q = generateNoYaku(trap, rng);
+        q.trap = trap;
+        return q;
+      }));
+    return finishHard(rng, list);
+  }
+
   function finishHard(rng, list){
     return shuffle(rng, list).map(function(q){
       const r = rng();
@@ -1441,7 +1692,9 @@ var YkEngine = (function(){
     makeEasySet3: makeEasySet3, makeHardSet3: makeHardSet3, TRAPS3: TRAPS3,
     sanshokuCheck: sanshokuCheck, ittsuCheck: ittsuCheck, yaochuCheck: yaochuCheck,
     makeEasySet4: makeEasySet4, makeHardSet4: makeHardSet4, TRAPS4: TRAPS4,
-    readings: readings, shapes: shapes, sanankouCheck: sanankouCheck, doukouCheck: doukouCheck, kanCount: kanCount
+    readings: readings, shapes: shapes, sanankouCheck: sanankouCheck, doukouCheck: doukouCheck, kanCount: kanCount,
+    makeEasySet5: makeEasySet5, makeHardSet5: makeHardSet5, TRAPS5: TRAPS5,
+    suitCount: suitCount, sangenCheck: sangenCheck, ryanpeikoCheck: ryanpeikoCheck
   };
 })();
 </script>
@@ -1578,6 +1831,74 @@ var YK_CARDS = {
     trivia: "役満以外の役の中では、いちばん出にくいとされます。",
     source: "ウィキペディア「三槓子」"
   },
+  somete: {
+    name: "染め手と大物", read: "そめて と おおもの",
+    sections: [
+      { h: "ステージ5は「牌の種類」の役", p: "<b>数牌</b>＝萬子・筒子・索子 [1m] [1p] [1s]<br><b>字牌</b>＝風牌と三元牌 [1234z] [567z]<br>1種類の数牌にそろえる手は「<b>染め手</b>（そめて）」と呼びます。" },
+      { h: "三元牌と、1・9・字牌", p: "<b>三元牌</b>＝白・發・中 [567z]（小三元で使う）<br><b>么九牌</b>（ヤオチューハイ）＝字牌と、数牌の1・9 [19m] [19p] [19s]（混老頭で使う）" },
+      { h: "鳴くとどうなる？", p: "混一色　3翻 → 鳴くと2翻<br>清一色　6翻 → 鳴くと5翻<br>小三元・混老頭は2翻のまま<br>二盃口は門前だけ（鳴くと付きません）" }
+    ]
+  },
+  honitsu: {
+    name: "混一色", read: "ホンイーソー", han: "3翻", badge: "門前で 3翻", down: "鳴くと 2翻",
+    cond: ["数牌は、萬子・筒子・索子のどれか1種類だけ", "それに字牌がまじる", "字牌がなければ清一色になる"],
+    kotsu: "1色＋字。ほかの色は1枚も入れない。",
+    ex: { c: "123m 567m 444z 99m 78m", w: "9m" },
+    exNote: "萬子と字牌（北）だけ。北は客風なので、役牌は付きません",
+    ex2: { spec: { c: "123m 444z 99m 78m", w: "9m", melds: [["chi", "567m"]] }, note: "567萬をチーした形。付くけれど2翻になる" },
+    ng: { c: "123m 567m 444z 99m 78p", w: "9p" },
+    ngNote: "筒子の789がまじっています。数牌は1種類だけ",
+    trivia: "略して「ホンイツ」。鳴かずに作った形は「メンホン」とも呼ばれます。麻雀の初期からある役で、昔は1翻役だった時期もあるとされます。",
+    source: "ウィキペディア「混一色」"
+  },
+  chinitsu: {
+    name: "清一色", read: "チンイーソー", han: "6翻", badge: "門前で 6翻", down: "鳴くと 5翻",
+    cond: ["萬子・筒子・索子のどれか1種類だけ", "字牌は1枚も使わない"],
+    kotsu: "混一色から字をなくした形。そのぶん6翻の大物。",
+    ex: { c: "111p 345p 789p 55p 46p", w: "5p" },
+    exNote: "全部の牌が筒子",
+    ex2: { spec: { c: "111p 345p 55p 46p", w: "5p", melds: [["chi", "789p"]] }, note: "789筒をチーした形。付くけれど5翻になる" },
+    ng: { c: "111p 345p 789p 33z 46p", w: "5p" },
+    ngNote: "雀頭が字牌（西）なので、清一色ではなく混一色（3翻）になります",
+    more: [{ spec: { c: "111p 345p 789p 55p 46s", w: "5s" }, note: "索子が1組まじると、清一色でも混一色でもありません。この手は役なし" }],
+    trivia: "略して「チンイツ」。鳴かずに作った形は「メンチン」とも呼ばれます。麻雀の初期からある役で、当初は3翻役だったとされます。",
+    source: "ウィキペディア「清一色」"
+  },
+  shosangen: {
+    name: "小三元", read: "ショウサンゲン", han: "2翻", open: true,
+    cond: ["三元牌（白・發・中）のうち2種類が刻子", "残りの1種類が雀頭"],
+    kotsu: "三元牌が「3・3・2」。役牌が2つ必ず付くので、合わせて4翻以上。",
+    ex: { c: "555z 666z 77z 234m 67p", w: "8p" },
+    exNote: "白と發が刻子、中が雀頭。小三元2翻＋役牌2翻",
+    ng: { c: "555z 77z 234m 456s 67p", w: "8p" },
+    ngNote: "三元牌の刻子が白の1組だけ。付くのは役牌（白）の1翻です",
+    trivia: "日本に麻雀が伝わった大正時代の本にも、大三元と一緒に名前が出てきます。",
+    source: "ウィキペディア「小三元」"
+  },
+  honroto: {
+    name: "混老頭", read: "ホンロウトウ", han: "2翻", open: true,
+    cond: ["全部の牌が1・9か字牌", "順子は作れないので、対々和か七対子と一緒になる", "字牌がまじる（字牌がなければ役満の清老頭）"],
+    kotsu: "はしっこと字だけ。2〜8は1枚もなし。",
+    ex: { c: "111s 44z 99s", w: "9s", melds: [["pon", "111m"], ["pon", "999p"]] },
+    exNote: "対々和2翻と一緒になって、合わせて4翻",
+    ex2: { h: "⭕ 七対子と一緒の例", spec: { c: "11m 99m 11p 99p 11s 22z 3z", w: "3z" }, note: "7つの対子が全部1・9・字牌" },
+    ng: { c: "111s 44z 99s", w: "9s", melds: [["pon", "111m"], ["chi", "789p"]] },
+    ngNote: "789の順子が入ると混老頭ではなく、チャンタ（鳴いて1翻）になります",
+    trivia: "略して「混老（ホンロウ）」。中国麻雀では「混幺九」と書きます。",
+    source: "ウィキペディア「混老頭」"
+  },
+  ryanpeiko: {
+    name: "二盃口", read: "リャンペーコー", han: "3翻", open: false,
+    cond: ["鳴いていない（門前）", "一盃口の形（同じ順子が2組）が2つ"],
+    kotsu: "ダブル一盃口。一盃口は重ねず、二盃口だけで3翻。",
+    ex: { c: "223344m 66788p 99s", w: "7p" },
+    exNote: "234萬が2組と、678筒が2組",
+    ng: { c: "223344m 68p 99s", w: "7p", melds: [["chi", "678p"]] },
+    ngNote: "678筒の1組をチーしたので、二盃口も一盃口も付かず、役なし",
+    extra: { h: "七対子にも見える？", p: "二盃口の形は対子7つにも見えますが、七対子とは数えず、高いほうの二盃口（3翻）にします。" },
+    trivia: "略して「リャンペー」。日本で考案された役で、中国麻雀にはこれにあたる役がないとされます。昔は「二色二順」とも表記されました。",
+    source: "ウィキペディア「二盃口」"
+  },
   // [234m] のように書くと、牌の絵になる
   wait: {
     name: "順子と待ち", read: "しゅんつ と まち",
@@ -1678,6 +1999,7 @@ var YK_STAGE1_CARDS = ["intro", "riichi", "tsumo", "tanyao", "yakuhai", "dora"];
 var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
 var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
 var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sankantsu"];
+var YK_STAGE5_CARDS = ["somete", "honitsu", "chinitsu", "shosangen", "honroto", "ryanpeiko"];
 </script>
 
 <script>
@@ -1712,11 +2034,15 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
       choices: ["riichi", "tsumo", "tanyao", "yakuhai", "pinfu", "iipeiko", "sanshoku", "ittsu", "chanta", "junchan",
         "toitoi", "sananko", "chiitoi", "doukou", "sankantsu"],
       fresh: ["toitoi", "sananko", "chiitoi", "doukou", "sankantsu"] },
-    { no: 5, yaku: "混一色・清一色・小三元・混老頭・二盃口" }
+    { no: 5, yaku: "混一色・清一色・小三元・混老頭・二盃口", cards: YK_STAGE5_CARDS, easy: E.makeEasySet5, hard: E.makeHardSet5,
+      choices: ["riichi", "tsumo", "tanyao", "yakuhai", "pinfu", "iipeiko", "sanshoku", "ittsu", "chanta", "junchan",
+        "toitoi", "sananko", "chiitoi", "doukou", "sankantsu", "honitsu", "chinitsu", "shosangen", "honroto", "ryanpeiko"],
+      fresh: ["honitsu", "chinitsu", "shosangen", "honroto", "ryanpeiko"] }
   ];
   const LABEL = { riichi: "リーチ", tsumo: "ツモ", tanyao: "タンヤオ", yakuhai: "役牌", pinfu: "ピンフ", iipeiko: "一盃口",
     sanshoku: "三色同順", ittsu: "一気通貫", chanta: "チャンタ", junchan: "純チャン",
-    toitoi: "対々和", sananko: "三暗刻", chiitoi: "七対子", doukou: "三色同刻", sankantsu: "三槓子", none: "役なし" };
+    toitoi: "対々和", sananko: "三暗刻", chiitoi: "七対子", doukou: "三色同刻", sankantsu: "三槓子",
+    honitsu: "混一色", chinitsu: "清一色", shosangen: "小三元", honroto: "混老頭", ryanpeiko: "二盃口", none: "役なし" };
   const EASY_MAX = 8; // やさしめの候補は多くて8個（正解＋今回の役＋まぎらわしいもの）
   function easyChoices(stage, ids){
     if(stage.choices.length <= EASY_MAX) return stage.choices;
@@ -2097,6 +2423,22 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
       return { text: "順子4つ・雀頭の" + E.tileName(p.reading.pair) + "は役牌ではない・" + w.text, chips: ["menzen"], keys: w.keys };
     }
     const down = E.isMenzen(hand) ? "" : "（鳴いているので1翻下がる）";
+    if(y.id === "honitsu" || y.id === "chinitsu"){
+      const suits = E.suitCount(hand).suits;
+      const name = SUIT_NAMES[suits.indexOf(Math.max.apply(null, suits))];
+      return { text: (y.id === "honitsu" ? "数牌は" + name + "だけで、あとは字牌" : "全部が" + name) + down, chips: down ? ["menzen"] : [], keys: allKeys(hand) };
+    }
+    if(y.id === "shosangen"){
+      const c = E.sangenCheck(hand);
+      return { text: c.kou.map(E.tileName).join("・") + "の刻子と、" + E.tileName(c.pair) + "の雀頭。三元牌が3種類そろっている",
+        chips: [], keys: allKeys(hand).filter(function(k){ return tileAt(hand, k) >= 31; }) };
+    }
+    if(y.id === "honroto") return { text: "全部の牌が1・9か字牌", chips: [], keys: allKeys(hand) };
+    if(y.id === "ryanpeiko"){
+      const p = E.ryanpeikoCheck(hand).pairs;
+      return { text: (p[0] === p[1] ? seqName(p[0]) + "の順子が4組" : seqName(p[0]) + "が2組と、" + seqName(p[1]) + "が2組") + "（門前）",
+        chips: ["menzen"], keys: runKeys(hand, [p[0], p[0], p[1], p[1]]) };
+    }
     if(y.id === "sanshoku"){
       const c = E.sanshokuCheck(hand);
       return { text: runNum(c.low) + "の順子が萬子・筒子・索子にそろっている" + down, chips: down ? ["menzen"] : [], keys: runKeys(hand, [c.low, c.low + 9, c.low + 18]) };
@@ -2161,6 +2503,7 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
   }
   // チャンタ・純チャンが付かない理由
   function edgeWhyNot(id, hand){
+    if(E.allTiles(hand).every(E.isYaochu)) return { text: "順子がなく、全部が1・9・字牌なので、" + LABEL[id] + "ではなく混老頭になる", chips: [], keys: allKeys(hand) };
     const c = E.yaochuCheck(hand);
     const texts = [], lows = [];
     let tiles = [], keys = [];
@@ -2175,7 +2518,8 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
         tiles.push(g.tile, g.tile, g.tile);
         return E.tileName(g.tile) + "の刻子";
       });
-      texts.push(names.join("と") + "に、1・9" + (id === "chanta" ? "・字牌" : "") + "がない");
+      // 同じ順子が2組ある時は、名前は1回だけ
+      texts.push(names.filter(function(n, i, l){ return l.indexOf(n) === i; }).join("と") + "に、1・9" + (id === "chanta" ? "・字牌" : "") + "がない");
       hand.melds.forEach(function(m, i){
         if(m.type !== "chi" && !E.isYaochu(m.tiles[0])){
           m.tiles.forEach(function(t, k){ keys.push("m" + i + "-" + k); });
@@ -2219,6 +2563,11 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
   function iipeikoWhyNot(hand){
     const c = E.iipeikoCheck(hand);
     const run = function(low){ return [low, low + 1, low + 2]; };
+    const two = E.ryanpeikoCheck(hand);
+    if(two.pairs.length === 2 && two.menzen){
+      return { text: "同じ順子のペアが2組あるので、一盃口ではなく二盃口（3翻）で数える", chips: [],
+        keys: runKeys(hand, [two.pairs[0], two.pairs[0], two.pairs[1], two.pairs[1]]) };
+    }
     if(c.same !== null && !c.menzen){
       let keys = [], closed = 2;
       hand.melds.forEach(function(m, i){
@@ -2265,7 +2614,40 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
     const n = E.kanCount(hand);
     return { text: n ? "カンは" + n + "組だけ。ポンや手の内の刻子は数えない" : "カンをしていない", chips: [], keys: kanKeys(hand) };
   }
-  const GROUP_YAKU = ["pinfu", "iipeiko", "sanshoku", "ittsu", "chanta", "junchan", "toitoi", "sananko", "doukou", "sankantsu"];
+  const GROUP_YAKU = ["pinfu", "iipeiko", "sanshoku", "ittsu", "chanta", "junchan", "toitoi", "sananko", "doukou", "sankantsu",
+    "shosangen", "ryanpeiko"];
+
+  function suitWhyNot(id, hand){
+    const c = E.suitCount(hand);
+    const used = [0, 1, 2].filter(function(k){ return c.suits[k] > 0; }).sort(function(a, b){ return c.suits[b] - c.suits[a]; });
+    const honorKeys = allKeys(hand).filter(function(k){ return E.isHonor(tileAt(hand, k)); });
+    const honorNames = honorKeys.map(function(k){ return E.tileName(tileAt(hand, k)); }).filter(function(n, i, l){ return l.indexOf(n) === i; }).join("・");
+    if(used.length > 1){
+      let keys = allKeys(hand).filter(function(k){ const t = tileAt(hand, k); return !E.isHonor(t) && Math.floor(t / 9) !== used[0]; });
+      let text = used.slice(1).map(function(k){ return SUIT_NAMES[k]; }).join("と") + "がまじっている（数牌は1種類だけ）";
+      if(id === "chinitsu" && c.honors){
+        text += "。字牌（" + honorNames + "）もある";
+        keys = keys.concat(honorKeys);
+      }
+      return { text: text, chips: [], keys: keys };
+    }
+    if(id === "honitsu") return { text: "字牌がないので、混一色ではなく清一色になる", chips: [], keys: [] };
+    return { text: "字牌（" + honorNames + "）がまじっているので、清一色ではなく混一色になる", chips: [], keys: honorKeys };
+  }
+  function shosangenWhyNot(hand){
+    const c = E.sangenCheck(hand);
+    const parts = [];
+    if(c.kou.length) parts.push("刻子が" + c.kou.length + "組（" + c.kou.map(E.tileName).join("・") + "）");
+    if(c.pair !== null) parts.push("雀頭（" + E.tileName(c.pair) + "）");
+    return { text: (parts.length ? "三元牌は" + parts.join("と") + "だけ" : "三元牌（白・發・中）がない") + "。刻子2組と、残りの1種類の雀頭が必要",
+      chips: [], keys: allKeys(hand).filter(function(k){ return tileAt(hand, k) >= 31; }) };
+  }
+  function ryanpeikoWhyNot(hand){
+    const c = E.ryanpeikoCheck(hand), p = c.pairs;
+    if(p.length === 2) return { text: "同じ順子のペアは2組あるけれど、鳴いているので付かない", chips: ["menzen"], keys: runKeys(hand, [p[0], p[0], p[1], p[1]]) };
+    if(p.length === 1) return { text: "同じ順子のペアは" + seqName(p[0]) + "の1組だけ。2組ないと二盃口にならない", chips: [], keys: runKeys(hand, [p[0], p[0]]) };
+    return { text: "同じ順子のペアがない", chips: [], keys: [] };
+  }
 
   // 選んだのに付かない役の理由
   function whyNot(id, hand){
@@ -2273,6 +2655,14 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
     if(GROUP_YAKU.indexOf(id) >= 0 && !E.readings(hand).length) return { text: "七対子の形（対子7つ）なので、順子や刻子の組がない", chips: [], keys: [] };
     if(id === "toitoi") return toitoiWhyNot(hand);
     if(id === "sananko") return sanankouWhyNot(hand);
+    if(id === "honitsu" || id === "chinitsu") return suitWhyNot(id, hand);
+    if(id === "shosangen") return shosangenWhyNot(hand);
+    if(id === "honroto") return { text: "2〜8の牌がある。全部が1・9・字牌でないと付かない", chips: [],
+      keys: allKeys(hand).filter(function(k){ return !E.isYaochu(tileAt(hand, k)); }) };
+    if(id === "ryanpeiko") return ryanpeikoWhyNot(hand);
+    if(id === "chiitoi" && !hand.melds.length && E.ryanpeikoCheck(hand).pairs.length === 2){
+      return { text: "対子7つにも見えるけれど、二盃口の形なので、高いほうの二盃口で数える（七対子とは合わせない）", chips: [], keys: allKeys(hand) };
+    }
     if(id === "chiitoi") return { text: hand.melds.length ? "鳴いたりカンしたりすると、七対子にはならない" : "対子が7組の形ではない", chips: hand.melds.length ? ["menzen"] : [], keys: [] };
     if(id === "doukou") return doukouWhyNot(hand);
     if(id === "sankantsu") return sankantsuWhyNot(hand);
@@ -2338,12 +2728,12 @@ var YK_STAGE4_CARDS = ["koutsu", "toitoi", "sananko", "chiitoi", "doukou", "sank
       let hans = "";
       for(let n = 1; n <= 8; n++) hans += '<button type="button" class="choice' + (item.han === n ? ' sel' : '') + '" data-han="' + n + '" aria-pressed="' + (item.han === n) + '">' + hanLabel(n) + '</button>';
       const choices = item.choices.map(function(id){ return [id, LABEL[id]]; });
-      const many = choices.length > 6, three = choices.length > 10;
+      const many = choices.length > 6, cols = choices.length > 16 ? " four" : choices.length > 10 ? " three" : "";
       if(quiz.hard) choices.push(["none", "役なし（アガれない）"]);
       const none = item.picked.indexOf("none") >= 0;
       $("panel").innerHTML = '<div class="now"><span class="who">ヤクミちゃん</span>' +
         '<div class="q-main">① 付いている役を全部えらんでね</div>' +
-        '<div class="yaku-grid' + (many ? ' many' : '') + (three ? ' three' : '') + '">' + choices.map(function(c){
+        '<div class="yaku-grid' + (many ? ' many' : '') + cols + '">' + choices.map(function(c){
           const on = item.picked.indexOf(c[0]) >= 0;
           return '<button type="button" class="choice' + (c[0] === "none" ? ' wide' : '') + (on ? ' sel' : '') + '" data-yaku="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + '</button>';
         }).join("") + '</div>' +
