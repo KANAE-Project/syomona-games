@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ヤクミちゃんの麻雀教室｜しょーもなゲームズ</title>
+<meta name="description" content="役を覚える→点数を答える→テンパネを数える。3ステップで麻雀の点数まわりを覚える教室">
+<meta property="og:title" content="ヤクミちゃんの麻雀教室">
+<meta property="og:description" content="役を覚える→点数を答える→テンパネを数える。3ステップで麻雀の点数まわりを覚える教室">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kanae-project.github.io/syomona-games/games/mahjong-kyoshitsu/">
+<style>
+  :root{ --ink:#1f2a1c; --accent:#3f8a2f; --accent-dark:#2a5f1f; }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c","Yu Gothic",sans-serif;
+    background:linear-gradient(160deg,#f4fbef,#dcefd0);
+    color:var(--ink);
+    display:flex; justify-content:center; padding:20px 10px 60px;
+  }
+  .wrap{ width:100%; max-width:480px; min-width:0; }
+  h1{ text-align:center; font-size:1.45rem; margin:0 0 4px; }
+  .tagline{ text-align:center; font-size:.85rem; font-weight:900; color:var(--accent); margin-bottom:14px; }
+  button{ font-family:inherit; }
+  .hidden{ display:none !important; }
+
+  .bubble{ background:#fff; border:3px solid var(--ink); border-radius:18px; padding:10px 14px; font-size:.88rem; line-height:1.8; }
+  .who{ display:block; font-size:.72rem; font-weight:900; color:var(--accent); margin-bottom:2px; }
+
+  .quiz{ background:#fff8e1; border:2px solid #e0a100; border-radius:14px; padding:12px; margin:12px 0 4px; text-align:center; }
+  .quiz-title{ font-weight:900; font-size:.95rem; }
+  .quiz-q{ font-size:.9rem; font-weight:900; line-height:1.7; margin:8px 0; }
+  .quiz-note{ display:block; font-size:.74rem; font-weight:700; opacity:.75; }
+  .quiz-btns{ display:flex; gap:8px; justify-content:center; }
+  .quiz-btns button{ flex:1; max-width:150px; cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:12px; padding:10px 4px; font-size:.95rem; font-weight:900; }
+  .link-btn{ cursor:pointer; border:none; background:none; color:var(--ink); opacity:.7; font-size:.76rem; font-weight:700; text-decoration:underline; margin-top:8px; }
+
+  .arrow{ text-align:center; font-size:1.2rem; color:var(--accent); line-height:1; margin:8px 0; }
+  .step{ background:#fff; border:2px solid #cfe3c4; border-radius:16px; padding:12px; }
+  .step.pick{ border:4px solid #e0a100; box-shadow:0 0 14px rgba(224,161,0,.55); }
+  .step-no{ display:inline-block; font-size:.72rem; font-weight:900; color:#fff; background:var(--accent); border-radius:999px; padding:2px 10px; }
+  .pick-badge{ display:none; font-size:.72rem; font-weight:900; color:#3a2a00; background:#ffe34d; border-radius:999px; padding:2px 10px; margin-left:6px; }
+  .step.pick .pick-badge{ display:inline-block; }
+  .step h2{ font-size:1.15rem; margin:6px 0 0; }
+  .step-game{ font-size:.76rem; font-weight:700; opacity:.65; margin-bottom:8px; }
+  .step .bubble{ border-width:2px; font-size:.82rem; margin-bottom:8px; }
+  .record{ background:#eef7e8; border-radius:10px; padding:7px 10px; font-size:.76rem; line-height:1.7; margin-bottom:10px; }
+  .record b{ color:var(--accent-dark); }
+  .go{ display:block; text-align:center; text-decoration:none; font-weight:900; color:#fff; background:var(--accent); border-radius:14px; padding:13px; font-size:1rem; box-shadow:0 4px 0 var(--accent-dark); }
+
+  .x-share-zone{ margin-top:24px; padding-top:16px; border-top:1px dashed #a9cdb6; text-align:center; }
+  .x-link-btn{ display:block; background:#000; color:#fff; font-size:1rem; font-weight:900; padding:14px; border-radius:14px; box-shadow:0 4px 0 #444; border:none; width:100%; max-width:320px; margin:0 auto; cursor:pointer; }
+  .usage-notice{ margin-top:18px; font-size:.72rem; line-height:1.8; opacity:.85; background:#f7fcf4; border-radius:10px; padding:12px 14px; border:1px solid #cfe3c4; }
+  .usage-notice .usage-title{ font-weight:bold; color:var(--accent); display:block; margin-bottom:4px; }
+  .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
+  .back-link-btn{ display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900; text-decoration:none; text-align:center; padding:14px 16px; border-radius:14px; margin-top:20px; box-shadow:0 4px 0 var(--accent-dark); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
+  <h1>ヤクミちゃんの麻雀教室</h1>
+  <div class="tagline">役 → 点数 → テンパネ。3ステップで覚える。</div>
+
+  <div class="bubble">
+    <span class="who">ヤクミちゃん</span>
+    麻雀の点数って難しそうに見えるけど、順番にやれば大丈夫！<br>①から順にでも、好きなところからでもOKだよ。
+  </div>
+
+  <div class="quiz">
+    <div class="quiz-title">🧭 どこから始める？（3問まで）</div>
+    <div id="quizBody"></div>
+  </div>
+
+  <div class="arrow">▼</div>
+
+  <section class="step" id="step1">
+    <span class="step-no">ステップ①</span><span class="pick-badge">おすすめ</span>
+    <h2>役を覚える</h2>
+    <div class="step-game">ヤクミちゃん ｜ 役カードと5ステージのクイズ</div>
+    <div class="bubble"><span class="who">ヤクミちゃん</span>役が1つもないとアガれないの。まずは役の形を覚えよう！</div>
+    <div class="record" id="record1"></div>
+    <a class="go" href="../015-yakumi-chan/">役を覚える →</a>
+  </section>
+
+  <div class="arrow">▼</div>
+
+  <section class="step" id="step2">
+    <span class="step-no">ステップ②</span><span class="pick-badge">おすすめ</span>
+    <h2>点数を答える</h2>
+    <div class="step-game">麻雀 読み上げ点数計算 ｜ テンパネなしの基本の点数を4択で</div>
+    <div class="bubble"><span class="who">ヤクミちゃん</span>役が分かったら次は点数。読み上げられる役を聞いて、点数を答えてね。🔊音が出るよ。</div>
+    <div class="record" id="record2"></div>
+    <a class="go" href="../012-mahjong-yomiage/">点数を答える →</a>
+  </section>
+
+  <div class="arrow">▼</div>
+
+  <section class="step" id="step3">
+    <span class="step-no">ステップ③</span><span class="pick-badge">おすすめ</span>
+    <h2>テンパネを数える</h2>
+    <div class="step-game">テンパネちゃん ｜ 符を数えて、何段階ハネるかを当てる</div>
+    <div class="bubble"><span class="who">テンパネちゃん</span>点数に慣れたら符の話！ 何段階テンパネしたか、「はい・いいえ」で一緒に数えよ！</div>
+    <div class="record" id="record3"></div>
+    <a class="go" href="../014-tenpane-chan/">テンパネを数える →</a>
+  </section>
+
+  <div class="x-share-zone">
+    <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xでシェアする</button>
+  </div>
+
+  <div class="usage-notice">
+    <span class="usage-title">🎥 実況・動画での使用について</span>
+    「しょーもなゲームズ」シリーズは、YouTubeなどでの実況・配信・動画への使用OKです！広告付き・収益化された動画でもご自由にお使いください。<br>
+    ただし、グレードアップ用の「合言葉」を画面に映したり読み上げたりするのはご遠慮ください。<br>
+    それ以外は自由に、しょーもなく広めていただけると嬉しいです。
+  </div>
+
+  <a href="../../" class="back-link-btn">← ゲーム一覧に戻る</a>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const URL_ = "https://kanae-project.github.io/syomona-games/games/mahjong-kyoshitsu/";
+  function $(id){ return document.getElementById(id); }
+  function num(key){
+    let v = null;
+    try{ v = localStorage.getItem(key); }catch(e){}
+    return v === null || isNaN(Number(v)) ? null : Number(v);
+  }
+  function score(v){ return v === null ? "ー" : "<b>" + v + "/10</b>"; }
+  const NONE = "📝 ベスト記録：まだありません";
+
+  // 記録は各ゲームがこの端末に保存したものを読むだけ
+  function renderRecords(){
+    const rows = [];
+    for(let n = 1; n <= 5; n++){
+      const easy = num("yakumi_best_easy" + n), hard = num("yakumi_best_hard" + n);
+      if(easy !== null || hard !== null) rows.push("ステージ" + n + "　やさしめ " + score(easy) + "・難しめ " + score(hard));
+    }
+    $("record1").innerHTML = rows.length ? "📝 ベスト記録<br>" + rows.join("<br>") : NONE;
+    const b2 = num("mj_yomiage_best");
+    $("record2").innerHTML = b2 === null ? NONE : "📝 ベスト記録：" + score(b2);
+    const show = num("tenpane_best_show"), hide = num("tenpane_best_hide"), hard = num("tenpane_best_hard");
+    $("record3").innerHTML = show === null && hide === null && hard === null ? NONE
+      : "📝 ベスト記録<br>見せる " + score(show) + "・かくす " + score(hide) + "・激ムズ " + score(hard);
+  }
+
+  // ==== どこから始める？ 「いいえ」になった所がおすすめ ====
+  const QUESTIONS = [
+    { q: "役の名前と条件は、だいたい分かる？", note: "例：ピンフは両面待ちでないと付かない" },
+    { q: "役を聞けば、点数がすぐ言える？", note: "例：子の30符3翻は3900点" },
+    { q: "符の数え方（テンパネ）は分かる？", note: "例：暗刻があると、何符ふえるか" }
+  ];
+  const ADVICE = ["①の「役を覚える」から始めよう！", "②の「点数を答える」がおすすめ！", "③の「テンパネを数える」がおすすめ！"];
+  let at = 0;
+  function pick(step){
+    for(let n = 1; n <= 3; n++) $("step" + n).classList.toggle("pick", n === step);
+  }
+  function renderQuiz(){
+    pick(0);
+    $("quizBody").innerHTML = '<div class="quiz-q">Q' + (at + 1) + "．" + QUESTIONS[at].q + '<span class="quiz-note">' + QUESTIONS[at].note + '</span></div>' +
+      '<div class="quiz-btns"><button type="button" data-a="yes">はい</button><button type="button" data-a="no">いいえ</button></div>';
+  }
+  function finish(step){
+    pick(step);
+    $("quizBody").innerHTML = '<div class="quiz-q">' + (step ? ADVICE[step - 1] : "すごい、卒業レベル！<br>①の「難しめ」か、③の「激ムズ」で腕だめしをどうぞ。") + '</div>' +
+      (step ? '<div class="quiz-btns"><button type="button" data-a="go">そこを見る ↓</button></div>' : "") +
+      '<button type="button" class="link-btn" data-a="again">もう一度こたえる</button>';
+  }
+  let picked = 0;
+  $("quizBody").addEventListener("click", function(e){
+    const b = e.target.closest("button");
+    if(!b) return;
+    const a = b.dataset.a;
+    if(a === "go"){ $("step" + picked).scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if(a === "again"){ at = 0; renderQuiz(); return; }
+    if(a === "no"){ picked = at + 1; finish(picked); return; }
+    at++;
+    if(at < QUESTIONS.length) renderQuiz(); else finish(0);
+  });
+
+  $("xShareBtn").addEventListener("click", function(){
+    const text = "「ヤクミちゃんの麻雀教室」で、役→点数→テンパネを勉強中🀄\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + URL_;
+    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+  });
+
+  // ゲームから「戻る」で帰ってきた時も、記録を読み直す
+  window.addEventListener("pageshow", renderRecords);
+  renderRecords();
+  renderQuiz();
+})();
+</script>
+</body>
+</html>

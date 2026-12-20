@@ -225,6 +225,7 @@
 
     <!-- ==== 画面1：スタート ==== -->
     <div id="screenIntro">
+      <div data-mj-step="3"></div>
       <div class="bubble">
         <span class="who">テンパネちゃん</span>
         アガリ手を見せるから、質問に「はい・いいえ」で答えて！<br>最後に<b>何段階テンパネしたか</b>を当ててね。
@@ -268,6 +269,7 @@
       <ul id="review" class="review"></ul>
       <button type="button" id="retryBtn" class="primary-btn">🔁 もう一度遊ぶ</button>
       <button type="button" id="homeBtn" class="primary-btn">モードを選び直す</button>
+      <div data-mj-step="3" style="margin-top:16px;"></div>
     </div>
 
     <div class="x-share-zone">
@@ -1231,6 +1233,9 @@ var TpEngine = (function(){
     return "30符ひとすじ";
   }
   function showResult(){
+    // 麻雀教室のページに出すベスト記録（コースごと）
+    const bestKey = "tenpane_best_" + mode;
+    if(quiz.correct >= Number(safeGet(bestKey) || 0)) safeSet(bestKey, String(quiz.correct));
     $("resScore").textContent = quiz.correct + " / " + quiz.list.length;
     $("resTitle").textContent = (mode === "hard" ? "激ムズの称号：" : "称号：") + titleFor(quiz.correct);
     $("review").innerHTML = quiz.list.map(function(item, k){
@@ -1263,5 +1268,6 @@ var TpEngine = (function(){
   });
 })();
 </script>
+<script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>

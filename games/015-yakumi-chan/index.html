@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex">
 <title>ヤクミちゃん｜しょーもなゲームズ</title>
 <meta name="description" content="麻雀の役を、カードで覚えてクイズで確かめる初心者向けゲーム">
 <style>
@@ -36,9 +35,6 @@
   .bubble{ background:var(--card); border:3px solid var(--ink); border-radius:18px; padding:12px 14px; margin:0 auto 12px; font-size:.9rem; line-height:1.8; }
   .who{ display:block; font-size:.72rem; font-weight:900; color:var(--accent); margin-bottom:2px; }
 
-  .series{ display:flex; gap:4px; align-items:stretch; font-size:.68rem; font-weight:900; text-align:center; margin-bottom:12px; }
-  .series > *{ flex:1; border-radius:10px; padding:6px 2px; background:#fff; border:2px solid #cfe3c4; color:var(--ink); text-decoration:none; line-height:1.5; }
-  .series > .here{ background:var(--accent); border-color:var(--accent); color:#fff; }
 
   .stage-card{ background:var(--card); border:2px solid #cfe3c4; border-radius:14px; padding:10px 12px; margin-bottom:10px; }
   .stage-name{ font-size:.95rem; font-weight:900; }
@@ -183,6 +179,7 @@
   .grade-headline{ font-size:1.15rem; font-weight:bold; color:#a87a00; margin-bottom:6px; }
   .grade-price{ display:inline-block; font-size:.85rem; font-weight:900; background:#fff3c4; border-radius:999px; padding:3px 12px; margin-bottom:10px; }
   .note-link-btn{ display:block; max-width:320px; margin:0 auto 12px; background:#41c9b4; color:#fff; font-weight:900; text-decoration:none; padding:12px; border-radius:14px; box-shadow:0 4px 0 #2e9c8c; }
+  .note-soon{ max-width:320px; margin:0 auto 12px; border:2px dashed #a9cdb6; border-radius:14px; padding:10px; font-size:.8rem; font-weight:900; opacity:.75; }
   .grade-teaser{ font-size:.85rem; font-weight:bold; margin-bottom:14px; }
   .grade-form{ display:flex; flex-direction:column; gap:10px; max-width:320px; margin:0 auto; }
   .grade-form input[type=text]{ text-align:center; padding:10px 12px; border-radius:12px; border:2px solid var(--accent2); font-size:1rem; font-family:inherit; }
@@ -219,11 +216,7 @@
         麻雀は<b>役が1つもないとアガれない</b>の。まずは役を覚えよう！<br>
         「<b>覚える</b>」でカードを読んで、「<b>やさしめ</b>」で確かめてね。<br>慣れたら、役のない手も混ざる「<b>難しめ</b>」。どこから始めてもOK。
       </div>
-      <div class="series">
-        <span class="here">① 役を覚える<br>（いまここ）</span>
-        <a href="../012-mahjong-yomiage/">② 点数を<br>答える</a>
-        <a href="../014-tenpane-chan/">③ テンパネを<br>数える</a>
-      </div>
+      <div data-mj-step="1"></div>
       <div id="lastResult"></div>
       <div id="stageList"></div>
     </div>
@@ -270,7 +263,7 @@
       <div id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
         <div class="grade-price">🪙 ワンコイン500円</div>
-        <a href="https://note.com/kanae_project" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="note-soon">📝 合言葉のnote記事は準備中です（まだ買えません）</div>
         <div class="grade-teaser">課金すると、正解するたびに薬味が盛られます（それだけです）</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
@@ -3114,5 +3107,6 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   refreshGrade();
 })();
 </script>
+<script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>
