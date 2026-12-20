@@ -1998,9 +1998,9 @@ var YK_CARDS = {
     trivia: "戦後の日本で生まれた役とされます。「純」は字牌がまじらないという意味で使われています。",
     source: "ウィキペディア「純全帯么九」"
   },
-  // ==== おまけ（読むだけ。出題しない）。situ はアガり方で付く役（判定エンジンは扱わない） ====
+  // ==== その他の役（読むだけ。出題しない）。situ はアガり方で付く役（判定エンジンは扱わない） ====
   omake: {
-    name: "おまけの役", read: "よむだけ",
+    name: "その他の役", read: "よむだけ",
     sections: [
       { h: "クイズには出ません", p: "前半は、形ではなく<b>アガるタイミング</b>で付く役。後半は、いちばん大きい役の「<b>役満</b>」です。" },
       { h: "タイミングの役も、ちゃんと役", p: "海底・河底・嶺上開花・槍槓は、<b>ほかに役がなくても、これだけでアガれます。</b>鳴いていてもOKです。<br>一発とダブルリーチは、リーチした時だけの役です。" }
@@ -2282,7 +2282,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
     if(!a.ok) return '<div class="board bad">' + boardHtml(h) + '</div><div class="ex-han no">この手は <b>アガリの形ではありません</b></div>';
     const dora = h.dora === undefined ? 0 : E.doraCount(h);
     let yaku = a.yaku;
-    const situ = spec.situ; // おまけカードの、アガり方で付く役
+    const situ = spec.situ; // その他の役のカードの、アガり方で付く役
     if(situ){
       h.situ = situ;
       if(situ.name) yaku = yaku.filter(function(y){ return y.id !== situ.instead; }).concat([{ name: situ.name, han: situ.han }]);
@@ -2364,7 +2364,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
           '<button type="button" data-course="hard">難しめ<small>' + bestLabel(s.no, true) + '</small></button></div>' : '') +
         '</div>';
     }).join("") +
-      '<div class="stage-card"><div class="stage-name">おまけ</div>' +
+      '<div class="stage-card"><div class="stage-name">その他の役</div>' +
       '<div class="stage-yaku">一発・ダブルリーチ・海底・河底・嶺上開花・槍槓・役満（クイズには出ません）</div>' +
       '<div class="course" data-stage="omake"><button type="button" class="main" data-course="learn">📖 覚える<small>読むだけ</small></button></div></div>';
     quiz = null;
@@ -2380,7 +2380,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
     cardStage = no;
     cardIdx = i;
     const cards = stageOf(no).cards;
-    $("learnTitle").textContent = no === "omake" ? "おまけを覚える" : "ステージ" + no + "を覚える";
+    $("learnTitle").textContent = no === "omake" ? "その他の役を覚える" : "ステージ" + no + "を覚える";
     $("learnDots").textContent = (i + 1) + " / " + cards.length;
     $("learnCard").innerHTML = cardHtml(cards[i]);
     $("prevCard").disabled = i === 0;
