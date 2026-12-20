@@ -162,8 +162,13 @@
   .score-big{ text-align:center; font-size:2.6rem; font-weight:900; color:var(--accent); line-height:1.2; }
   .score-title{ text-align:center; font-size:1.1rem; font-weight:900; margin:4px 0 12px; }
   .review{ list-style:none; margin:10px 0 6px; padding:0; }
-  .review li{ background:#e6f3ff; border-radius:10px; padding:7px 10px; margin-bottom:6px; font-size:.8rem; line-height:1.6; border-left:6px solid var(--ok); }
+  .review li{ background:#e6f3ff; border-radius:10px; margin-bottom:6px; font-size:.8rem; line-height:1.6; border-left:6px solid var(--ok); }
   .review li.ng{ background:#ffe3e3; border-left-color:var(--ng); }
+  .review button{ display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; border:none; background:none; color:inherit; font-size:inherit; line-height:inherit; text-align:left; padding:9px 10px; }
+  .review .open{ flex:none; font-size:.72rem; font-weight:900; color:var(--accent-dark); }
+  .review-tip{ font-size:.72rem; opacity:.7; text-align:center; }
+  .prev-top{ cursor:pointer; border:2px solid var(--accent); background:#fff; color:var(--accent-dark); border-radius:999px; font-size:.75rem; font-weight:900; padding:4px 10px; white-space:nowrap; }
+  .last-btn{ margin:0 auto 12px; }
   .next-step{ text-align:center; font-size:.82rem; line-height:1.9; margin-top:14px; }
   .next-step a{ color:var(--accent-dark); font-weight:900; }
 
@@ -212,6 +217,7 @@
         <a href="../012-mahjong-yomiage/">② 点数を<br>答える</a>
         <a href="../014-tenpane-chan/">③ テンパネを<br>数える</a>
       </div>
+      <div id="lastResult"></div>
       <div id="stageList"></div>
     </div>
 
@@ -228,7 +234,7 @@
 
     <!-- ==== 画面3：クイズ ==== -->
     <div id="screenQuiz" class="hidden">
-      <div class="progress"><span id="progQ"></span><span id="progScore"></span><button type="button" class="quit" data-home="1">やめる</button></div>
+      <div class="progress"><button type="button" class="prev-top" id="prevTop">← 前へ</button><span id="progQ"></span><span id="progScore"></span><button type="button" class="quit" id="quitBtn">やめる</button></div>
       <div id="plate" class="yakumi-plate hidden" aria-label="盛られた薬味"></div>
       <div id="board" class="board"></div>
       <div id="panel"></div>
@@ -239,8 +245,11 @@
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
       <div id="resPlate" class="yakumi-plate hidden"></div>
+      <div class="review-tip">問題をタップすると、解説を見返せます</div>
       <ul id="review" class="review"></ul>
-      <button type="button" id="retryBtn" class="primary-btn">🔁 もう一度（問題は変わります）</button>
+      <button type="button" id="retryWrongBtn" class="primary-btn"></button>
+      <button type="button" id="baseResultBtn" class="sub-btn">📋 最初の10問の結果へ</button>
+      <button type="button" id="retryBtn" class="primary-btn">🔁 新しい問題でもう一度</button>
       <button type="button" class="sub-btn" id="reviewCardsBtn">📖 役カードを読み返す</button>
       <button type="button" class="sub-btn" data-home="1">ステージ選択へ</button>
       <div class="next-step">役に慣れたら次のステップ：<br>
@@ -1331,6 +1340,7 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
   const STORAGE_KEY = "yakumi_unlocked";
   const GRADE_OFF_KEY = "yakumi_grade_off"; // OFFにしても解放の記録（STORAGE_KEY）は残る
   const HARD_INTRO_KEY = "yakumi_hard_intro";
+  const LAST_KEY = "yakumi_last"; // 最後に解き終えた10問（あとで見返す用）
   const YAKUMI = ["🌿", "🧄", "🌶️", "🧅", "🍋"];
 
   function safeGet(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
@@ -1525,6 +1535,9 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
         '</div>';
     }).join("");
     quiz = null;
+    const last = loadLast();
+    $("lastResult").innerHTML = last ? '<button type="button" class="sub-btn last-btn">📋 前回の結果を見返す<br><small>ステージ' +
+      last.stage + (last.hard ? " 難しめ" : " やさしめ") + "　" + last.correct + "/" + last.list.length + '</small></button>' : "";
     showScreen("screenHome");
   }
 
@@ -1562,17 +1575,42 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
   }
 
   // ==== クイズ ====
+  // quiz.view は表示中の問題、quiz.at はいま解いている問題。finished なら全部解き終えて見返し中
   let quiz = null;
-  function startQuiz(no, hard){
-    const set = hard ? stageOf(no).hard() : stageOf(no).easy();
-    quiz = { stage: no, hard: !!hard, idx: 0, correct: 0, list: set.map(function(r){
-      return { choices: hard ? stageOf(no).choices : easyChoices(stageOf(no), E.idsOf(r.a)), hand: r.hand, a: r.a, dora: r.dora || 0, total: hard ? r.total : r.a.han, correct: false };
-    }) };
+  let lastDone = null; // localStorage が使えない端末でも、開いている間は見返せるように持っておく
+  function newItem(q){
+    return { no: q.no, choices: q.choices, hand: q.hand, a: q.a, dora: q.dora, total: q.total, picked: [], han: null, done: false, correct: false };
+  }
+  function openQuiz(q){
+    quiz = q;
     $("plate").innerHTML = "";
     showScreen("screenQuiz");
     showHand();
   }
-  function current(){ return quiz.list[quiz.idx]; }
+  function startQuiz(no, hard){
+    const set = hard ? stageOf(no).hard() : stageOf(no).easy();
+    openQuiz({ stage: no, hard: !!hard, view: 0, at: 0, correct: 0, list: set.map(function(r, i){
+      return newItem({ no: i + 1, choices: hard ? stageOf(no).choices : easyChoices(stageOf(no), E.idsOf(r.a)),
+        hand: r.hand, a: r.a, dora: r.dora || 0, total: hard ? r.total : r.a.han });
+    }) });
+  }
+  // 間違えた問題だけを、同じ手で解き直す（ベスト記録には入れない）
+  function startRetry(){
+    const list = quiz.list.filter(function(item){ return !item.correct; }).map(newItem);
+    if(!list.length) return;
+    openQuiz({ stage: quiz.stage, hard: quiz.hard, view: 0, at: 0, correct: 0, list: list, retry: true, base: quiz.retry ? quiz.base : quiz });
+  }
+  function current(){ return quiz.list[quiz.view]; }
+  function loadLast(){
+    if(lastDone) return lastDone;
+    try{
+      const d = JSON.parse(safeGet(LAST_KEY));
+      if(!d || d.v !== 1 || !stageOf(d.stage) || !stageOf(d.stage).cards) return null;
+      if(!d.list.length || !d.list.every(function(item){ return item.hand && item.a && item.done; })) return null;
+      lastDone = { stage: d.stage, hard: d.hard, correct: d.correct, list: d.list, view: 0, at: d.list.length - 1, finished: true };
+      return lastDone;
+    }catch(e){ return null; }
+  }
   // 難しめは、初回だけ説明のカードを出してから始める
   let hardStage = 1;
   function openHard(no){
@@ -1581,20 +1619,44 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
     $("hardIntro").classList.remove("hidden");
     $("hardIntro").scrollTop = 0;
   }
-  function canSubmit(){
-    return quiz.picked.indexOf("none") >= 0 || (quiz.picked.length > 0 && !!quiz.han);
+  function canSubmit(item){
+    return item.picked.indexOf("none") >= 0 || (item.picked.length > 0 && !!item.han);
   }
   function showHand(){
-    quiz.done = false;
-    quiz.picked = [];
-    quiz.han = null;
+    const item = current();
     quiz.lit = -1;
-    $("progQ").textContent = (quiz.hard ? "難しめ " : "") + "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
-    $("board").innerHTML = boardHtml(current().hand);
+    const head = quiz.finished ? "見返し " : quiz.retry ? "解き直し " : quiz.hard ? "難しめ " : "";
+    $("progQ").textContent = head + "第" + (quiz.view + 1) + "問 / " + quiz.list.length;
+    $("prevTop").style.visibility = quiz.view > 0 ? "visible" : "hidden";
+    $("quitBtn").textContent = quiz.finished ? "結果へ" : "やめる";
+    $("board").innerHTML = boardHtml(item.hand);
     $("board").classList.remove("spot");
-    tintStage(null);
+    tintStage(item.done ? item.correct : null);
     renderPanel();
     $("progQ").parentNode.scrollIntoView({ block: "start" });
+  }
+  function goPrev(){
+    if(quiz.view === 0) return;
+    quiz.view--;
+    showHand();
+  }
+  function goNext(){
+    if(quiz.view >= quiz.list.length - 1){
+      if(quiz.finished) showResult(); else finishQuiz();
+      return;
+    }
+    quiz.view++;
+    quiz.at = Math.max(quiz.at, quiz.view);
+    showHand();
+  }
+  function navHtml(){
+    const last = quiz.view === quiz.list.length - 1;
+    const sub = function(data, label){ return '<button type="button" class="sub-btn" data-' + data + '="1">' + label + '</button>'; };
+    let html = '<button type="button" class="primary-btn" data-next="1">' + (last ? (quiz.finished ? "結果へ戻る" : "結果を見る") : "次の問題へ") + '</button>';
+    if(quiz.view > 0) html += sub("prev", "← 前の問題");
+    if(quiz.finished && !last) html += sub("res", "結果へ戻る");
+    if(!quiz.finished && quiz.at - quiz.view > 1) html += sub("cur", "いまの問題（第" + (quiz.at + 1) + "問）へ");
+    return html;
   }
 
   function markSvg(ok){
@@ -1841,27 +1903,28 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
     const item = current();
     renderPlate();
     $("progScore").textContent = "正解 " + quiz.correct;
-    if(!quiz.done){
+    if(!item.done){
       let hans = "";
-      for(let n = 1; n <= 8; n++) hans += '<button type="button" class="choice' + (quiz.han === n ? ' sel' : '') + '" data-han="' + n + '" aria-pressed="' + (quiz.han === n) + '">' + hanLabel(n) + '</button>';
+      for(let n = 1; n <= 8; n++) hans += '<button type="button" class="choice' + (item.han === n ? ' sel' : '') + '" data-han="' + n + '" aria-pressed="' + (item.han === n) + '">' + hanLabel(n) + '</button>';
       const choices = item.choices.map(function(id){ return [id, LABEL[id]]; });
       const many = choices.length > 6;
       if(quiz.hard) choices.push(["none", "役なし（アガれない）"]);
-      const none = quiz.picked.indexOf("none") >= 0;
+      const none = item.picked.indexOf("none") >= 0;
       $("panel").innerHTML = '<div class="now"><span class="who">ヤクミちゃん</span>' +
         '<div class="q-main">① 付いている役を全部えらんでね</div>' +
         '<div class="yaku-grid' + (many ? ' many' : '') + '">' + choices.map(function(c){
-          const on = quiz.picked.indexOf(c[0]) >= 0;
+          const on = item.picked.indexOf(c[0]) >= 0;
           return '<button type="button" class="choice' + (c[0] === "none" ? ' wide' : '') + (on ? ' sel' : '') + '" data-yaku="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + '</button>';
         }).join("") + '</div>' +
         (none ? '<div class="q-main">② 役なしなら、翻数はなし</div>' :
           '<div class="q-main">② 合わせて何翻？' + (quiz.hard ? ' <span class="han-note">ドラも足してね</span>' : '') + '</div><div class="han-grid">' + hans + '</div>') +
-        '<button type="button" class="primary-btn" data-submit="1"' + (canSubmit() ? '' : ' disabled') + '>これで回答</button></div>';
+        '<button type="button" class="primary-btn" data-submit="1"' + (canSubmit(item) ? '' : ' disabled') + '>これで回答</button></div>' +
+        (quiz.view > 0 ? '<button type="button" class="sub-btn" data-prev="1">← 前の問題を見る</button>' : '');
       return;
     }
     const a = item.a;
     const ids = E.idsOf(a);
-    const wrong = quiz.picked.filter(function(id){ return ids.indexOf(id) < 0; });
+    const wrong = item.picked.filter(function(id){ return ids.indexOf(id) < 0; });
     quiz.reasons = [];
     function whyHtml(title, r, id, no){
       const i = quiz.reasons.push(r) - 1;
@@ -1869,7 +1932,7 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
         '<button type="button" class="why-card" data-card="' + id + '">📖<br>カード</button></div>';
     }
     let rows = a.yaku.map(function(y){
-      const missed = quiz.picked.indexOf(y.id) < 0;
+      const missed = item.picked.indexOf(y.id) < 0;
       return whyHtml("⭕ " + y.name + "　" + y.han + "翻" + (missed ? "（見落とし）" : ""), reasonOf(y, item.hand), y.id, false);
     }).join("");
     let folded = "";
@@ -1878,11 +1941,11 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
       const stage = stageOf(quiz.stage);
       const rest = stage.choices.filter(function(id){ return stage.fresh.indexOf(id) < 0; });
       const notRow = function(id){
-        return whyHtml("✖ " + LABEL[id] + (quiz.picked.indexOf(id) >= 0 ? "は付きません（選んだ役）" : "は付きません"), whyNot(id, item.hand), id, true);
+        return whyHtml("✖ " + LABEL[id] + (item.picked.indexOf(id) >= 0 ? "は付きません（選んだ役）" : "は付きません"), whyNot(id, item.hand), id, true);
       };
       rows = rest.length ? "" : whyHtml("⭕ 役なし（アガれない）", { text: "役が1つも付いていない", chips: [], keys: [] }, "intro", false);
-      rows += stage.fresh.concat(rest.filter(function(id){ return quiz.picked.indexOf(id) >= 0; })).map(notRow).join("");
-      folded = rest.filter(function(id){ return quiz.picked.indexOf(id) < 0; }).map(notRow).join("");
+      rows += stage.fresh.concat(rest.filter(function(id){ return item.picked.indexOf(id) >= 0; })).map(notRow).join("");
+      folded = rest.filter(function(id){ return item.picked.indexOf(id) < 0; }).map(notRow).join("");
     } else {
       rows += wrong.filter(function(id){ return id !== "none"; }).map(function(id){ return whyHtml("✖ " + LABEL[id] + "は付きません", whyNot(id, item.hand), id, true); }).join("");
     }
@@ -1897,24 +1960,23 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
     if(folded) rows += '<details class="why-more"><summary>ほかの役' + (withDora ? 'とドラ' : '') + 'の理由も見る</summary>' + folded + '</details>';
     const totalText = !a.yaku.length ? "正しくは 役なし" : "正しくは 合計" + item.total + "翻" +
       (item.dora ? "（役" + a.han + "翻＋ドラ" + item.dora + "翻）" : "");
-    const yours = quiz.picked.map(function(id){ return LABEL[id]; }).join("・") + (quiz.picked.indexOf("none") >= 0 ? "" : "／" + hanLabel(quiz.han));
+    const yours = item.picked.map(function(id){ return LABEL[id]; }).join("・") + (item.picked.indexOf("none") >= 0 ? "" : "／" + hanLabel(item.han));
     $("panel").innerHTML = '<div class="result ' + (item.correct ? "ok" : "ng") + '">' +
       '<div class="verdict ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) + (item.correct ? " 正解！" : " 不正解…") + '</div>' +
       '<div class="total">' + totalText + '</div>' +
       (item.correct ? '' : '<div class="yours">あなたの回答：' + yours + '</div>') +
-      rows + '<div class="why-tip">役をタップすると、手牌の見る場所が光ります</div></div>' +
-      '<button type="button" class="primary-btn" data-next="1">' + (quiz.idx === quiz.list.length - 1 ? "結果を見る" : "次の問題へ") + '</button>';
+      rows + '<div class="why-tip">役をタップすると、手牌の見る場所が光ります</div></div>' + navHtml();
   }
 
   function submit(){
-    if(quiz.done || !canSubmit()) return;
     const item = current();
+    if(item.done || !canSubmit(item)) return;
     const ids = E.idsOf(item.a);
     item.correct = ids.length
-      ? quiz.picked.slice().sort().join(",") === ids.join(",") && quiz.han === Math.min(item.total, 8)
-      : quiz.picked.join(",") === "none";
+      ? item.picked.slice().sort().join(",") === ids.join(",") && item.han === Math.min(item.total, 8)
+      : item.picked.join(",") === "none";
     if(item.correct) quiz.correct++;
-    quiz.done = true;
+    item.done = true;
     tintStage(item.correct);
     renderPanel();
     // 「正解！／不正解」の帯が、固定表示の手牌のすぐ下に来るように送る
@@ -1930,19 +1992,34 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
     if(n >= 2) return "まだ素うどん";
     return "役なし";
   }
+  function finishQuiz(){
+    quiz.finished = true;
+    if(!quiz.retry){
+      const key = bestKey(quiz.stage, quiz.hard);
+      const best = safeGet(key);
+      if(best === null || quiz.correct > Number(best)) safeSet(key, String(quiz.correct));
+      lastDone = quiz;
+      safeSet(LAST_KEY, JSON.stringify({ v: 1, stage: quiz.stage, hard: quiz.hard, correct: quiz.correct, list: quiz.list }));
+    }
+    showResult();
+  }
   function showResult(){
     const n = quiz.correct;
-    const key = bestKey(quiz.stage, quiz.hard);
-    const best = safeGet(key);
-    if(best === null || n > Number(best)) safeSet(key, String(n));
+    const wrong = quiz.list.length - n;
     $("resScore").textContent = n + " / " + quiz.list.length;
-    $("resTitle").textContent = "ステージ" + quiz.stage + (quiz.hard ? " 難しめ" : "") + "　称号：" + titleFor(n);
+    $("resTitle").textContent = "ステージ" + quiz.stage + (quiz.hard ? " 難しめ" : "") +
+      (quiz.retry ? "　解き直し" + (wrong ? "" : "：全部できた！") : "　称号：" + titleFor(n));
     $("review").innerHTML = quiz.list.map(function(item, k){
-      return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
+      return '<li class="' + (item.correct ? "ok" : "ng") + '"><button type="button" data-review="' + k + '"><span><b>' + markSvg(item.correct) + " 第" + item.no + "問</b>　" +
         (item.a.yaku.length
           ? item.a.yaku.map(function(y){ return y.name; }).join("＋") + (item.dora ? "＋ドラ" + item.dora : "") + "（" + item.total + "翻）"
-          : "役なし" + (item.dora ? "（ドラ" + item.dora + "）" : "")) + "</li>";
+          : "役なし" + (item.dora ? "（ドラ" + item.dora + "）" : "")) + '</span><span class="open">見返す ›</span></button></li>';
     }).join("");
+    $("retryWrongBtn").classList.toggle("hidden", wrong === 0);
+    $("retryWrongBtn").textContent = "✖ 間違えた" + wrong + "問をもう一回";
+    $("baseResultBtn").classList.toggle("hidden", !quiz.retry);
+    // 目立つボタンは1つにする（間違いがあれば解き直しを優先）
+    $("retryBtn").className = wrong ? "sub-btn" : "primary-btn";
     showScreen("screenResult");
     renderPlate();
   }
@@ -1968,21 +2045,38 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
     if(cardIdx < stageOf(cardStage).cards.length - 1) showCard(cardStage, cardIdx + 1); else startQuiz(cardStage, false);
   });
   $("retryBtn").addEventListener("click", function(){ startQuiz(quiz.stage, quiz.hard); });
+  $("retryWrongBtn").addEventListener("click", startRetry);
+  $("baseResultBtn").addEventListener("click", function(){ quiz = quiz.base; showResult(); });
+  $("review").addEventListener("click", function(e){
+    const b = e.target.closest("button");
+    if(!b) return;
+    quiz.view = Number(b.dataset.review);
+    openQuiz(quiz);
+  });
+  $("lastResult").addEventListener("click", function(e){
+    if(!e.target.closest("button")) return;
+    quiz = loadLast();
+    $("plate").innerHTML = "";
+    showResult();
+  });
+  $("prevTop").addEventListener("click", goPrev);
+  $("quitBtn").addEventListener("click", function(){ if(quiz && quiz.finished) showResult(); else showHome(); });
   $("reviewCardsBtn").addEventListener("click", function(){ showCard(quiz.stage, 0); });
 
   $("panel").addEventListener("click", function(e){
     const b = e.target.closest("button");
     if(!b) return;
+    const item = current();
     if(b.dataset.yaku !== undefined){
-      const i = quiz.picked.indexOf(b.dataset.yaku);
+      const i = item.picked.indexOf(b.dataset.yaku);
       // 「役なし」と役は、同時には選べない
-      if(i >= 0) quiz.picked.splice(i, 1);
-      else if(b.dataset.yaku === "none") quiz.picked = ["none"];
-      else quiz.picked = quiz.picked.filter(function(id){ return id !== "none"; }).concat([b.dataset.yaku]);
+      if(i >= 0) item.picked.splice(i, 1);
+      else if(b.dataset.yaku === "none") item.picked = ["none"];
+      else item.picked = item.picked.filter(function(id){ return id !== "none"; }).concat([b.dataset.yaku]);
       renderPanel();
       return;
     }
-    if(b.dataset.han !== undefined){ quiz.han = Number(b.dataset.han); renderPanel(); return; }
+    if(b.dataset.han !== undefined){ item.han = Number(b.dataset.han); renderPanel(); return; }
     if(b.dataset.submit !== undefined){ submit(); return; }
     if(b.dataset.why !== undefined){
       const i = Number(b.dataset.why);
@@ -1996,11 +2090,10 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
       $("overlay").scrollTop = 0;
       return;
     }
-    if(b.dataset.next !== undefined){
-      if(quiz.idx >= quiz.list.length - 1){ showResult(); return; }
-      quiz.idx++;
-      showHand();
-    }
+    if(b.dataset.next !== undefined){ goNext(); return; }
+    if(b.dataset.prev !== undefined){ goPrev(); return; }
+    if(b.dataset.cur !== undefined){ quiz.view = quiz.at; showHand(); return; }
+    if(b.dataset.res !== undefined) showResult();
   });
   $("overlayClose").addEventListener("click", function(){ $("overlay").classList.add("hidden"); });
 
@@ -2035,7 +2128,8 @@ var YK_STAGE3_CARDS = ["kuisagari", "sanshoku", "ittsu", "chanta", "junchan"];
   $("xShareBtn").addEventListener("click", function(){
     let text = "「ヤクミちゃん」で";
     if(quiz && !$("screenResult").classList.contains("hidden")){
-      text += "ステージ" + quiz.stage + (quiz.hard ? "難しめ" : "") + " " + quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
+      const r = quiz.retry ? quiz.base : quiz;
+      text += "ステージ" + r.stage + (r.hard ? "難しめ" : "") + " " + r.list.length + "問中" + r.correct + "問正解！称号は「" + titleFor(r.correct) + "」でした🀄";
     } else {
       text += "麻雀の役を修行中🀄";
     }
