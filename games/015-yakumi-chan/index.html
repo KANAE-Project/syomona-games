@@ -114,6 +114,9 @@
   .why-main.no{ border-left-color:var(--ng); background:#ffe9e9; }
   .why-card{ flex:none; width:52px; cursor:pointer; border:2px solid var(--accent); background:#fff; color:var(--accent); border-radius:10px; font-size:.66rem; font-weight:900; line-height:1.4; padding:2px; }
   .why-tip{ font-size:.68rem; opacity:.65; text-align:center; }
+  .why-more{ margin-bottom:6px; }
+  .why-more summary{ cursor:pointer; text-align:center; font-size:.78rem; font-weight:900; color:var(--accent-dark); background:#fff; border:2px dashed #a9cdb6; border-radius:10px; padding:8px; }
+  .why-more[open] summary{ margin-bottom:6px; }
 
   /* ==== 役カード ==== */
   .ycard{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:12px 12px 14px; }
@@ -1542,22 +1545,29 @@ var YK_STAGE2_CARDS = ["wait", "pinfu", "iipeiko"];
       const missed = quiz.picked.indexOf(y.id) < 0;
       return whyHtml("⭕ " + y.name + "　" + y.han + "翻" + (missed ? "（見落とし）" : ""), reasonOf(y, item.hand), y.id, false);
     }).join("");
+    let folded = "";
     if(!a.yaku.length){
-      // 役なしの手は、習った役が全部付かない理由を並べる（このステージの役が先）
+      // 役なしの手は、付かない理由を並べる。前のステージの役は折りたたむ（選んでしまった役は出したまま）
       const stage = stageOf(quiz.stage);
-      const order = stage.fresh.concat(stage.choices.filter(function(id){ return stage.fresh.indexOf(id) < 0; }));
-      rows = whyHtml("⭕ 役なし（アガれない）", { text: "役が1つも付いていない", chips: [], keys: [] }, "intro", false) +
-        order.map(function(id){
-          return whyHtml("✖ " + LABEL[id] + (quiz.picked.indexOf(id) >= 0 ? "は付きません（選んだ役）" : "は付きません"), whyNot(id, item.hand), id, true);
-        }).join("");
+      const rest = stage.choices.filter(function(id){ return stage.fresh.indexOf(id) < 0; });
+      const notRow = function(id){
+        return whyHtml("✖ " + LABEL[id] + (quiz.picked.indexOf(id) >= 0 ? "は付きません（選んだ役）" : "は付きません"), whyNot(id, item.hand), id, true);
+      };
+      rows = rest.length ? "" : whyHtml("⭕ 役なし（アガれない）", { text: "役が1つも付いていない", chips: [], keys: [] }, "intro", false);
+      rows += stage.fresh.concat(rest.filter(function(id){ return quiz.picked.indexOf(id) >= 0; })).map(notRow).join("");
+      folded = rest.filter(function(id){ return quiz.picked.indexOf(id) < 0; }).map(notRow).join("");
     } else {
       rows += wrong.filter(function(id){ return id !== "none"; }).map(function(id){ return whyHtml("✖ " + LABEL[id] + "は付きません", whyNot(id, item.hand), id, true); }).join("");
     }
-    if(quiz.hard && item.dora){
-      rows += a.yaku.length
-        ? whyHtml("⭕ ドラ　" + item.dora + "翻", doraReason(item), "dora", false)
-        : whyHtml("✖ ドラがあってもアガれない", doraReason(item), "dora", true);
+    const withDora = quiz.hard && !!item.dora;
+    if(withDora){
+      if(a.yaku.length) rows += whyHtml("⭕ ドラ　" + item.dora + "翻", doraReason(item), "dora", false);
+      else {
+        const row = whyHtml("✖ ドラがあってもアガれない", doraReason(item), "dora", true);
+        if(folded) folded += row; else rows += row;
+      }
     }
+    if(folded) rows += '<details class="why-more"><summary>ほかの役' + (withDora ? 'とドラ' : '') + 'の理由も見る</summary>' + folded + '</details>';
     const totalText = !a.yaku.length ? "正しくは 役なし" : "正しくは 合計" + item.total + "翻" +
       (item.dora ? "（役" + a.han + "翻＋ドラ" + item.dora + "翻）" : "");
     const yours = quiz.picked.map(function(id){ return LABEL[id]; }).join("・") + (quiz.picked.indexOf("none") >= 0 ? "" : "／" + hanLabel(quiz.han));
