@@ -10,12 +10,17 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kanae-project.github.io/syomona-games/games/mahjong-kyoshitsu/">
 <style>
-  :root{ --ink:#1f2a1c; --accent:#3f8a2f; --accent-dark:#2a5f1f; }
+  :root{ --ink:#2a2518; --accent:#6b5d3a; --accent-dark:#4a4130; }
+  /* コーナーごとの色（c=濃い色, d=影, l=うすい枠, t=記録欄の背景） */
+  .s1{ --c:#3f8a2f; --d:#2a5f1f; --l:#cfe3c4; --t:#eef7e8; }
+  .s2{ --c:#27408b; --d:#1b2d66; --l:#c5d0ee; --t:#eaeefa; }
+  .s3{ --c:#c73a6b; --d:#932a4f; --l:#f2c9d8; --t:#fdeef3; }
+  .s4{ --c:#5a2d82; --d:#3f1d5e; --l:#d9c8ea; --t:#f3ecf9; }
   *{box-sizing:border-box;}
   body{
     margin:0; min-height:100vh;
     font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c","Yu Gothic",sans-serif;
-    background:linear-gradient(160deg,#f4fbef,#dcefd0);
+    background:linear-gradient(160deg,#fbf7ea,#efe6cc);
     color:var(--ink);
     display:flex; justify-content:center; padding:20px 10px 60px;
   }
@@ -26,7 +31,7 @@
   .hidden{ display:none !important; }
 
   .bubble{ background:#fff; border:3px solid var(--ink); border-radius:18px; padding:10px 14px; font-size:.88rem; line-height:1.8; }
-  .who{ display:block; font-size:.72rem; font-weight:900; color:var(--accent); margin-bottom:2px; }
+  .who{ display:block; font-size:.72rem; font-weight:900; color:var(--c,var(--accent)); margin-bottom:2px; }
 
   .quiz{ background:#fff8e1; border:2px solid #e0a100; border-radius:14px; padding:12px; margin:12px 0 4px; text-align:center; }
   .quiz-title{ font-weight:900; font-size:.95rem; }
@@ -37,21 +42,21 @@
   .link-btn{ cursor:pointer; border:none; background:none; color:var(--ink); opacity:.7; font-size:.76rem; font-weight:700; text-decoration:underline; margin-top:8px; }
 
   .arrow{ text-align:center; font-size:1.2rem; color:var(--accent); line-height:1; margin:8px 0; }
-  .step{ background:#fff; border:2px solid #cfe3c4; border-radius:16px; padding:12px; }
+  .step{ background:#fff; border:3px solid var(--l); border-radius:16px; padding:12px; }
   .step.pick{ border:4px solid #e0a100; box-shadow:0 0 14px rgba(224,161,0,.55); }
-  .step-no{ display:inline-block; font-size:.72rem; font-weight:900; color:#fff; background:var(--accent); border-radius:999px; padding:2px 10px; }
+  .step-no{ display:inline-block; font-size:.72rem; font-weight:900; color:#fff; background:var(--c); border-radius:999px; padding:2px 10px; }
   .pick-badge{ display:none; font-size:.72rem; font-weight:900; color:#3a2a00; background:#ffe34d; border-radius:999px; padding:2px 10px; margin-left:6px; }
   .step.pick .pick-badge{ display:inline-block; }
-  .step h2{ font-size:1.15rem; margin:6px 0 0; }
+  .step h2{ font-size:1.15rem; margin:6px 0 0; color:var(--d); }
   .step-game{ font-size:.76rem; font-weight:700; opacity:.65; margin-bottom:8px; }
-  .step .bubble{ border-width:2px; font-size:.82rem; margin-bottom:8px; }
-  .record{ background:#eef7e8; border-radius:10px; padding:7px 10px; font-size:.76rem; line-height:1.7; margin-bottom:10px; }
-  .record b{ color:var(--accent-dark); }
-  .go{ display:block; text-align:center; text-decoration:none; font-weight:900; color:#fff; background:var(--accent); border-radius:14px; padding:13px; font-size:1rem; box-shadow:0 4px 0 var(--accent-dark); }
+  .step .bubble{ border-width:2px; border-color:var(--c); font-size:.82rem; margin-bottom:8px; }
+  .record{ background:var(--t); border-radius:10px; padding:7px 10px; font-size:.76rem; line-height:1.7; margin-bottom:10px; }
+  .record b{ color:var(--d); }
+  .go{ display:block; text-align:center; text-decoration:none; font-weight:900; color:#fff; background:var(--c); border-radius:14px; padding:13px; font-size:1rem; box-shadow:0 4px 0 var(--d); }
 
-  .x-share-zone{ margin-top:24px; padding-top:16px; border-top:1px dashed #a9cdb6; text-align:center; }
+  .x-share-zone{ margin-top:24px; padding-top:16px; border-top:1px dashed #b9ab82; text-align:center; }
   .x-link-btn{ display:block; background:#000; color:#fff; font-size:1rem; font-weight:900; padding:14px; border-radius:14px; box-shadow:0 4px 0 #444; border:none; width:100%; max-width:320px; margin:0 auto; cursor:pointer; }
-  .usage-notice{ margin-top:18px; font-size:.72rem; line-height:1.8; opacity:.85; background:#f7fcf4; border-radius:10px; padding:12px 14px; border:1px solid #cfe3c4; }
+  .usage-notice{ margin-top:18px; font-size:.72rem; line-height:1.8; opacity:.85; background:#fbf7ea; border-radius:10px; padding:12px 14px; border:1px solid #d9cfae; }
   .usage-notice .usage-title{ font-weight:bold; color:var(--accent); display:block; margin-bottom:4px; }
   .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
   .back-link-btn{ display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900; text-decoration:none; text-align:center; padding:14px 16px; border-radius:14px; margin-top:20px; box-shadow:0 4px 0 var(--accent-dark); }
@@ -75,7 +80,7 @@
 
   <div class="arrow">▼</div>
 
-  <section class="step" id="step1">
+  <section class="step s1" id="step1">
     <span class="step-no">ステップ①</span><span class="pick-badge">おすすめ</span>
     <h2>役を覚える</h2>
     <div class="step-game">ヤクミちゃん ｜ 役カードと5ステージのクイズ</div>
@@ -86,7 +91,7 @@
 
   <div class="arrow">▼</div>
 
-  <section class="step" id="step2">
+  <section class="step s2" id="step2">
     <span class="step-no">ステップ②</span><span class="pick-badge">おすすめ</span>
     <h2>点数を答える</h2>
     <div class="step-game">麻雀 読み上げ点数計算 ｜ テンパネなしの基本の点数を4択で</div>
@@ -97,7 +102,7 @@
 
   <div class="arrow">▼</div>
 
-  <section class="step" id="step3">
+  <section class="step s3" id="step3">
     <span class="step-no">ステップ③</span><span class="pick-badge">おすすめ</span>
     <h2>テンパネを数える</h2>
     <div class="step-game">テンパネちゃん ｜ 符を数えて、何段階ハネるかを当てる</div>
