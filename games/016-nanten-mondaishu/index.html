@@ -268,6 +268,10 @@
   .keypad{ display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; margin-top:4px; }
   .key{ font-family:inherit; cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:10px; padding:5px 0; font-size:1.1rem; font-weight:900; box-shadow:0 2px 0 rgba(0,0,0,.25); }
   .key:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.25); }
+  .nav{ display:flex; gap:8px; margin:0 0 8px; }
+  .nav button{ flex:1; font-family:inherit; cursor:pointer; border:2px solid var(--accent); background:#fff; color:var(--accent); border-radius:10px; padding:5px 4px; font-size:.78rem; font-weight:900; }
+  .nav button:disabled{ opacity:.35; cursor:default; }
+  .review li[data-q]{ cursor:pointer; }
   .big-pay{ display:block; font-size:1.25rem; color:var(--accent-dark); font-weight:900; margin-top:2px; }
 </style>
 </head>
@@ -307,6 +311,7 @@
     <!-- ==== 画面2：出題 ==== -->
     <div id="screenQuiz" class="hidden">
       <div class="progress"><span id="progQ"></span><span id="progScore"></span></div>
+      <div class="nav"><button type="button" id="prevBtn">← 前の問題</button><button type="button" id="nextNavBtn">次の問題 →</button></div>
       <div id="board" class="board">
         <div id="info" class="info"></div>
         <div id="doraRow" class="dora-row"></div>
@@ -321,6 +326,8 @@
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
       <ul id="review" class="review"></ul>
+      <div class="flow-tip">各問をタップすると、盤面と解説を見返せます</div>
+      <button type="button" id="wrongBtn" class="primary-btn hidden"></button>
       <button type="button" id="retryBtn" class="primary-btn">🔁 もう一度遊ぶ</button>
       <button type="button" id="homeBtn" class="primary-btn">コースを選び直す</button>
       <div data-mj-step="4" style="margin-top:16px;"></div>
@@ -1082,7 +1089,7 @@ var NtEngine = (function(){
   }
 
   // ==== クイズ ====
-  let quiz = null; // { list:[{hand, ev, log:[], choices, correct}], idx, correct, done }
+  let quiz = null; // { list:[{hand, ev, log, choices, correct, done, input}], idx（いま見ている問題）, cur（いちばん先まで進んだ問題）, correct, finished, retry }
   const WAIT_NAMES = { ryanmen: "両面", kanchan: "カンチャン", penchan: "ペンチャン", tanki: "単騎", shanpon: "シャンポン" };
   const MELD_LABELS = { chi: "チー", pon: "ポン", minkan: "明槓", ankan: "暗槓" };
   const YAKUMAN_NOTES = {
@@ -1114,7 +1121,7 @@ var NtEngine = (function(){
     return p.kind === "ron" ? v[0] + "点" : p.kind === "tsumoD" ? v[0] + "点オール" : v[0] + "・" + v[1] + "点";
   }
   function keypadHtml(item){
-    const fields = payFields(item), inp = quiz.input;
+    const fields = payFields(item), inp = item.input;
     const ok = fields.every(function(f, i){ return inp.vals[i] !== ""; });
     return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">① 点数は？</div>' +
       '<div class="q-hint">数字パッドで入力。' + (fields.length === 2 ? "子のツモは「子から・親から」の2つ" : fields[0] === "オール" ? "親のツモは1人ぶん（オール）" : "") + '</div>' +
@@ -1127,7 +1134,7 @@ var NtEngine = (function(){
       '<button type="button" class="primary-btn" data-okpay="1"' + (inp.vals[inp.at] === "" ? " disabled" : "") + '>' + (inp.at < fields.length - 1 ? "次の欄へ" : "決定") + '</button></div>';
   }
   function keyPress(k){
-    const item = current(), inp = quiz.input;
+    const item = current(), inp = item.input;
     let v = inp.vals[inp.at];
     if(k === "⌫") v = v.slice(0, -1);
     else if(v.length < 6 && !(v === "" && (k === "0" || k === "00"))) v += k;
@@ -1135,7 +1142,7 @@ var NtEngine = (function(){
     renderFlow();
   }
   function okPay(){
-    const item = current(), inp = quiz.input, n = payFields(item).length;
+    const item = current(), inp = item.input, n = payFields(item).length;
     if(inp.vals[inp.at] === "") return;
     if(inp.at < n - 1){ inp.at++; renderFlow(); return; }
     const vals = inp.vals.slice(0, n).map(Number), exp = payExpected(item);
@@ -1289,7 +1296,7 @@ var NtEngine = (function(){
       (quiz.level === 3
         ? '<div class="result-note">' + (ok ? "点数が合っていたので正解！" : "点数が違ったので不正解…") + (n ? " 分解のミス：" + misses.map(function(r){ return { han: "翻", fu: "符" }[r.step]; }).join("・") : " 分解はノーミス") + '</div>'
         : n ? '<div class="result-note">ミス ' + n + '回：' + misses.map(function(r){ return { han: "翻", fu: "符", pay: "点数" }[r.step]; }).join("・") + '</div>' : "") +
-      '</div><button type="button" id="nextBtn" class="primary-btn">' + (quiz.idx === quiz.list.length - 1 ? "結果を見る" : "次の問題へ") + '</button>';
+      '</div><button type="button" id="nextBtn" class="primary-btn">' + (quiz.idx === quiz.list.length - 1 ? (quiz.finished ? "結果にもどる" : "結果を見る") : "次の問題へ") + '</button>';
   }
 
   function showLatest(){
@@ -1316,36 +1323,51 @@ var NtEngine = (function(){
       }
     });
     let html = rows.join("");
-    if(quiz.done && quiz.level === 3) html += '<div class="calc"><b>④ 点数の計算（まとめ）</b><br>' + payExplain(item) + '</div>';
-    html += quiz.done ? resultHtml(item) : questionHtml(stepsOf(item)[item.log.length], item);
+    if(item.done && quiz.level === 3) html += '<div class="calc"><b>④ 点数の計算（まとめ）</b><br>' + payExplain(item) + '</div>';
+    html += item.done ? resultHtml(item) : questionHtml(stepsOf(item)[item.log.length], item);
     $("flow").innerHTML = html;
     $("progScore").textContent = "正解 " + quiz.correct;
-    tintStage(quiz.done ? item.correct : null);
+    tintStage(item.done ? item.correct : null);
+    updateNav();
   }
 
-  function startQuiz(){
-    quiz = { level: level, list: E.makeSet(level).map(function(r){ return { hand: r.hand, ev: r.ev, log: [], choices: null, correct: false }; }),
-      idx: 0, correct: 0, done: false, input: { vals: ["", ""], at: 0 } };
+  function newItem(r){ return { hand: r.hand, ev: r.ev, log: [], choices: null, correct: false, done: false, input: { vals: ["", ""], at: 0 } }; }
+  function beginQuiz(items, lv, retry){
+    quiz = { level: lv, list: items, idx: 0, cur: 0, correct: 0, finished: false, retry: !!retry };
     showScreen("screenQuiz");
     showHand();
   }
+  function startQuiz(){ beginQuiz(E.makeSet(level).map(newItem), level, false); }
+  // 間違えた問題だけを、同じ手でもう一回
+  function startWrongOnly(){
+    const items = quiz.list.filter(function(it){ return !it.correct; }).map(function(it){ return newItem(it); });
+    if(items.length) beginQuiz(items, quiz.level, true);
+  }
+  function updateNav(){
+    const last = quiz.list.length - 1;
+    $("prevBtn").disabled = quiz.idx === 0;
+    const atEndFinished = quiz.finished && quiz.idx === last;
+    $("nextNavBtn").textContent = atEndFinished ? "結果へ →" : "次の問題 →";
+    $("nextNavBtn").disabled = !(quiz.idx < quiz.cur || atEndFinished || (current().done && quiz.idx < last));
+  }
   function showHand(){
-    quiz.done = false;
-    quiz.input = { vals: ["", ""], at: 0 };
-    $("progQ").textContent = "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
+    $("progQ").textContent = (quiz.retry ? "やり直し " : "") + "第" + (quiz.idx + 1) + "問 / " + quiz.list.length;
+    updateNav();
     renderBoard();
     renderFlow();
     $("progQ").parentNode.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function goNextHand(){
-    if(quiz.idx >= quiz.list.length - 1){ showResult(); return; }
-    quiz.idx++;
+    const last = quiz.list.length - 1;
+    if(quiz.idx < quiz.cur){ quiz.idx++; showHand(); return; }
+    if(quiz.idx >= last){ quiz.finished = true; showResult(); return; }
+    quiz.cur++; quiz.idx = quiz.cur;
     showHand();
   }
 
   function answer(step, val){
     const item = current(), b = item.ev.best;
-    if(quiz.done) return;
+    if(item.done) return;
     if(stepsOf(item)[item.log.length] !== step) return;
     let ok, label;
     if(step === "han"){ ok = val === E.hanKey(b); label = hanLabel(val); }
@@ -1359,7 +1381,7 @@ var NtEngine = (function(){
     const nextStep = stepsOf(item)[item.log.length];
     if(nextStep === "pay" && quiz.level !== 3 && !item.choices) item.choices = E.payChoices(b, item.hand);
     if(!nextStep){
-      quiz.done = true;
+      item.done = true;
       // 激ムズは点数の正誤が正解（分解は答え合わせ）。ほかは3つとも合って正解
       item.correct = quiz.level === 3 ? item.log[0].ok : item.log.every(function(r){ return r.ok; });
       if(item.correct) quiz.correct++;
@@ -1376,7 +1398,7 @@ var NtEngine = (function(){
     if(btn.dataset.fu !== undefined){ answer("fu", Number(btn.dataset.fu)); return; }
     if(btn.dataset.pay !== undefined){ answer("pay", Number(btn.dataset.pay)); return; }
     if(btn.dataset.k !== undefined){ keyPress(btn.dataset.k); return; }
-    if(btn.dataset.field !== undefined){ quiz.input.at = Number(btn.dataset.field); renderFlow(); return; }
+    if(btn.dataset.field !== undefined){ current().input.at = Number(btn.dataset.field); renderFlow(); return; }
     if(btn.dataset.okpay !== undefined){ okPay(); return; }
   });
 
@@ -1389,14 +1411,22 @@ var NtEngine = (function(){
     return "まずは符から";
   }
   function showResult(){
-    const bestKey = "nanten_best_" + quiz.level;
-    if(quiz.correct >= Number(safeGet(bestKey) || 0)) safeSet(bestKey, String(quiz.correct));
+    quiz.finished = true;
+    quiz.cur = quiz.list.length - 1;
+    if(!quiz.retry){
+      // ベスト記録は、10問そろえた回だけ（やり直しは記録しない）
+      const bestKey = "nanten_best_" + quiz.level;
+      if(quiz.correct >= Number(safeGet(bestKey) || 0)) safeSet(bestKey, String(quiz.correct));
+    }
     $("resScore").textContent = quiz.correct + " / " + quiz.list.length;
-    $("resTitle").textContent = (quiz.level === 3 ? "激ムズの称号：" : quiz.level === 2 ? "むずいの称号：" : "称号：") + titleFor(quiz.correct);
+    $("resTitle").textContent = quiz.retry ? "間違えた問題のやり直し" : (quiz.level === 3 ? "激ムズの称号：" : quiz.level === 2 ? "むずいの称号：" : "称号：") + titleFor(quiz.correct);
+    const wrong = quiz.list.filter(function(it){ return !it.correct; }).length;
+    $("wrongBtn").classList.toggle("hidden", wrong === 0);
+    $("wrongBtn").textContent = "❌ 間違えた問題だけ、もう一回（" + wrong + "問）";
     $("review").innerHTML = quiz.list.map(function(item, k){
       const b = item.ev.best;
       const miss = item.log.filter(function(r){ return !r.ok && (quiz.level !== 3 || r.step !== "pay"); }).map(function(r){ return { han: "翻", fu: "符", pay: "点数" }[r.step]; });
-      return '<li class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
+      return '<li data-q="' + k + '" class="' + (item.correct ? "ok" : "ng") + '"><b>' + markSvg(item.correct) + " 第" + (k + 1) + "問</b>　" +
         (b.yakuman.length ? "役満" : b.han + "翻" + (E.fuMatters(b) ? b.fu + "符" : "")) + " " + b.pay.label +
         (miss.length ? (quiz.level === 3 ? "　分解のミス：" : "　ミス：") + miss.join("・") : "") + "</li>";
     }).join("");
@@ -1406,12 +1436,25 @@ var NtEngine = (function(){
 
   $("startBtn").addEventListener("click", startQuiz);
   $("retryBtn").addEventListener("click", startQuiz);
+  $("wrongBtn").addEventListener("click", startWrongOnly);
+  $("prevBtn").addEventListener("click", function(){ if(quiz && quiz.idx > 0){ quiz.idx--; showHand(); } });
+  $("nextNavBtn").addEventListener("click", function(){ if(quiz && !$("nextNavBtn").disabled) goNextHand(); });
+  // 結果の一覧から、その問題を見返す
+  $("review").addEventListener("click", function(e){
+    const li = e.target.closest("li[data-q]");
+    if(!li || !quiz) return;
+    quiz.idx = Number(li.dataset.q);
+    showScreen("screenQuiz");
+    showHand();
+  });
   $("homeBtn").addEventListener("click", function(){ quiz = null; showScreen("screenIntro"); window.scrollTo(0, 0); });
 
   // ==== Xシェア（window.open方式） ====
   $("xShareBtn").addEventListener("click", function(){
     let text = "「何点？問題集」で";
-    if(quiz && !$("screenResult").classList.contains("hidden")){
+    if(quiz && quiz.retry && !$("screenResult").classList.contains("hidden")){
+      text += "間違えた問題をやり直し！" + quiz.list.length + "問中" + quiz.correct + "問正解🀄";
+    } else if(quiz && !$("screenResult").classList.contains("hidden")){
       text += (quiz.level === 3 ? "激ムズコース" : quiz.level === 2 ? "むずいコース" : "") + quiz.list.length + "問中" + quiz.correct + "問正解！称号は「" + titleFor(quiz.correct) + "」でした🀄";
     } else {
       text += "点数計算の修行中🀄";
