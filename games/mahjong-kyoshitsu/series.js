@@ -6,7 +6,8 @@
   var STEPS = [
     { dir: "015-yakumi-chan", label: "① 役を<br>覚える", here: "① 役を覚える", c: "#3f8a2f", l: "#cfe3c4", t: "#2a5f1f" },
     { dir: "012-mahjong-yomiage", label: "② 点数を<br>答える", here: "② 点数を答える", c: "#27408b", l: "#c5d0ee", t: "#1b2d66" },
-    { dir: "014-tenpane-chan", label: "③ テンパネを<br>数える", here: "③ テンパネ", c: "#c73a6b", l: "#f2c9d8", t: "#932a4f" }
+    { dir: "014-tenpane-chan", label: "③ テンパネを<br>数える", here: "③ テンパネ", c: "#c73a6b", l: "#f2c9d8", t: "#932a4f" },
+    { dir: "016-nanten-mondaishu", label: "④ 何点？<br>問題集", here: "④ 何点？問題集", c: "#5a2d82", l: "#d9c8ea", t: "#3f1d5e" }
   ];
   var style = document.createElement("style");
   style.textContent =

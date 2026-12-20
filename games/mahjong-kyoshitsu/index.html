@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ヤクミちゃんの麻雀教室｜しょーもなゲームズ</title>
-<meta name="description" content="役を覚える→点数を答える→テンパネを数える。3ステップで麻雀の点数まわりを覚える教室">
+<meta name="description" content="役を覚える→点数を答える→テンパネを数える→何点？問題集。4ステップで麻雀の点数まわりを覚える教室">
 <meta property="og:title" content="ヤクミちゃんの麻雀教室">
-<meta property="og:description" content="役を覚える→点数を答える→テンパネを数える。3ステップで麻雀の点数まわりを覚える教室">
+<meta property="og:description" content="役を覚える→点数を答える→テンパネを数える→何点？問題集。4ステップで麻雀の点数まわりを覚える教室">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kanae-project.github.io/syomona-games/games/mahjong-kyoshitsu/">
 <style>
@@ -66,7 +66,7 @@
 <div class="wrap">
   <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
   <h1>ヤクミちゃんの麻雀教室</h1>
-  <div class="tagline">役 → 点数 → テンパネ。3ステップで覚える。</div>
+  <div class="tagline">役 → 点数 → テンパネ → 実戦。4ステップで覚える。</div>
 
   <div class="bubble">
     <span class="who">ヤクミちゃん</span>
@@ -74,7 +74,7 @@
   </div>
 
   <div class="quiz">
-    <div class="quiz-title">🧭 どこから始める？（3問まで）</div>
+    <div class="quiz-title">🧭 どこから始める？（4問まで）</div>
     <div id="quizBody"></div>
   </div>
 
@@ -109,6 +109,17 @@
     <div class="bubble"><span class="who">テンパネちゃん</span>点数に慣れたら符の話！ 何段階テンパネしたか、「はい・いいえ」で一緒に数えよ！</div>
     <div class="record" id="record3"></div>
     <a class="go" href="../014-tenpane-chan/">テンパネを数える →</a>
+  </section>
+
+  <div class="arrow">▼</div>
+
+  <section class="step s4" id="step4">
+    <span class="step-no">ステップ④</span><span class="pick-badge">おすすめ</span>
+    <h2>何点？問題集</h2>
+    <div class="step-game">何点？問題集 ｜ 本番と同じ形式で、翻→符→点数を答える（激ムズ…だけど実は通常運転）</div>
+    <div class="bubble"><span class="who">ヤクミちゃん（仮）</span>ここからは実戦！ アガリ手と場の情報だけで、何点かを答えよう。ドラも鳴きも本場も出るよ。</div>
+    <div class="record" id="record4"></div>
+    <a class="go" href="../016-nanten-mondaishu/">何点？問題集へ →</a>
   </section>
 
   <div class="x-share-zone">
@@ -151,18 +162,22 @@
     const show = num("tenpane_best_show"), hide = num("tenpane_best_hide"), hard = num("tenpane_best_hard");
     $("record3").innerHTML = show === null && hide === null && hard === null ? NONE
       : "📝 ベスト記録<br>見せる " + score(show) + "・かくす " + score(hide) + "・激ムズ " + score(hard);
+    const n1 = num("nanten_best_1"), n2 = num("nanten_best_2"), n3 = num("nanten_best_3");
+    $("record4").innerHTML = n1 === null && n2 === null && n3 === null ? NONE
+      : "📝 ベスト記録<br>ふつう " + score(n1) + "・むずい " + score(n2) + "・激ムズ " + score(n3);
   }
 
   // ==== どこから始める？ 「いいえ」になった所がおすすめ ====
   const QUESTIONS = [
     { q: "役の名前と条件は、だいたい分かる？", note: "例：ピンフは両面待ちでないと付かない" },
     { q: "役を聞けば、点数がすぐ言える？", note: "例：子の30符3翻は3900点" },
-    { q: "符の数え方（テンパネ）は分かる？", note: "例：暗刻があると、何符ふえるか" }
+    { q: "符の数え方（テンパネ）は分かる？", note: "例：暗刻があると、何符ふえるか" },
+    { q: "手牌とドラを見て、何点かすぐ言える？", note: "例：リーチ・ドラ2・40符なら、子のロンは？" }
   ];
-  const ADVICE = ["①の「役を覚える」から始めよう！", "②の「点数を答える」がおすすめ！", "③の「テンパネを数える」がおすすめ！"];
+  const ADVICE = ["①の「役を覚える」から始めよう！", "②の「点数を答える」がおすすめ！", "③の「テンパネを数える」がおすすめ！", "④の「何点？問題集」で実戦練習！"];
   let at = 0;
   function pick(step){
-    for(let n = 1; n <= 3; n++) $("step" + n).classList.toggle("pick", n === step);
+    for(let n = 1; n <= 4; n++) $("step" + n).classList.toggle("pick", n === step);
   }
   function renderQuiz(){
     pick(0);
@@ -171,7 +186,7 @@
   }
   function finish(step){
     pick(step);
-    $("quizBody").innerHTML = '<div class="quiz-q">' + (step ? ADVICE[step - 1] : "すごい、卒業レベル！<br>①の「難しめ」か、③の「激ムズ」で腕だめしをどうぞ。") + '</div>' +
+    $("quizBody").innerHTML = '<div class="quiz-q">' + (step ? ADVICE[step - 1] : "すごい、卒業レベル！<br>④の「激ムズ」か、③の「激ムズ」で腕だめしをどうぞ。") + '</div>' +
       (step ? '<div class="quiz-btns"><button type="button" data-a="go">そこを見る ↓</button></div>' : "") +
       '<button type="button" class="link-btn" data-a="again">もう一度こたえる</button>';
   }
@@ -188,7 +203,7 @@
   });
 
   $("xShareBtn").addEventListener("click", function(){
-    const text = "「ヤクミちゃんの麻雀教室」で、役→点数→テンパネを勉強中🀄\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + URL_;
+    const text = "「ヤクミちゃんの麻雀教室」で、役→点数→テンパネ→実戦を勉強中🀄\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + URL_;
     window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
   });
 
