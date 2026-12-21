@@ -15,7 +15,27 @@
     { id: "014", no: "③", name: "テンパネを数える", c: "#c73a6b" },
     { id: "016", no: "④", name: "何点？問題集", c: "#5a2d82" }
   ];
-  var MILESTONES = [10, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000];
+  // 通算（4本の合計）の問題数が、ちょうどこの数になった時にコメントを出す。ポータルの「次の節目」もこの一覧を使う
+  var MILESTONES = [50, 100, 200, 300, 500, 1000, 2000, 5000, 10000];
+  // 案内役：ゲームの番号 → キャラ。コメントはそのゲームの案内役がしゃべる
+  var BASE = (document.currentScript && document.currentScript.src || "").replace(/stats\.js.*$/, "");
+  var CAST = {
+    "015": "y", "012": "y", "014": "t", "016": "a",
+    y: { name: "ヤクミちゃん", img: "images/yakumi-happy.webp", w: 209, h: 350 },
+    t: { name: "テンパネちゃん", img: "images/tenpane-happy.webp", w: 250, h: 314 },
+    a: { name: "アンザン先生", img: "images/anzan-happy.webp", w: 241, h: 335 }
+  };
+  var COMMENTS = {
+    50:    { y: "もう50問！ いいペースだよ、その調子！", t: "えっ、もう50問！？ すごいよ、その調子！", a: "50問、お疲れさまです。積み重ねが力になりますよ。" },
+    100:   { y: "100問クリア！ もう立派な教室の生徒だね！", t: "ひゃ、100問！？ 数えてたら符を忘れちゃった！ おめでとう！", a: "100問達成ですね。続けることが、いちばんの上達です。" },
+    200:   { y: "200問！ 役を見る目が、だいぶ育ってきたんじゃない？", t: "200問だって！ テンパネのコツ、つかめてきたかな？", a: "200問。そろそろ暗算が、手になじんできた頃でしょう。" },
+    300:   { y: "300問、突破！ まだまだ行けるよ、どんどん積み重ねよう！", t: "300問！ 目が回るくらいやったね〜！ えらい！", a: "300問ですか。ずいぶん積み重ねましたね。" },
+    500:   { y: "500問達成〜！！ もうベテランだよ、すごい！", t: "ご、500問！？ 慌てすぎて言葉が出ないよ…！ おめでとう！！", a: "500問。素晴らしい積み重ねです。点数は、もう体に入っているのでは？" },
+    1000:  { y: "1000問！！ 麻雀教室の主みたいになってきたよ！", t: "せ、せ、1000問ーっ！？ 大ニュースだよ、みんなに言いたい！", a: "1000問達成です。もう教える側に回れるレベルですね。" },
+    2000:  { y: "2000問…！ もう教室の名物生徒だね！", t: "2000問！ 数えるのが追いつかないよ〜！", a: "2000問。継続は力なり、を体現していますね。" },
+    5000:  { y: "5000問！？ 先生よりやってるかも！ すごすぎる！", t: "5000問って…！ 慌てるどころか、尊敬だよ〜！", a: "5000問。私も脱帽です。" },
+    10000: { y: "1万問！！ ほんとに、おめでとう！ 教室の伝説だよ！", t: "いちまん……！ もう言葉がないよ、ありがとう〜！", a: "1万問。見事です。卒業証書を差し上げたいくらいです。" }
+  };
 
   var mem = null; // localStorage が使えない時の、このページの間だけの記録
   function empty(){ return { v: 1, g: {}, d: {} }; }
@@ -43,6 +63,7 @@
   function record(id, ok){
     ok = !!ok;
     var s = load();
+    var before = totals(s).n;
     var g = gameOf(s, id);
     g.n++;
     if (ok) { g.ok++; g.cur++; if (g.cur > g.best) g.best = g.cur; } else { g.cur = 0; }
@@ -53,6 +74,7 @@
     a[0]++; if (ok) a[1]++;
     save(s);
     refresh();
+    if (MILESTONES.indexOf(before + 1) >= 0) setTimeout(function(){ showMilestone(id, before + 1); }, 500);
     return g;
   }
   function reset(){ save(empty()); try { localStorage.removeItem(KEY); } catch(e) {} refresh(); }
@@ -60,6 +82,15 @@
   // ==== 表示 ====
   var style = document.createElement("style");
   style.textContent =
+    "@keyframes mjstPop{0%{transform:translate(-50%,-30px);opacity:0}100%{transform:translate(-50%,0);opacity:1}}" +
+    ".mjst-toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9000;width:min(94vw,380px);box-sizing:border-box;display:flex;align-items:center;gap:10px;" +
+      "background:#fffdf3;border:3px solid #d9a52a;border-radius:16px;padding:8px 34px 8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);color:#2a2518;cursor:pointer;animation:mjstPop .35s ease-out;}" +
+    ".mjst-toast img{flex:none;height:64px;width:auto;}" +
+    ".mjst-toast .tx{font-size:.82rem;line-height:1.55;}" +
+    ".mjst-toast .tx b{display:block;font-size:.9rem;color:#9a6b00;}" +
+    ".mjst-toast .tx .who{display:block;font-size:.7rem;font-weight:900;opacity:.7;margin-top:2px;}" +
+    ".mjst-toast .x{position:absolute;right:4px;top:2px;font:inherit;font-size:.9rem;border:0;background:none;color:#6b5d3a;padding:6px 8px;cursor:pointer;}" +
+    "@media (prefers-reduced-motion:reduce){.mjst-toast{animation:none;}}" +
     ".mjst-streak{text-align:center;font-size:.84rem;font-weight:900;margin:6px 0 2px;line-height:1.5;}" +
     ".mjst-streak b{font-size:1.05rem;}" +
     ".mjst-streak small{font-size:.74rem;font-weight:700;opacity:.7;margin-left:6px;}" +
@@ -85,6 +116,27 @@
     ".mjst-confirm button{font:inherit;font-weight:900;font-size:.8rem;border-radius:8px;padding:6px 12px;margin:4px 6px 0 0;cursor:pointer;border:2px solid #8a7c55;background:#fff;color:#4a4130;touch-action:manipulation;}" +
     ".mjst-confirm button.danger{background:#d64545;border-color:#d64545;color:#fff;}";
   document.head.appendChild(style);
+
+  var toast = null, toastTimer = 0;
+  function closeToast(){
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = 0; }
+    if (toast) { toast.remove(); toast = null; }
+  }
+  function showMilestone(id, n){
+    var who = CAST[CAST[id] || "y"], text = (COMMENTS[n] || {})[CAST[id] || "y"];
+    if (!text || !document.body) return;
+    closeToast();
+    toast = document.createElement("div");
+    toast.className = "mjst-toast";
+    toast.setAttribute("role", "status");
+    toast.innerHTML =
+      '<img src="' + BASE + who.img + '" alt="" width="' + who.w + '" height="' + who.h + '">' +
+      '<div class="tx"><b>🎉 教室で通算 ' + num(n) + "問 達成！</b><span class=\"who\">" + who.name + "</span>" + text + "</div>" +
+      '<button type="button" class="x" aria-label="とじる">✕</button>';
+    toast.addEventListener("click", closeToast);
+    document.body.appendChild(toast);
+    toastTimer = setTimeout(closeToast, 9000);
+  }
 
   function streakHtml(g){
     return (g.cur >= 3 ? "🔥 " : "") + "連続正解 <b>" + g.cur + "</b>" + '<small>最高 ' + g.best + "</small>";
@@ -161,6 +213,11 @@
         '<div style="opacity:.8">いまの連続 ' + g.cur + "／最高の連続 " + g.best + "</div></div>";
     }).join("");
   }
+  function doneHtml(n){
+    var d = 0;
+    for (var i = 0; i < MILESTONES.length; i++) { if (MILESTONES[i] <= n) d = MILESTONES[i]; }
+    return d ? "<br>🏅 節目クリア：" + num(d) + "問" : "";
+  }
   function dashHtml(s){
     var tt = totals(s);
     var head = "<h2>📊 学習の記録</h2>";
@@ -169,7 +226,7 @@
         '<div class="mjst-note">記録はこの端末に保存されます。</div>';
     }
     return head + '<div class="mjst-sum"><b>' + num(tt.n) + "</b>問中 <b>" + num(tt.ok) + "</b>問正解（" + pct(tt.ok, tt.n) + "%）<br>" +
-      "学習した日 " + tt.days + "日</div>" +
+      "学習した日 " + tt.days + "日" + doneHtml(tt.n) + "</div>" +
       "<details><summary>📈 累計のグラフを見る</summary>" + graphHtml(s) + "</details>" +
       "<details><summary>🎯 ゲームごとの記録を見る</summary>" + gamesHtml(s) + "</details>" +
       '<div class="mjst-note">記録はこの端末に保存されます（ほかの端末とは共有されません）。</div>' +
@@ -214,7 +271,7 @@
     }
   });
 
-  window.MjStats = { record: record, reset: reset, get: load, refresh: refresh };
+  window.MjStats = { record: record, reset: reset, get: load, refresh: refresh, milestone: showMilestone };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refresh); else refresh();
   window.addEventListener("pageshow", refresh);
 })();
