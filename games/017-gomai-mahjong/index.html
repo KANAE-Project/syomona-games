@@ -77,8 +77,14 @@
   .hand-row button.pick:active .tile{ transform:translateY(-4px); }
   .hand-row button.pick.no .tile{ opacity:.35; filter:grayscale(1); }
   .hand-row .meld{ display:flex; margin-left:12px; --tw:min(34px, calc((100vw - 96px) / 9)); }
-  .waits{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px; min-height:36px; margin-top:8px; font-size:.78rem; font-weight:900; --tw:21px; }
+  .waits{ display:flex; flex-direction:column; align-items:center; gap:5px; min-height:36px; margin-top:8px; font-size:.8rem; font-weight:900; --tw:21px; }
+  .waits .w-head{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; }
   .waits .badge{ background:var(--ng); border-radius:8px; padding:2px 8px; }
+  .waits .w-row{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 8px; background:rgba(0,0,0,.2); border-radius:10px; padding:4px 10px; line-height:1.9; }
+  .waits .w-row .mini{ display:flex; gap:2px; }
+  .waits .w-name{ color:#ffe34d; }
+  ruby{ ruby-position:over; }
+  rt{ font-size:.6em; font-weight:700; letter-spacing:0; }
   .actions{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; min-height:52px; margin-top:8px; }
   .act{ cursor:pointer; border:3px solid var(--ink); background:#fff; color:var(--ink); border-radius:14px; padding:7px 14px; font-size:1.05rem; font-weight:900; display:flex; align-items:center; gap:6px; box-shadow:0 3px 0 rgba(0,0,0,.35); --tw:18px; }
   .act.win{ background:#ffe34d; }
@@ -154,7 +160,7 @@
 <div class="wrap">
   <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
   <h1>テンパネちゃんの5枚麻雀</h1>
-  <div class="tagline">アガって、数える。符の入口。</div>
+  <div class="tagline">アガって、数える。<ruby>符<rt>ふ</rt></ruby>の入口。</div>
 
   <div class="stage">
 
@@ -165,7 +171,7 @@
         <div class="bubble">
           <span class="who">テンパネちゃん</span>
           5枚だけのミニ麻雀だよ！<b>雀頭（2枚）＋面子（3枚）</b>でアガリ。<br>
-          アガったら、その手の<b>符</b>をいっしょに数えよう。5局で1セットだよ。
+          アガったら、その手の<b><ruby>符<rt>ふ</rt></ruby></b>をいっしょに数えよう。5局で1セットだよ。
         </div>
       </div>
       <div class="rules-slot"></div>
@@ -319,6 +325,13 @@
     '<h3>喰い替え（鳴いた直後に捨てられない牌）</h3><ul>' +
     '<li>鳴いた牌と同じ牌（4萬をポンして、4萬を捨てる）</li>' +
     '<li>両面で鳴いた反対側の牌（手の23で4をチーして、1を捨てる）</li></ul>' +
+    '<h3>待ちの種類</h3>' +
+    '<table><tr><th>名前</th><th>手の形</th><th>待ち</th><th>符</th></tr>' +
+    '<tr><td>両面</td><td>2・3</td><td>1か4</td><td>0</td></tr>' +
+    '<tr><td>カンチャン</td><td>2・4（まんなか）</td><td>3</td><td>2</td></tr>' +
+    '<tr><td>ペンチャン</td><td>1・2 / 8・9（はし）</td><td>3 / 7</td><td>2</td></tr>' +
+    '<tr><td>単騎</td><td>5（1枚だけ）</td><td>5</td><td>2</td></tr>' +
+    '<tr><td>シャンポン</td><td>5・5 と 7・7</td><td>5か7</td><td>0</td></tr></table>' +
     '<h3>符の表</h3>' +
     '<table><tr><th>項目</th><th>符</th></tr>' +
     '<tr><td>底符（アガれば必ず）</td><td>20</td></tr>' +
@@ -327,19 +340,71 @@
     '<tr><td>鳴いた手のロン</td><td>0</td></tr>' +
     '<tr><td>雀頭が役牌（白發中・場風・自風）</td><td>2</td></tr>' +
     '<tr><td>カンチャン・ペンチャン・単騎待ち</td><td>2</td></tr>' +
-    '<tr><td>両面・シャボ待ち</td><td>0</td></tr></table>' +
+    '<tr><td>両面・シャンポン待ち</td><td>0</td></tr></table>' +
     '<table><tr><th>面子</th><th>2〜8</th><th>1・9・字牌</th></tr>' +
     '<tr><td>順子</td><td>0</td><td>0</td></tr>' +
     '<tr><td>明刻（ポン・ロン）</td><td>2</td><td>4</td></tr>' +
     '<tr><td>暗刻</td><td>4</td><td>8</td></tr></table>' +
     '<ul><li>全部足して、<b>1の位を切り上げ</b>る（32符なら40符）</li>' +
-    '<li>シャボ待ちでロンした刻子は明刻、ツモなら暗刻</li></ul>' +
+    '<li>シャンポン待ちでロンした刻子は明刻、ツモなら暗刻</li></ul>' +
     '<h3>このゲームのきまり</h3><ul>' +
     '<li>符の練習なので、役は問いません</li>' +
     '<li>ピンフ・七対子・カンはありません</li>' +
     '<li>場風と自風が同じ雀頭（連風牌）は2符（4符とするルールもあります）</li>' +
     '<li>練習しやすいように、配牌と山を調整しています</li></ul></details>';
   document.querySelectorAll(".rules-slot").forEach(function(el){ el.innerHTML = RULES_HTML; });
+
+  // ==== 読み仮名（用語に自動でつける。画面に出る文字が増えた時も、あとから自動で） ====
+  function rb(base, yomi){ return "<ruby>" + base + "<rt>" + yomi + "</rt></ruby>"; }
+  const TERMS = {
+    "底符": rb("底符", "ていふ"), "雀頭": rb("雀頭", "じゃんとう"), "面子": rb("面子", "めんつ"), "順子": rb("順子", "しゅんつ"),
+    "刻子": rb("刻子", "こうつ"), "明刻": rb("明刻", "みんこ"), "暗刻": rb("暗刻", "あんこ"), "門前": rb("門前", "もんぜん"),
+    "単騎": rb("単騎", "たんき"), "両面": rb("両面", "りょうめん"),
+    "待ち牌": rb("待", "ま") + "ち" + rb("牌", "はい"), "待ち": rb("待", "ま") + "ち",
+    "捨て牌": rb("捨", "す") + "て" + rb("牌", "はい"), "捨て": rb("捨", "す") + "て", "配牌": rb("配牌", "はいぱい"),
+    "役牌": rb("役牌", "やくはい"), "三元牌": rb("三元牌", "さんげんぱい"), "連風牌": rb("連風牌", "れんぷうはい"),
+    "場風": rb("場風", "ばかぜ"), "自風": rb("自風", "じかぜ"), "么九牌": rb("么九牌", "やおちゅうはい"), "中張牌": rb("中張牌", "ちゅうちゃんぱい"),
+    "切り上げ": rb("切", "き") + "り" + rb("上", "あ") + "げ", "見送り": rb("見送", "みおく") + "り", "流局": rb("流局", "りゅうきょく"),
+    "鳴い": rb("鳴", "な") + "い", "鳴き": rb("鳴", "な") + "き", "喰い替え": rb("喰", "く") + "い" + rb("替", "か") + "え",
+    "上家": rb("上家", "かみちゃ"), "下家": rb("下家", "しもちゃ"), "対面": rb("対面", "といめん")
+  };
+  const TERM_RE = new RegExp(Object.keys(TERMS).sort(function(x, y){ return y.length - x.length; }).join("|"), "g");
+  function escapeHtml(t){ return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function rubyText(node){
+    const p = node.parentNode;
+    if(!p || (p.closest && p.closest("ruby,script,style,svg,textarea"))) return;
+    const t = node.nodeValue;
+    TERM_RE.lastIndex = 0;
+    if(!TERM_RE.test(t)) return;
+    TERM_RE.lastIndex = 0;
+    const span = document.createElement("span");
+    let html = "", last = 0, m;
+    while((m = TERM_RE.exec(t))){
+      html += escapeHtml(t.slice(last, m.index)) + TERMS[m[0]];
+      last = m.index + m[0].length;
+    }
+    span.innerHTML = html + escapeHtml(t.slice(last));
+    const frag = document.createDocumentFragment();
+    while(span.firstChild) frag.appendChild(span.firstChild);
+    p.replaceChild(frag, node);
+  }
+  function rubyTree(root){
+    if(root.nodeType === 3){ rubyText(root); return; }
+    if(root.nodeType !== 1) return;
+    const list = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while(w.nextNode()) list.push(w.currentNode);
+    list.forEach(rubyText);
+  }
+  const rubyObserver = new MutationObserver(function(muts){
+    muts.forEach(function(m){
+      if(m.type === "characterData") rubyText(m.target);
+      m.addedNodes.forEach(rubyTree);
+    });
+  });
+  [document.querySelector(".wrap"), $("overlay")].forEach(function(el){
+    rubyTree(el);
+    rubyObserver.observe(el, { childList: true, subtree: true, characterData: true });
+  });
 
   // ==== 案内役「テンパネちゃん」 ====
   const FACE_DIR = "../mahjong-kyoshitsu/images/";
@@ -466,15 +531,25 @@
     $("hand").innerHTML = html;
   }
 
-  // テンパイしている時は待ち牌とフリテンを出す
+  // テンパイしている時は、待ち牌と「何待ちか」、フリテンを出す
   function renderWaits(s){
     const full = s.meld ? 1 : 4;
-    const waits = s.hand.length === full ? E.waitsOf(s.hand, s.meld) : [];
+    const info = s.hand.length === full ? E.waitInfo(s.hand, s.meld) : [];
     $("waits").classList.remove("hidden");
-    if(!waits.length){ $("waits").innerHTML = ""; return; }
+    if(!info.length){ $("waits").innerHTML = ""; return; }
     const f = E.furiten(s);
-    $("waits").innerHTML = 'テンパイ！待ち ' + waits.map(function(t){ return tileHtml(t); }).join("") +
-      (f ? '<span class="badge">フリテン（ツモのみ）</span>' : "");
+    // 同じ形の待ち牌はまとめる（例：1萬・4萬 ＝ 両面待ち）
+    const groups = [];
+    info.forEach(function(x){
+      const key = x.types.join("/");
+      let g = groups.filter(function(y){ return y.key === key; })[0];
+      if(!g){ g = { key: key, types: x.types, tiles: [] }; groups.push(g); }
+      g.tiles.push(x.tile);
+    });
+    $("waits").innerHTML = '<div class="w-head">テンパイ！' + (f ? '<span class="badge">フリテン（ツモのみ）</span>' : "") + '</div>' +
+      groups.map(function(g){
+        return '<div class="w-row">待ち ' + miniHtml(g.tiles) + '<span class="w-name">＝ ' + g.types.join("・") + '待ち</span></div>';
+      }).join("");
   }
 
   function actBtn(act, label, cls, extra){

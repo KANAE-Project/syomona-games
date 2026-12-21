@@ -82,7 +82,7 @@ var GmEngine = (function(){
     };
   }
 
-  const WAIT_NAMES = { tanki: "単騎", kanchan: "カンチャン", penchan: "ペンチャン", ryanmen: "両面", shabo: "シャボ" };
+  const WAIT_NAMES = { tanki: "単騎", kanchan: "カンチャン", penchan: "ペンチャン", ryanmen: "両面", shabo: "シャンポン" };
 
   function build(hand, pair, meld, wait, meldConcealed){
     const menzen = !hand.meld;
@@ -90,12 +90,12 @@ var GmEngine = (function(){
       : menzen ? { fu: 10, why: "鳴いていないロン（門前ロン）は10符" }
       : { fu: 0, why: "鳴いた手のロンは0符" };
     const mi = meldItem(meld.kind, meld.tile, meldConcealed);
-    if(wait === "shabo") mi.why += hand.tsumo ? "（シャボをツモったので暗刻）" : "（シャボをロンしたので明刻）";
+    if(wait === "shabo") mi.why += hand.tsumo ? "（シャンポンをツモったので暗刻）" : "（シャンポンをロンしたので明刻）";
     if(hand.meld && meld.kind === "koutsu") mi.why += "（ポン）";
     const waitFu = (wait === "tanki" || wait === "kanchan" || wait === "penchan") ? 2 : 0;
     const items = [
       { key: "base", label: "底符", fu: 20, why: "和了すると必ず20符" },
-      { key: "agari", label: "和了り方", fu: agari.fu, why: agari.why },
+      { key: "agari", label: "アガり方", fu: agari.fu, why: agari.why },
       pairItem(pair, hand),
       mi,
       { key: "wait", label: "待ち", fu: waitFu, why: WAIT_NAMES[wait] + "待ちは" + waitFu + "符" }
@@ -134,8 +134,18 @@ var GmEngine = (function(){
     if(!list.length) return null;
     list.sort((a, b) => b.raw - a.raw);
     const best = list[0];
+    // この和了り牌が、どの待ちの形として読めるか（符が同じでも低くても全部。高い取り方が先頭）
+    best.types = list.map(x => x.waitName).filter((n, i, arr) => arr.indexOf(n) === i);
     best.others = list.slice(1).filter(x => x.raw < best.raw); // 符が低くなる取り方（解説用）
     return best;
+  }
+
+  // 今のテンパイの待ち牌ごとに、どんな待ちの形か（画面の「何待ち？」表示用）。[{ tile, types:["両面", …] }]
+  function waitInfo(concealed, meld){
+    return waitsOf(concealed, meld).map(t => {
+      const a = analyze({ concealed, meld, win: t, tsumo: false, bakaze: EAST, jikaze: SOUTH });
+      return { tile: t, types: a.types };
+    });
   }
 
   // やさしめコースの選択肢
@@ -395,7 +405,7 @@ var GmEngine = (function(){
   return {
     EAST, SOUTH, RULES, ITEM_OPTIONS,
     tileName, isYao, isYakuhai, decompose, isComplete, waitsOf,
-    analyze, rawChoices,
+    analyze, rawChoices, waitInfo,
     newRound, discard, next, actions, pass, ron, tsumo, call, canTsumo,
     furiten, forbiddenAfter
   };
