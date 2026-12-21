@@ -302,7 +302,7 @@
     <div id="screenIntro">
       <div data-mj-step="4"></div>
       <div class="guide">
-      <img class="face" src="../mahjong-kyoshitsu/images/anzan-normal.webp" alt="アンザンさん" width="241" height="334">
+      <img class="face" src="../mahjong-kyoshitsu/images/anzan-normal.webp?v=2" alt="アンザンさん" width="241" height="334">
       <div class="bubble">
         <span class="who">アンザンさん</span>
         ここは本番と同じ形式！ アガリ手と場の情報だけを見て、<b>「何点？」</b>を答えてね。
@@ -341,7 +341,7 @@
 
     <!-- ==== 画面3：結果 ==== -->
     <div id="screenResult" class="hidden">
-      <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/anzan-normal.webp" alt="アンザンさん" width="241" height="334">
+      <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/anzan-normal.webp?v=2" alt="アンザンさん" width="241" height="334">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
       <ul id="review" class="review"></ul>
@@ -1306,7 +1306,7 @@ var NtEngine = (function(){
   }
 
   const FACE_DIR = "../mahjong-kyoshitsu/images/";
-  function faceSrc(kind){ return FACE_DIR + "anzan-" + kind + ".webp"; }
+  function faceSrc(kind){ return FACE_DIR + "anzan-" + kind + ".webp?v=2"; }
   function whoHtml(){ return '<img class="face-s" src="' + faceSrc("normal") + '" alt="" width="241" height="334"><span class="who">アンザンさん</span>'; }
   function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + '<img class="face-v" src="' + faceSrc(ok ? "happy" : "sad") + '" alt="" width="241" height="334"></div>'; }
   function resultHtml(item){
