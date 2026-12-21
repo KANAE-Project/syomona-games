@@ -301,6 +301,7 @@
     <!-- ==== 画面2：出題 ==== -->
     <div id="screenQuiz" class="screen hidden">
       <div class="progress"><span id="progQ">第1問 / 10</span><span id="progScore">正解 0</span></div>
+      <div data-mj-streak="012"></div>
       <div class="qcard">
         <div id="qText" class="qtext"></div>
         <div id="qEar" class="qear hidden">👂 耳だけモード：聞いて答えてね</div>
@@ -323,6 +324,7 @@
       <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
+      <div data-mj-result="012"></div>
       <ul id="review" class="review"></ul>
       <button type="button" id="retryBtn" class="primary-btn">🔁 もう一度遊ぶ</button>
       <div data-mj-step="2" style="margin-top:16px;"></div>
@@ -667,6 +669,7 @@
     item.picked = i;
     const ok = (i === item.ch.correctIndex);
     if(ok) quiz.correct++;
+    if(window.MjStats) MjStats.record("012", ok);
     $("progScore").textContent = "正解 " + quiz.correct;
 
     const btns = $("choices").querySelectorAll(".choice");
@@ -783,6 +786,7 @@
   });
 })();
 </script>
+<script src="../mahjong-kyoshitsu/stats.js"></script>
 <script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>

@@ -274,6 +274,7 @@
     <!-- ==== 画面2：出題 ==== -->
     <div id="screenQuiz" class="hidden">
       <div class="progress"><span id="progQ"></span><span id="progScore"></span></div>
+      <div data-mj-streak="014"></div>
       <div id="board" class="board">
         <div id="info" class="info"></div>
         <div id="concealedRow" class="hand-row"></div>
@@ -289,6 +290,7 @@
       <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
+      <div data-mj-result="014"></div>
       <ul id="review" class="review"></ul>
       <button type="button" id="retryBtn" class="primary-btn">🔁 もう一度遊ぶ</button>
       <button type="button" id="homeBtn" class="primary-btn">モードを選び直す</button>
@@ -1035,6 +1037,7 @@ var TpEngine = (function(){
     quiz.done = true;
     item.correct = right && !item.foul;
     if(item.correct) quiz.correct++;
+    if(window.MjStats) MjStats.record("014", !!item.correct);
     if(!right) item.miss++;
     // 答え合わせ用に、4つの確認ポイントを全部開く
     if(!a.big) ["ko", "pair", "wait", "tsumo"].forEach(function(s){ item.log.push({ step: s, val: truth(s, a), ok: true, opened: true }); });
@@ -1201,6 +1204,7 @@ var TpEngine = (function(){
       quiz.done = true;
       item.correct = ok && !isBig && !item.foul;
       if(item.correct) quiz.correct++;
+      if(window.MjStats) MjStats.record("014", !!item.correct);
     }
     if(finished && isBig) light(allKeys(item.hand), 0, -1);
     else light(keysFor(step, item.a), finished ? 0 : (ok ? 1500 : 2600), i);
@@ -1223,6 +1227,7 @@ var TpEngine = (function(){
       item.caught = true;
       item.correct = true;
       quiz.correct++;
+      if(window.MjStats) MjStats.record("014", true);
       light(allKeys(item.hand), 0, -1);
     } else {
       item.foul = true;
@@ -1301,6 +1306,7 @@ var TpEngine = (function(){
   });
 })();
 </script>
+<script src="../mahjong-kyoshitsu/stats.js"></script>
 <script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>

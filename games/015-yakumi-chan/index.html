@@ -257,6 +257,7 @@
     <!-- ==== 画面3：クイズ ==== -->
     <div id="screenQuiz" class="hidden">
       <div class="progress"><button type="button" class="prev-top" id="prevTop">← 前へ</button><span id="progQ"></span><span id="progScore"></span><button type="button" class="quit" id="quitBtn">やめる</button></div>
+      <div data-mj-streak="015"></div>
       <div id="plate" class="yakumi-plate hidden" aria-label="盛られた薬味"></div>
       <div id="board" class="board"></div>
       <div id="panel"></div>
@@ -267,6 +268,7 @@
       <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
+      <div data-mj-result="015"></div>
       <div id="resPlate" class="yakumi-plate hidden"></div>
       <div class="review-tip">問題をタップすると、解説を見返せます</div>
       <ul id="review" class="review"></ul>
@@ -2967,6 +2969,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
       ? item.picked.slice().sort().join(",") === ids.join(",") && item.han === Math.min(item.total, 8)
       : item.picked.join(",") === "none";
     if(item.correct) quiz.correct++;
+    if(window.MjStats) MjStats.record("015", !!item.correct);
     item.done = true;
     tintStage(item.correct);
     renderPanel();
@@ -3143,6 +3146,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   refreshGrade();
 })();
 </script>
+<script src="../mahjong-kyoshitsu/stats.js"></script>
 <script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>

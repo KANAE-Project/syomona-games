@@ -343,6 +343,7 @@
     <!-- ==== 画面2：出題 ==== -->
     <div id="screenQuiz" class="hidden">
       <div class="progress"><span id="progQ"></span><span id="progScore"></span></div>
+      <div data-mj-streak="016"></div>
       <div class="nav"><button type="button" id="prevBtn">← 前の問題</button><button type="button" id="nextNavBtn">次の問題 →</button></div>
       <div id="board" class="board">
         <div id="info" class="info"></div>
@@ -358,6 +359,7 @@
       <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/anzan-normal.webp?v=2" alt="アンザン先生" width="241" height="334">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
+      <div data-mj-result="016"></div>
       <ul id="review" class="review"></ul>
       <div class="flow-tip">各問をタップすると、盤面と解説を見返せます</div>
       <button type="button" id="wrongBtn" class="primary-btn hidden"></button>
@@ -1423,6 +1425,7 @@ var NtEngine = (function(){
       // 激ムズは点数の正誤が正解（分解は答え合わせ）。ほかは3つとも合って正解
       item.correct = quiz.level === 3 ? item.log[0].ok : item.log.every(function(r){ return r.ok; });
       if(item.correct) quiz.correct++;
+      if(window.MjStats) MjStats.record("016", !!item.correct);
     }
     renderFlow();
     showLatest();
@@ -1503,6 +1506,7 @@ var NtEngine = (function(){
   });
 })();
 </script>
+<script src="../mahjong-kyoshitsu/stats.js"></script>
 <script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
