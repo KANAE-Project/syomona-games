@@ -213,6 +213,18 @@
     box-shadow:0 4px 0 var(--accent-dark);
   }
   @media (prefers-reduced-motion: reduce){ .tile, .board{ transition:none; } }
+
+  /* 案内役の顔（麻雀教室共通：../mahjong-kyoshitsu/images/） */
+  .guide{ display:flex; align-items:flex-end; gap:8px; margin-bottom:12px; }
+  .guide .face{ width:76px; height:auto; flex:none; }
+  .guide .bubble{ flex:1; margin:0; min-width:0; }
+  .now{ position:relative; }
+  .face-s{ position:absolute; top:6px; right:8px; height:62px; width:auto; pointer-events:none; }
+  .now .q-main, .now .q-hint, .now .fu-note, .now .who{ padding-right:54px; }
+  .verdict{ position:relative; }
+  .verdict .face-v{ position:absolute; right:8px; bottom:0; height:62px; width:auto; }
+  .res-face{ display:block; height:130px; width:auto; margin:0 auto 2px; }
+  .face-h{ height:56px; width:auto; margin-left:auto; }
 </style>
 </head>
 <body>
@@ -226,6 +238,8 @@
     <!-- ==== 画面1：スタート ==== -->
     <div id="screenIntro">
       <div data-mj-step="3"></div>
+      <div class="guide">
+      <img class="face" src="../mahjong-kyoshitsu/images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314">
       <div class="bubble">
         <span class="who">テンパネちゃん</span>
         アガリ手を見せるから、質問に「はい・いいえ」で答えて！<br>最後に<b>何段階テンパネしたか</b>を当ててね。
@@ -238,6 +252,7 @@
         </ol>
         4翻以上の手（役満も）には「<b>4翻以上！</b>」を押してね（テンパネは関係なし）。<br>
         <b>激ムズ</b>は質問なし。手牌だけ見て「何符・何段階」を答えてね。
+      </div>
       </div>
       <div class="rules-slot"></div>
       <div class="mode-label">コースを選んでね（合計の符は見せる？）</div>
@@ -264,6 +279,7 @@
 
     <!-- ==== 画面3：結果 ==== -->
     <div id="screenResult" class="hidden">
+      <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
       <ul id="review" class="review"></ul>
@@ -980,7 +996,7 @@ var TpEngine = (function(){
     const buttons = step === "final"
       ? STEP_LABELS.map(function(l, i){ return '<button type="button" class="choice" data-pick="' + i + '">' + l + '</button>'; }).join("")
       : '<button type="button" class="choice" data-yn="1">はい</button><button type="button" class="choice" data-yn="0">いいえ</button>';
-    return '<div class="now"><span class="who">テンパネちゃん</span><div class="q-main">' + q.main + '</div>' +
+    return '<div class="now">' + whoHtml() + '<div class="q-main">' + q.main + '</div>' +
       (mode === "show" ? '<div class="q-hint">' + q.hint + '</div>' : '') +
       '<div class="' + (step === "final" ? "steps-choice" : "yesno") + '">' + buttons + '</div>' +
       '<div class="sub-choices">' +
@@ -995,7 +1011,7 @@ var TpEngine = (function(){
   const FU_CHOICES = [20, 30, 40, 50, 60, 70, 80]; // 加符50符までの出題なので80符が上限
   function hardHtml(){
     const sel = quiz.sel;
-    return '<div class="now"><span class="who">テンパネちゃん</span><div class="q-main">最終的に何符？</div><div class="fu-note">基本の符＋加符を<b>10の位に切り上げた後</b>の符（例：32符→40符）。切り上げ前の数字ではありません</div><div class="fu-grid">' +
+    return '<div class="now">' + whoHtml() + '<div class="q-main">最終的に何符？</div><div class="fu-note">基本の符＋加符を<b>10の位に切り上げた後</b>の符（例：32符→40符）。切り上げ前の数字ではありません</div><div class="fu-grid">' +
       FU_CHOICES.map(function(f){ return '<button type="button" class="choice' + (sel.fu === f ? ' sel' : '') + '" data-fu="' + f + '">' + f + '符</button>'; }).join("") +
       '</div><div class="q-main">何段階テンパネした？</div><div class="steps-choice">' +
       STEP_LABELS.map(function(l, i){ return '<button type="button" class="choice' + (sel.steps === i ? ' sel' : '') + '" data-st="' + i + '">' + l + '</button>'; }).join("") +
@@ -1033,7 +1049,14 @@ var TpEngine = (function(){
     return a.yaku.map(function(y){ return y.name + " " + y.han; }).join("＋") + "＝" + a.han + "翻";
   }
   function rankName(han){ return han >= 13 ? "数え役満" : han >= 11 ? "三倍満" : han >= 8 ? "倍満" : han >= 6 ? "跳満" : "満貫"; }
-  function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + '</div>'; }
+
+  // ==== 案内役「テンパネちゃん」の顔 ====
+  const FACE_DIR = "../mahjong-kyoshitsu/images/";
+  function faceSrc(kind){ return FACE_DIR + "tenpane-" + kind + ".webp?v=1"; }
+  function faceImg(cls, kind){ return '<img class="' + cls + '" src="' + faceSrc(kind) + '" alt="" width="250" height="314">'; }
+  function whoHtml(){ return faceImg("face-s", "normal") + '<span class="who">テンパネちゃん</span>'; }
+  function resFaceKind(n, total){ return n >= total * 0.8 ? "happy" : n >= total * 0.5 ? "normal" : "sad"; }
+  function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + faceImg("face-v", ok ? "happy" : "sad") + '</div>'; }
   function resultOpen(item){ return '<div class="result ' + (item.correct ? "ok" : "ng") + '">' + verdictHtml(item.correct); }
   function resultHtml(item){
     const a = item.a, h = item.hand;
@@ -1237,6 +1260,7 @@ var TpEngine = (function(){
     const bestKey = "tenpane_best_" + mode;
     if(quiz.correct >= Number(safeGet(bestKey) || 0)) safeSet(bestKey, String(quiz.correct));
     $("resScore").textContent = quiz.correct + " / " + quiz.list.length;
+    $("resFace").src = faceSrc(resFaceKind(quiz.correct, quiz.list.length));
     $("resTitle").textContent = (mode === "hard" ? "激ムズの称号：" : "称号：") + titleFor(quiz.correct);
     $("review").innerHTML = quiz.list.map(function(item, k){
       const a = item.a;

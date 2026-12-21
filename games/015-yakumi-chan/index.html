@@ -199,6 +199,18 @@
   .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
   .back-link-btn{ display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900; text-decoration:none; text-align:center; padding:14px 16px; border-radius:14px; margin-top:20px; box-shadow:0 4px 0 var(--accent-dark); }
   @media (prefers-reduced-motion: reduce){ .tile, .board{ transition:none; } .verdict, .yakumi-plate span{ animation:none; } }
+
+  /* 案内役の顔（麻雀教室共通：../mahjong-kyoshitsu/images/） */
+  .guide{ display:flex; align-items:flex-end; gap:8px; margin-bottom:12px; }
+  .guide .face{ width:76px; height:auto; flex:none; }
+  .guide .bubble{ flex:1; margin:0; min-width:0; }
+  .now{ position:relative; }
+  .face-s{ position:absolute; top:6px; right:8px; height:62px; width:auto; pointer-events:none; }
+  .now .q-main, .now .q-hint, .now .fu-note, .now .who{ padding-right:54px; }
+  .verdict{ position:relative; }
+  .verdict .face-v{ position:absolute; right:8px; bottom:0; height:62px; width:auto; }
+  .res-face{ display:block; height:130px; width:auto; margin:0 auto 2px; }
+  .face-h{ height:56px; width:auto; margin-left:auto; }
 </style>
 </head>
 <body>
@@ -211,10 +223,13 @@
 
     <!-- ==== 画面1：ステージ選択 ==== -->
     <div id="screenHome">
+      <div class="guide">
+      <img class="face" src="../mahjong-kyoshitsu/images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350">
       <div class="bubble">
         <span class="who">ヤクミちゃん</span>
         麻雀は<b>役が1つもないとアガれない</b>の。まずは役を覚えよう！<br>
         「<b>覚える</b>」でカードを読んで、「<b>やさしめ</b>」で確かめてね。<br>慣れたら、役のない手も混ざる「<b>難しめ</b>」。どこから始めてもOK。
+      </div>
       </div>
       <div data-mj-step="1"></div>
       <div id="lastResult"></div>
@@ -242,6 +257,7 @@
 
     <!-- ==== 画面4：結果 ==== -->
     <div id="screenResult" class="hidden">
+      <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
       <div id="resPlate" class="yakumi-plate hidden"></div>
@@ -2874,7 +2890,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
       const many = choices.length > 6, cols = choices.length > 16 ? " four" : choices.length > 10 ? " three" : "";
       if(quiz.hard) choices.push(["none", "役なし（アガれない）"]);
       const none = item.picked.indexOf("none") >= 0;
-      $("panel").innerHTML = '<div class="now"><span class="who">ヤクミちゃん</span>' +
+      $("panel").innerHTML = '<div class="now">' + whoHtml() + '' +
         '<div class="q-main">① 付いている役を全部えらんでね</div>' +
         '<div class="yaku-grid' + (many ? ' many' : '') + cols + '">' + choices.map(function(c){
           const on = item.picked.indexOf(c[0]) >= 0;
@@ -2926,7 +2942,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
       (item.dora ? "（役" + a.han + "翻＋ドラ" + item.dora + "翻）" : "");
     const yours = item.picked.map(function(id){ return LABEL[id]; }).join("・") + (item.picked.indexOf("none") >= 0 ? "" : "／" + hanLabel(item.han));
     $("panel").innerHTML = '<div class="result ' + (item.correct ? "ok" : "ng") + '">' +
-      '<div class="verdict ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) + (item.correct ? " 正解！" : " 不正解…") + '</div>' +
+      '<div class="verdict ' + (item.correct ? "ok" : "ng") + '">' + markSvg(item.correct) + (item.correct ? " 正解！" : " 不正解…") + faceImg("face-v", item.correct ? "happy" : "sad") + '</div>' +
       '<div class="total">' + totalText + '</div>' +
       (item.correct ? '' : '<div class="yours">あなたの回答：' + yours + '</div>') +
       rows + '<div class="why-tip">役をタップすると、手牌の見る場所が光ります</div></div>' + navHtml();
@@ -2967,9 +2983,17 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
     }
     showResult();
   }
+
+  // ==== 案内役「ヤクミちゃん」の顔 ====
+  const FACE_DIR = "../mahjong-kyoshitsu/images/";
+  function faceSrc(kind){ return FACE_DIR + "yakumi-" + kind + ".webp?v=1"; }
+  function faceImg(cls, kind){ return '<img class="' + cls + '" src="' + faceSrc(kind) + '" alt="" width="209" height="350">'; }
+  function whoHtml(){ return faceImg("face-s", "normal") + '<span class="who">ヤクミちゃん</span>'; }
+  function resFaceKind(n, total){ return n >= total * 0.8 ? "happy" : n >= total * 0.5 ? "normal" : "sad"; }
   function showResult(){
     const n = quiz.correct;
     const wrong = quiz.list.length - n;
+    $("resFace").src = faceSrc(resFaceKind(n, quiz.list.length));
     $("resScore").textContent = n + " / " + quiz.list.length;
     $("resTitle").textContent = "ステージ" + quiz.stage + (quiz.hard ? " 難しめ" : "") +
       (quiz.retry ? "　解き直し" + (wrong ? "" : "：全部できた！") : "　称号：" + titleFor(n));
