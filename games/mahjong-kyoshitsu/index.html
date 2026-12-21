@@ -8,6 +8,9 @@
 <meta property="og:title" content="ヤクミちゃんの麻雀教室">
 <meta property="og:description" content="役を覚える→点数を答える→テンパネを数える→何点？問題集。4ステップで麻雀の点数まわりを覚える教室">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://kanae-project.github.io/syomona-games/games/mahjong-kyoshitsu/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kanae-project.github.io/syomona-games/games/mahjong-kyoshitsu/og-image.png">
 <meta property="og:url" content="https://kanae-project.github.io/syomona-games/games/mahjong-kyoshitsu/">
 <style>
   :root{ --ink:#2a2518; --accent:#6b5d3a; --accent-dark:#4a4130; }
@@ -33,6 +36,20 @@
   .bubble{ background:#fff; border:3px solid var(--ink); border-radius:18px; padding:10px 14px; font-size:.88rem; line-height:1.8; }
   .who{ display:block; font-size:.72rem; font-weight:900; color:var(--c,var(--accent)); margin-bottom:2px; }
 
+  /* 案内役の顔つき吹き出し */
+  .guide{ display:flex; align-items:flex-end; gap:8px; }
+  .guide .face{ width:72px; height:auto; flex:none; }
+  .guide .bubble{ flex:1; min-width:0; }
+  .step .guide{ margin-bottom:8px; }
+  .step .guide .face{ width:58px; }
+  .step .guide .bubble{ margin-bottom:0; }
+  /* 教室のなかま紹介 */
+  .cast{ display:flex; gap:6px; margin:12px 0 4px; }
+  .cast-card{ flex:1; min-width:0; background:#fff; border:2px solid var(--l); border-radius:14px; padding:8px 4px; text-align:center; }
+  .cast-card img{ display:block; height:84px; width:auto; margin:0 auto 4px; }
+  .cast-name{ font-size:.8rem; font-weight:900; color:var(--d); }
+  .cast-role{ font-size:.66rem; font-weight:700; line-height:1.5; opacity:.8; margin-top:1px; }
+  .cast-steps{ display:inline-block; font-size:.62rem; font-weight:900; color:#fff; background:var(--c); border-radius:999px; padding:1px 8px; margin-top:3px; }
   .quiz{ background:#fff8e1; border:2px solid #e0a100; border-radius:14px; padding:12px; margin:12px 0 4px; text-align:center; }
   .quiz-title{ font-weight:900; font-size:.95rem; }
   .quiz-q{ font-size:.9rem; font-weight:900; line-height:1.7; margin:8px 0; }
@@ -68,9 +85,18 @@
   <h1>ヤクミちゃんの麻雀教室</h1>
   <div class="tagline">役 → 点数 → テンパネ → 実戦。4ステップで覚える。</div>
 
-  <div class="bubble">
-    <span class="who">ヤクミちゃん</span>
-    麻雀の点数って難しそうに見えるけど、順番にやれば大丈夫！<br>①から順にでも、好きなところからでもOKだよ。
+  <div class="guide">
+    <img class="face" src="images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350">
+    <div class="bubble">
+      <span class="who">ヤクミちゃん</span>
+      麻雀の点数って難しそうに見えるけど、順番にやれば大丈夫！<br>①から順にでも、好きなところからでもOKだよ。
+    </div>
+  </div>
+
+  <div class="cast">
+    <div class="cast-card s1"><img src="images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350"><div class="cast-name">ヤクミちゃん</div><div class="cast-role">元気な新入生。<br>役と点数を案内</div><span class="cast-steps">① ②</span></div>
+    <div class="cast-card s3"><img src="images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314"><div class="cast-name">テンパネちゃん</div><div class="cast-role">ちょっと慌てん坊。<br>符を一緒に数える</div><span class="cast-steps">③</span></div>
+    <div class="cast-card s4"><img src="images/anzan-normal.webp?v=1" alt="アンザンさん" width="241" height="335"><div class="cast-name">アンザンさん</div><div class="cast-role">暗算が得意な先輩。<br>実戦を見てくれる</div><span class="cast-steps">④</span></div>
   </div>
 
   <div class="quiz">
@@ -84,7 +110,7 @@
     <span class="step-no">ステップ①</span><span class="pick-badge">おすすめ</span>
     <h2>役を覚える</h2>
     <div class="step-game">ヤクミちゃん ｜ 役カードと5ステージのクイズ</div>
-    <div class="bubble"><span class="who">ヤクミちゃん</span>役が1つもないとアガれないの。まずは役の形を覚えよう！</div>
+    <div class="guide"><img class="face" src="images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350"><div class="bubble"><span class="who">ヤクミちゃん</span>役が1つもないとアガれないの。まずは役の形を覚えよう！</div></div>
     <div class="record" id="record1"></div>
     <a class="go" href="../015-yakumi-chan/">役を覚える →</a>
   </section>
@@ -95,7 +121,7 @@
     <span class="step-no">ステップ②</span><span class="pick-badge">おすすめ</span>
     <h2>点数を答える</h2>
     <div class="step-game">麻雀 読み上げ点数計算 ｜ テンパネなしの基本の点数を4択で</div>
-    <div class="bubble"><span class="who">ヤクミちゃん</span>役が分かったら次は点数。読み上げられる役を聞いて、点数を答えてね。🔊音が出るよ。</div>
+    <div class="guide"><img class="face" src="images/yakumi-happy.webp?v=1" alt="ヤクミちゃん" width="209" height="350"><div class="bubble"><span class="who">ヤクミちゃん</span>役が分かったら次は点数。読み上げられる役を聞いて、点数を答えてね。🔊音が出るよ。</div></div>
     <div class="record" id="record2"></div>
     <a class="go" href="../012-mahjong-yomiage/">点数を答える →</a>
   </section>
@@ -106,7 +132,7 @@
     <span class="step-no">ステップ③</span><span class="pick-badge">おすすめ</span>
     <h2>テンパネを数える</h2>
     <div class="step-game">テンパネちゃん ｜ 符を数えて、何段階ハネるかを当てる</div>
-    <div class="bubble"><span class="who">テンパネちゃん</span>点数に慣れたら符の話！ 何段階テンパネしたか、「はい・いいえ」で一緒に数えよ！</div>
+    <div class="guide"><img class="face" src="images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314"><div class="bubble"><span class="who">テンパネちゃん</span>点数に慣れたら符の話！ 何段階テンパネしたか、「はい・いいえ」で一緒に数えよ！</div></div>
     <div class="record" id="record3"></div>
     <a class="go" href="../014-tenpane-chan/">テンパネを数える →</a>
   </section>
@@ -116,8 +142,8 @@
   <section class="step s4" id="step4">
     <span class="step-no">ステップ④</span><span class="pick-badge">おすすめ</span>
     <h2>何点？問題集</h2>
-    <div class="step-game">何点？問題集 ｜ 本番と同じ形式で、翻→符→点数を答える（激ムズ…だけど実は通常運転）</div>
-    <div class="bubble"><span class="who">ヤクミちゃん（仮）</span>ここからは実戦！ アガリ手と場の情報だけで、何点かを答えよう。ドラも鳴きも本場も出るよ。</div>
+    <div class="step-game">アンザンさん ｜ 本番と同じ形式で、翻→符→点数を答える（激ムズ…だけど実は通常運転）</div>
+    <div class="guide"><img class="face" src="images/anzan-normal.webp?v=1" alt="アンザンさん" width="241" height="335"><div class="bubble"><span class="who">アンザンさん</span>ここからは実戦です。アガリ手と場の情報だけで、何点かを答えてみましょう。ドラも鳴きも本場も出ますよ。</div></div>
     <div class="record" id="record4"></div>
     <a class="go" href="../016-nanten-mondaishu/">何点？問題集へ →</a>
   </section>

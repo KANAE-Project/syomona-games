@@ -4,10 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>何点？問題集｜しょーもなゲームズ</title>
-<meta name="description" content="アガリ手と場の情報だけで「何点？」を答える点数計算の問題集。翻→符→点数の順に答える、本番と同じ形式">
+<meta name="description" content="アガリ手と場の情報だけで「何点？」を答える、本番と同じ形式の点数計算問題集。ふつう・むずい・激ムズの3コース。案内役はアンザンさん">
 <meta property="og:title" content="何点？問題集｜しょーもなゲームズ">
 <meta property="og:description" content="アガリ手と場の情報だけで「何点？」を答える点数計算の問題集。激ムズ…のはずが、実は麻雀の通常運転">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://kanae-project.github.io/syomona-games/games/016-nanten-mondaishu/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kanae-project.github.io/syomona-games/games/016-nanten-mondaishu/og-image.png">
 <meta property="og:url" content="https://kanae-project.github.io/syomona-games/games/016-nanten-mondaishu/">
 <meta name="robots" content="noindex">
 <style>
@@ -218,6 +221,18 @@
     box-shadow:0 4px 0 var(--accent-dark);
   }
   @media (prefers-reduced-motion: reduce){ .tile, .board{ transition:none; } }
+
+  /* 案内役の顔（麻雀教室共通：../mahjong-kyoshitsu/images/） */
+  .guide{ display:flex; align-items:flex-end; gap:8px; margin-bottom:12px; }
+  .guide .face{ width:76px; height:auto; flex:none; }
+  .guide .bubble{ flex:1; margin:0; min-width:0; }
+  .now{ position:relative; }
+  .face-s{ position:absolute; top:6px; right:8px; height:62px; width:auto; pointer-events:none; }
+  .now .q-main, .now .q-hint, .now .fu-note, .now .who{ padding-right:54px; }
+  .verdict{ position:relative; }
+  .verdict .face-v{ position:absolute; right:8px; bottom:0; height:62px; width:auto; }
+  .res-face{ display:block; height:130px; width:auto; margin:0 auto 2px; }
+  .face-h{ height:56px; width:auto; margin-left:auto; }
   /* ==== ここから何点？問題集用 ==== */
   .tagline{ font-size:.85rem; }
   .seg button{ max-width:130px; padding:9px 4px; }
