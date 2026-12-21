@@ -94,7 +94,7 @@ var GmEngine = (function(){
     if(hand.meld && meld.kind === "koutsu") mi.why += "（ポン）";
     const waitFu = (wait === "tanki" || wait === "kanchan" || wait === "penchan") ? 2 : 0;
     const items = [
-      { key: "base", label: "底符", fu: 20, why: "和了すると必ず20符" },
+      { key: "base", label: "副底", fu: 20, why: "和了すると必ず20符" },
       { key: "agari", label: "アガり方", fu: agari.fu, why: agari.why },
       pairItem(pair, hand),
       mi,
