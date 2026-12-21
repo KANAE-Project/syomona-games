@@ -259,6 +259,18 @@
   .pay-line{ margin-top:2px; }
   .level-note{ font-size:.72rem; line-height:1.6; opacity:.85; text-align:center; margin:2px 0 6px; min-height:2.4em; }
   .bubble b{ color:var(--accent-dark); }
+  /* 案内役（アンザンさん）の顔 */
+  .guide{ display:flex; align-items:flex-end; gap:8px; margin-bottom:12px; }
+  .guide .face{ width:76px; height:auto; flex:none; }
+  .guide .bubble{ flex:1; margin:0; min-width:0; }
+  .now{ position:relative; }
+  .face-s{ position:absolute; top:6px; right:8px; width:46px; height:auto; pointer-events:none; }
+  .now .q-main{ padding-right:54px; }
+  .now .who{ padding-right:54px; }
+  .now .q-hint{ padding-right:54px; }
+  .verdict{ position:relative; }
+  .verdict .face-v{ position:absolute; right:8px; bottom:0; width:44px; height:auto; }
+  .res-face{ display:block; width:120px; height:auto; margin:0 auto 2px; }
   .pay-fields{ display:flex; gap:8px; margin:8px 0 6px; }
   .pf{ flex:1; font-family:inherit; cursor:pointer; text-align:center; background:#fff; border:3px solid #cdb7e3; border-radius:12px; padding:2px 6px; color:var(--ink); display:flex; align-items:baseline; justify-content:center; gap:4px; flex-wrap:wrap; }
   .pf small{ flex-basis:100%; font-size:.68rem; font-weight:900; opacity:.75; }
@@ -289,8 +301,10 @@
     <!-- ==== 画面1：スタート ==== -->
     <div id="screenIntro">
       <div data-mj-step="4"></div>
+      <div class="guide">
+      <img class="face" src="../mahjong-kyoshitsu/images/anzan-normal.webp" alt="アンザンさん" width="241" height="334">
       <div class="bubble">
-        <span class="who">ヤクミちゃん（仮）</span>
+        <span class="who">アンザンさん</span>
         ここは本番と同じ形式！ アガリ手と場の情報だけを見て、<b>「何点？」</b>を答えてね。
         <ol class="flow">
           <li>何翻？（役＋ドラ。リーチなら裏ドラも）</li>
@@ -299,6 +313,7 @@
         </ol>
         <b>ふつう・むずい</b>は、3つとも合って正解。答えるたびに数え方を見せるよ。<br>
         <b>激ムズ</b>は逆順。先に<b>点数を数字で答え</b>（合っていれば正解）、そのあと翻・符に分解して答え合わせ！
+      </div>
       </div>
       <div class="rules-slot"></div>
       <div class="mode-label">コースを選んでね</div>
@@ -326,6 +341,7 @@
 
     <!-- ==== 画面3：結果 ==== -->
     <div id="screenResult" class="hidden">
+      <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/anzan-normal.webp" alt="アンザンさん" width="241" height="334">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
       <ul id="review" class="review"></ul>
@@ -1126,7 +1142,7 @@ var NtEngine = (function(){
   function keypadHtml(item){
     const fields = payFields(item), inp = item.input;
     const ok = fields.every(function(f, i){ return inp.vals[i] !== ""; });
-    return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">① 点数は？</div>' +
+    return '<div class="now">' + whoHtml() + '<div class="q-main">① 点数は？</div>' +
       '<div class="q-hint">数字パッドで入力。' + (fields.length === 2 ? "子のツモは「子から・親から」の2つ" : fields[0] === "オール" ? "親のツモは1人ぶん（オール）" : "") + '</div>' +
       '<div class="pay-fields">' + fields.map(function(f, i){
         return '<button type="button" class="pf' + (inp.at === i ? " sel" : "") + '" data-field="' + i + '"><small>' + f + '</small><span>' + (inp.vals[i] === "" ? "－" : inp.vals[i]) + '</span><i>点</i></button>';
@@ -1273,23 +1289,26 @@ var NtEngine = (function(){
     if(step === "han"){
       let nums = "";
       for(let n = 1; n <= 12; n++) nums += '<button type="button" class="choice" data-han="' + n + '">' + n + '</button>';
-      return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">' + stepTitle("han") + '</div>' +
+      return '<div class="now">' + whoHtml() + '<div class="q-main">' + stepTitle("han") + '</div>' +
         (hint ? '<div class="q-hint">役の翻数＋ドラ。リーチなら裏ドラも数えるよ（役がなければドラは数えない）</div>' : "") +
         '<div class="han-grid">' + nums + '</div>' +
         '<div class="han-wide"><button type="button" class="choice" data-han="13">13翻以上</button><button type="button" class="choice" data-han="Y">役満</button></div></div>';
     }
     if(step === "fu"){
-      return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">' + stepTitle("fu") + '</div>' +
+      return '<div class="now">' + whoHtml() + '<div class="q-main">' + stepTitle("fu") + '</div>' +
         (hint ? '<div class="q-hint">10符単位に切り上げた後の符。七対子は25符、ピンフのツモは20符</div>' : "") +
         '<div class="fu-grid">' + E.FU_LIST.map(function(f){ return '<button type="button" class="choice" data-fu="' + f + '">' + f + '符</button>'; }).join("") + '</div></div>';
     }
     if(quiz.level === 3) return keypadHtml(item);
-    return '<div class="now"><span class="who">ヤクミちゃん（仮）</span><div class="q-main">③ 点数は？</div>' +
+    return '<div class="now">' + whoHtml() + '<div class="q-main">③ 点数は？</div>' +
       (hint ? '<div class="q-hint">' + (item.hand.honba ? "本場の加算も忘れずに" : "基本点から、親子・ツモロンで支払いが決まるよ") + '</div>' : "") +
       '<div class="pay-grid">' + item.choices.map(function(c, i){ return '<button type="button" class="choice" data-pay="' + i + '">' + c.label + '</button>'; }).join("") + '</div></div>';
   }
 
-  function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + '</div>'; }
+  const FACE_DIR = "../mahjong-kyoshitsu/images/";
+  function faceSrc(kind){ return FACE_DIR + "anzan-" + kind + ".webp"; }
+  function whoHtml(){ return '<img class="face-s" src="' + faceSrc("normal") + '" alt="" width="241" height="334"><span class="who">アンザンさん</span>'; }
+  function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + '<img class="face-v" src="' + faceSrc(ok ? "happy" : "sad") + '" alt="" width="241" height="334"></div>'; }
   function resultHtml(item){
     const b = item.ev.best, ok = item.correct;
     const misses = item.log.filter(function(r){ return !r.ok && (quiz.level !== 3 || r.step !== "pay"); });
@@ -1422,6 +1441,7 @@ var NtEngine = (function(){
       if(quiz.correct >= Number(safeGet(bestKey) || 0)) safeSet(bestKey, String(quiz.correct));
     }
     $("resScore").textContent = quiz.correct + " / " + quiz.list.length;
+    $("resFace").src = faceSrc(quiz.correct >= 8 ? "happy" : quiz.correct >= 5 ? "normal" : "sad");
     $("resTitle").textContent = quiz.retry ? "間違えた問題のやり直し" : (quiz.level === 3 ? "激ムズの称号：" : quiz.level === 2 ? "むずいの称号：" : "称号：") + titleFor(quiz.correct);
     const wrong = quiz.list.filter(function(it){ return !it.correct; }).length;
     $("wrongBtn").classList.toggle("hidden", wrong === 0);
