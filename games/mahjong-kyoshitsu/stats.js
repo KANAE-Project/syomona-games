@@ -25,6 +25,29 @@
     t: { name: "テンパネちゃん", img: "images/tenpane-happy.webp", w: 250, h: 314 },
     a: { name: "アンザン先生", img: "images/anzan-happy.webp", w: 241, h: 335 }
   };
+  // 10問ごとの褒め。直近10問の正解数で段階を分ける（どの段階でも、ちゃんと褒める）。キャラ別に2通りからランダム
+  var PRAISE = {
+    perfect: { // 10問中10問
+      y: ["全問正解！ 完ぺきだよ、すごい！", "10問ぜんぶ正解！ 今日の主役はあなただね！"],
+      t: ["ぜ、全問正解！？ びっくりして符を落としちゃった！", "パーフェクトだよ〜！ 拍手、拍手！"],
+      a: ["全問正解です。お見事ですね。", "10問、満点です。実に見事な集中力でした。"]
+    },
+    great: { // 8〜9問
+      y: ["ほとんど正解！ いい調子だよ！", "8割以上できてるよ、えらいえらい！"],
+      t: ["すごい、ほとんど合ってるよ！ その調子〜！", "いい感じ！ だんだんコツがつかめてきたね！"],
+      a: ["たいへん良い出来です。この調子で続けましょう。", "着実に身についていますね。"]
+    },
+    good: { // 5〜7問
+      y: ["半分以上は正解！ 続けるのがいちばんだよ！", "いいペース！ 間違えたところも、きっと力になるよ！"],
+      t: ["半分以上できたね！ ちゃんと進んでるよ〜！", "うんうん、いい感じ！ 焦らず行こうね！"],
+      a: ["悪くありませんよ。間違いは上達の種です。", "半分以上は正解です。着実に進んでいますね。"]
+    },
+    keep: { // 0〜4問
+      y: ["10問やりきったのがえらい！ 次はもっと取れるよ！", "難しかったよね。でも続けてる時点で、すごいんだよ！"],
+      t: ["10問もがんばったね！ えらいよ〜！ 次いってみよう！", "むずかしい時もあるよ。でも、やめないのが一番えらい！"],
+      a: ["10問、最後まで取り組みました。それが何よりの力になります。", "難しい日もあります。続けていれば、必ず上達しますよ。"]
+    }
+  };
   var COMMENTS = {
     50:    { y: "もう50問！ いいペースだよ、その調子！", t: "えっ、もう50問！？ すごいよ、その調子！", a: "50問、お疲れさまです。積み重ねが力になりますよ。" },
     100:   { y: "100問クリア！ もう立派な教室の生徒だね！", t: "ひゃ、100問！？ 数えてたら符を忘れちゃった！ おめでとう！", a: "100問達成ですね。続けることが、いちばんの上達です。" },
@@ -72,9 +95,12 @@
     var d = s.d[day] || (s.d[day] = {});
     var a = d[id] || (d[id] = [0, 0]);
     a[0]++; if (ok) a[1]++;
+    s.r = ((s.r || "") + (ok ? "1" : "0")).slice(-10);
     save(s);
     refresh();
-    if (MILESTONES.indexOf(before + 1) >= 0) setTimeout(function(){ showMilestone(id, before + 1); }, 500);
+    var after = before + 1;
+    if (MILESTONES.indexOf(after) >= 0) setTimeout(function(){ showMilestone(id, after); }, 500);
+    else if (after % 10 === 0) setTimeout(function(){ showPraise(id, after, s.r); }, 500);
     return g;
   }
   function reset(){ save(empty()); try { localStorage.removeItem(KEY); } catch(e) {} refresh(); }
@@ -90,6 +116,8 @@
     ".mjst-toast .tx b{display:block;font-size:.9rem;color:#9a6b00;}" +
     ".mjst-toast .tx .who{display:block;font-size:.7rem;font-weight:900;opacity:.7;margin-top:2px;}" +
     ".mjst-toast .x{position:absolute;right:4px;top:2px;font:inherit;font-size:.9rem;border:0;background:none;color:#6b5d3a;padding:6px 8px;cursor:pointer;}" +
+    ".mjst-toast.praise{border-color:#6aa84f;}" +
+    ".mjst-toast.praise .tx b{color:#2a5f1f;}" +
     "@media (prefers-reduced-motion:reduce){.mjst-toast{animation:none;}}" +
     ".mjst-streak{text-align:center;font-size:.84rem;font-weight:900;margin:6px 0 2px;line-height:1.5;}" +
     ".mjst-streak b{font-size:1.05rem;}" +
@@ -122,20 +150,31 @@
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = 0; }
     if (toast) { toast.remove(); toast = null; }
   }
-  function showMilestone(id, n){
-    var who = CAST[CAST[id] || "y"], text = (COMMENTS[n] || {})[CAST[id] || "y"];
-    if (!text || !document.body) return;
+  function openToast(who, head, text, cls, ms){
+    if (!document.body) return;
     closeToast();
     toast = document.createElement("div");
-    toast.className = "mjst-toast";
+    toast.className = "mjst-toast" + (cls ? " " + cls : "");
     toast.setAttribute("role", "status");
     toast.innerHTML =
       '<img src="' + BASE + who.img + '" alt="" width="' + who.w + '" height="' + who.h + '">' +
-      '<div class="tx"><b>🎉 教室で通算 ' + num(n) + "問 達成！</b><span class=\"who\">" + who.name + "</span>" + text + "</div>" +
+      '<div class="tx"><b>' + head + "</b><span class=\"who\">" + who.name + "</span>" + text + "</div>" +
       '<button type="button" class="x" aria-label="とじる">✕</button>';
     toast.addEventListener("click", closeToast);
     document.body.appendChild(toast);
-    toastTimer = setTimeout(closeToast, 9000);
+    toastTimer = setTimeout(closeToast, ms);
+  }
+  function showMilestone(id, n){
+    var key = CAST[id] || "y", text = (COMMENTS[n] || {})[key];
+    if (!text) return;
+    openToast(CAST[key], "🎉 教室で通算 " + num(n) + "問 達成！", text, "", 9000);
+  }
+  function showPraise(id, n, r){
+    var key = CAST[id] || "y", k = 0, len = (r || "").length;
+    for (var i = 0; i < len; i++) { if (r.charAt(i) === "1") k++; }
+    var tier = k >= 10 ? "perfect" : k >= 8 ? "great" : k >= 5 ? "good" : "keep";
+    var list = PRAISE[tier][key];
+    openToast(CAST[key], "👏 ここ" + len + "問で " + k + "問正解！", list[Math.floor(Math.random() * list.length)], "praise", 6500);
   }
 
   function streakHtml(g){
@@ -271,7 +310,7 @@
     }
   });
 
-  window.MjStats = { record: record, reset: reset, get: load, refresh: refresh, milestone: showMilestone };
+  window.MjStats = { record: record, reset: reset, get: load, refresh: refresh, milestone: showMilestone, praise: showPraise };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refresh); else refresh();
   window.addEventListener("pageshow", refresh);
 })();
