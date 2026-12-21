@@ -60,6 +60,27 @@
     gap: 28px;
   }
 
+
+  /* ---- ヤクミちゃんの麻雀教室とのつながり ---- */
+  .top-links { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .classroom-chip {
+    display: inline-block; font-size: 12px; font-weight: 900; color: var(--ink);
+    text-decoration: none; background: var(--surface); border: 2px solid var(--border);
+    border-radius: 999px; padding: 4px 12px;
+  }
+  .classroom-chip:hover { border-color: var(--felt); color: var(--felt); }
+  .classroom-card {
+    background: var(--surface); border: 2px dashed var(--border); border-radius: 14px;
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .classroom-card h2 { font-size: 1rem; margin: 0 0 6px; }
+  .classroom-card p { margin: 0 0 10px; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+  .classroom-card a {
+    display: block; text-align: center; text-decoration: none; font-weight: 900; font-size: 14px;
+    color: var(--ink); background: var(--surface-2); border: 2px solid var(--border);
+    border-radius: 12px; padding: 10px;
+  }
+
   /* ---- back link ---- */
   .back-link {
     display: inline-block;
@@ -634,7 +655,10 @@
 
 <div class="wrap">
 
-  <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
+  <div class="top-links">
+    <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
+    <a href="../mahjong-kyoshitsu/" class="classroom-chip">🏫 ヤクミちゃんの麻雀教室</a>
+  </div>
 
   <header class="hero">
     <div class="tile">🀄</div>
@@ -841,6 +865,12 @@
       <span class="lock-icon">🔒</span>
       グレードアップすると、対局履歴の記録・確認ができます。
     </div>
+  </section>
+
+  <section class="classroom-card" aria-labelledby="classroom-h">
+    <h2 id="classroom-h">🏫 点数計算に、まだ自信がない？</h2>
+    <p>精算の前に、点数が数えられると安心です。役 → 点数 → テンパネ → 実戦の順で覚えられる「ヤクミちゃんの麻雀教室」もどうぞ。</p>
+    <a href="../mahjong-kyoshitsu/">ヤクミちゃんの麻雀教室へ →</a>
   </section>
 
   <footer>

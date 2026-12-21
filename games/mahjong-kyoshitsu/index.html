@@ -96,6 +96,15 @@
   .pin-go{ display:block; width:calc(100% - 28px); margin:10px 14px 14px; font:inherit; font-weight:900; font-size:1rem; padding:12px 8px; border-radius:12px; border:0; background:var(--accent); color:#fff; box-shadow:0 3px 0 var(--accent-dark); cursor:pointer; touch-action:manipulation; }
   .intro-open-zone{ text-align:center; margin:-6px 0 10px; }
   .intro-open{ cursor:pointer; border:none; background:none; color:var(--ink); opacity:.7; font-size:.76rem; font-weight:700; text-decoration:underline; padding:4px 8px; }
+
+  /* ==== 卓で使う道具（番号なし）：うまおかさんへのつながり ==== */
+  .tool-card{ margin-top:26px; background:#fbf7ea; border:2px dashed #b9ab82; border-radius:16px; padding:12px 14px 14px; }
+  .tool-tag{ display:inline-block; font-size:.72rem; font-weight:900; color:#fff; background:var(--accent); border-radius:999px; padding:2px 10px; }
+  .tool-card h2{ font-size:1.05rem; margin:6px 0 2px; }
+  .tool-card .tool-sub{ font-size:.74rem; font-weight:700; color:var(--accent-dark); margin-bottom:6px; }
+  .tool-card p{ font-size:.82rem; line-height:1.7; margin:0 0 6px; }
+  .tool-card .tool-note{ font-size:.74rem; color:var(--accent-dark); }
+  .tool-go{ display:block; text-align:center; text-decoration:none; font-weight:900; color:#fff; background:var(--accent); border-radius:14px; padding:12px; font-size:.98rem; box-shadow:0 4px 0 var(--accent-dark); margin-top:8px; }
 </style>
 </head>
 <body>
@@ -167,6 +176,15 @@
     <div class="record" id="record4"></div>
     <a class="go" href="../016-nanten-mondaishu/">何点？問題集へ →</a>
   </section>
+
+  <div class="tool-card">
+    <span class="tool-tag">🧰 卓で使う道具</span>
+    <h2>うまおかさん 雀卓精算帳</h2>
+    <div class="tool-sub">教室を出たら、実際の卓へ（ステップ番号はなし）</div>
+    <p>対局後の素点から、ウマ・オカ・レートを自動で計算して記録します。教室で点数が分かるようになったら、友だちとの対局でどうぞ。</p>
+    <p class="tool-note">基本の精算は無料。記録・成績・グラフは合言葉で解放できます。</p>
+    <a class="tool-go" href="../umaoka-seisan/">うまおかさんを使う →</a>
+  </div>
 
   <div class="x-share-zone">
     <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xでシェアする</button>
@@ -284,7 +302,7 @@
             '<li><span class="pin-no" style="background:#c73a6b">③</span><div><b>テンパネを数える</b><span class="d">テンパネちゃんと、符を数える</span></div></li>' +
             '<li><span class="pin-no" style="background:#5a2d82">④</span><div><b>何点？問題集</b><span class="d">アンザン先生と、本番と同じ形式で実戦</span></div></li>' +
           '</ul>' +
-          '<p class="pin-note">①から順でも、好きなところからでもOK。迷ったら「どこから始める？」に答えてね。ベスト記録はこの端末に保存されます。</p>' +
+          '<p class="pin-note">①から順でも、好きなところからでもOK。迷ったら「どこから始める？」に答えてね。ベスト記録はこの端末に保存されます。教室のあとは、卓で使う「うまおかさん」（精算帳）もどうぞ。</p>' +
         '</div>' +
         '<button type="button" class="pin-go">▶ はじめる</button>' +
       '</div>';
