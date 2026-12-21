@@ -77,6 +77,25 @@
   .usage-notice .usage-title{ font-weight:bold; color:var(--accent); display:block; margin-bottom:4px; }
   .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
   .back-link-btn{ display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900; text-decoration:none; text-align:center; padding:14px 16px; border-radius:14px; margin-top:20px; box-shadow:0 4px 0 var(--accent-dark); }
+
+  /* ==== 初回ごあんない（広告のようなポップアップ） ==== */
+  .pin-wrap{ position:fixed; inset:0; z-index:9999; background:rgba(20,18,12,.72); display:flex; align-items:center; justify-content:center; padding:14px; overflow-y:auto; }
+  .pin-card{ position:relative; width:100%; max-width:360px; margin:auto; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.45); color:var(--ink); }
+  .pin-tag{ position:absolute; left:8px; top:8px; z-index:2; background:rgba(0,0,0,.62); color:#fff; font-size:.68rem; font-weight:900; padding:2px 7px; border-radius:6px; letter-spacing:.04em; }
+  .pin-img{ display:block; width:100%; aspect-ratio:1200/630; object-fit:cover; background:#eee4cc; }
+  .pin-body{ padding:12px 14px 4px; }
+  .pin-title{ font-size:1.1rem; font-weight:900; line-height:1.4; margin:0 0 6px; }
+  .pin-lead{ font-size:.84rem; line-height:1.6; margin:0 0 8px; color:var(--accent-dark); }
+  .pin-steps{ list-style:none; margin:0 0 8px; padding:0; }
+  .pin-steps li{ display:flex; gap:8px; align-items:flex-start; padding:5px 0; border-top:1px solid #eee4cc; font-size:.8rem; line-height:1.5; }
+  .pin-steps li:first-child{ border-top:0; }
+  .pin-no{ flex:none; width:1.7em; height:1.7em; border-radius:50%; color:#fff; font-weight:900; font-size:.8rem; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .pin-steps b{ display:block; font-size:.88rem; }
+  .pin-steps span.d{ color:var(--accent-dark); }
+  .pin-note{ font-size:.76rem; line-height:1.6; margin:0 0 4px; color:var(--accent-dark); }
+  .pin-go{ display:block; width:calc(100% - 28px); margin:10px 14px 14px; font:inherit; font-weight:900; font-size:1rem; padding:12px 8px; border-radius:12px; border:0; background:var(--accent); color:#fff; box-shadow:0 3px 0 var(--accent-dark); cursor:pointer; touch-action:manipulation; }
+  .intro-open-zone{ text-align:center; margin:-6px 0 10px; }
+  .intro-open{ cursor:pointer; border:none; background:none; color:var(--ink); opacity:.7; font-size:.76rem; font-weight:700; text-decoration:underline; padding:4px 8px; }
 </style>
 </head>
 <body>
@@ -84,6 +103,7 @@
   <a href="../../" class="back-link">← ゲーム一覧に戻る</a>
   <h1>ヤクミちゃんの麻雀教室</h1>
   <div class="tagline">役 → 点数 → テンパネ → 実戦。4ステップで覚える。</div>
+  <div class="intro-open-zone"><button type="button" class="intro-open" id="introOpen">ℹ️ この教室の説明を見る</button></div>
 
   <div class="guide">
     <img class="face" src="images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350">
@@ -237,6 +257,57 @@
   window.addEventListener("pageshow", renderRecords);
   renderRecords();
   renderQuiz();
+
+  // ==== 初回ごあんない：はじめて開いた時だけ、広告のようなポップアップで教室を説明する ====
+  const INTRO_KEY = "mj_portal_intro_seen";
+  let introOpen = false;
+  function introSeen(){ try{ return localStorage.getItem(INTRO_KEY) === "1"; }catch(e){ return false; } }
+  function introMark(){ try{ localStorage.setItem(INTRO_KEY, "1"); }catch(e){} }
+  function showIntro(){
+    if(introOpen) return;
+    introOpen = true;
+    const wrap = document.createElement("div");
+    wrap.className = "pin-wrap";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-label", "ヤクミちゃんの麻雀教室のごあんない");
+    wrap.innerHTML =
+      '<div class="pin-card">' +
+        '<span class="pin-tag">ごあんない</span>' +
+        '<img class="pin-img" src="og-image.png" alt="" onerror="this.style.display=\'none\'">' +
+        '<div class="pin-body">' +
+          '<p class="pin-title">ようこそ、ヤクミちゃんの麻雀教室へ！</p>' +
+          '<p class="pin-lead">麻雀の点数計算を、役 → 点数 → テンパネ → 実戦の4ステップで覚える教室です。</p>' +
+          '<ul class="pin-steps">' +
+            '<li><span class="pin-no" style="background:#3f8a2f">①</span><div><b>役を覚える</b><span class="d">ヤクミちゃんと、役カードとクイズ</span></div></li>' +
+            '<li><span class="pin-no" style="background:#27408b">②</span><div><b>点数を答える</b><span class="d">読み上げられた役から、点数を4択で（🔊音が出ます）</span></div></li>' +
+            '<li><span class="pin-no" style="background:#c73a6b">③</span><div><b>テンパネを数える</b><span class="d">テンパネちゃんと、符を数える</span></div></li>' +
+            '<li><span class="pin-no" style="background:#5a2d82">④</span><div><b>何点？問題集</b><span class="d">アンザン先生と、本番と同じ形式で実戦</span></div></li>' +
+          '</ul>' +
+          '<p class="pin-note">①から順でも、好きなところからでもOK。迷ったら「どこから始める？」に答えてね。ベスト記録はこの端末に保存されます。</p>' +
+        '</div>' +
+        '<button type="button" class="pin-go">▶ はじめる</button>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const go = wrap.querySelector(".pin-go");
+    function close(){
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      wrap.remove();
+      introOpen = false;
+      introMark();
+      window.scrollTo(0, 0);
+    }
+    function onKey(e){ if(e.key === "Escape") close(); }
+    go.addEventListener("click", close);
+    wrap.addEventListener("click", function(e){ if(e.target === wrap) close(); });
+    document.addEventListener("keydown", onKey);
+    go.focus();
+  }
+  $("introOpen").addEventListener("click", showIntro);
+  if(!introSeen()) showIntro();
 })();
 </script>
 </body>
