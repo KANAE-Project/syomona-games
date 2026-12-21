@@ -1918,7 +1918,7 @@
   if(xShareBtn){
     xShareBtn.addEventListener("click", function(){
       const nameForShare = creatureBase ? fullName() : "謎の仲間";
-      const text = "「" + nameForShare + "」を作り出しました……！\nCMなしの0秒ブラウザゲーム！";
+      const text = "「" + nameForShare + "」を作り出しました……！\n0秒ブラウザゲーム！";
       const url = "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(GAME_URL);
       window.open(url, "_blank", "noopener");
     });

@@ -727,9 +727,11 @@
   });
   $("nextBtn").addEventListener("click", function(){
     if(quiz.idx >= TOTAL - 1){ showResult(); return; }
-    quiz.idx++;
-    showQuestion();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    (window.SeriesAd?SeriesAd.gate:function(f){f();})(function(){
+      quiz.idx++;
+      showQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
   });
 
   // ==== Xシェア（window.open方式：広告ブロック拡張機能によるリンク非表示を避けるため） ====
@@ -740,7 +742,7 @@
     } else {
       text += "耳だけで点数計算に挑戦中🀄";
     }
-    text += "\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ";
+    text += "\n0秒ブラウザゲーム！\n#しょーもなゲームズ";
     if(GAME_URL){ text += "\n" + GAME_URL; }
     window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
   });
@@ -771,6 +773,7 @@
   $("unlockBtn").addEventListener("click", function(){
     const val = $("passwordInput").value.trim();
     if(val === PASSWORD || val === MASTER_PASSWORD){
+      if(val === MASTER_PASSWORD && window.SeriesAd) SeriesAd.off();
       safeSet(STORAGE_KEY, "1");
       safeSet(GRADE_OFF_KEY, "0");
       setUnlocked();
@@ -780,6 +783,7 @@
   });
 })();
 </script>
+<script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>

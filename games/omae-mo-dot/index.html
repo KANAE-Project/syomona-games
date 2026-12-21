@@ -737,7 +737,7 @@
   const xShareBtn = document.getElementById("xShareBtn");
   if(xShareBtn){
     xShareBtn.addEventListener("click", function(){
-      const text = "画像をドット化されてしまった…\nCMなしの0秒ブラウザゲーム！";
+      const text = "画像をドット化されてしまった…\n0秒ブラウザゲーム！";
       const url = "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(GAME_URL);
       window.open(url, "_blank", "noopener");
     });

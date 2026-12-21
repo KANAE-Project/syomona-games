@@ -850,7 +850,7 @@
     var t = match.total, played = match.round > 1 || state === 'over';
     var NL = String.fromCharCode(10);
     var head = 'カードバトラー★ケン2 ～お前のターンもある～';
-    var text = head + NL + (played ? t[0] + '対' + t[1] + 'で対戦中！' + NL : '') + 'CMなしの0秒ブラウザゲーム！';
+    var text = head + NL + (played ? t[0] + '対' + t[1] + 'で対戦中！' + NL : '') + '0秒ブラウザゲーム！';
     window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(GAME_URL), '_blank', 'noopener');
   });
 

@@ -2494,9 +2494,13 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
       if(quiz.finished) showResult(); else finishQuiz();
       return;
     }
-    quiz.view++;
-    quiz.at = Math.max(quiz.at, quiz.view);
-    showHand();
+    const advance = function(){
+      quiz.view++;
+      quiz.at = Math.max(quiz.at, quiz.view);
+      showHand();
+    };
+    // 見返し中（すでに解いた問題を見ている時）は広告なし。新しい問題へ進む時だけ
+    if(quiz.view >= quiz.at) (window.SeriesAd?SeriesAd.gate:function(f){f();})(advance); else advance();
   }
   function navHtml(){
     const last = quiz.view === quiz.list.length - 1;
@@ -3112,6 +3116,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   $("unlockBtn").addEventListener("click", function(){
     const val = $("passwordInput").value.trim();
     if(val === PASSWORD || val === MASTER_PASSWORD){
+      if(val === MASTER_PASSWORD && window.SeriesAd) SeriesAd.off();
       safeSet(STORAGE_KEY, "1");
       safeSet(GRADE_OFF_KEY, "0");
       $("gradeMsg").textContent = "";
@@ -3130,7 +3135,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
     } else {
       text += "麻雀の役を修行中🀄";
     }
-    text += "\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
+    text += "\n0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
     window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
   });
 
@@ -3138,6 +3143,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   refreshGrade();
 })();
 </script>
+<script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>

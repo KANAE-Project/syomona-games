@@ -1165,8 +1165,10 @@ var TpEngine = (function(){
   }
   function goNextHand(){
     if(quiz.idx >= quiz.list.length - 1){ clearTimeout(quiz.timer); showResult(); return; }
-    quiz.idx++;
-    showHand();
+    (window.SeriesAd?SeriesAd.gate:function(f){f();})(function(){
+      quiz.idx++;
+      showHand();
+    });
   }
 
   function answer(val){
@@ -1294,11 +1296,12 @@ var TpEngine = (function(){
     } else {
       text += "何段階テンパネするか修行中🀄";
     }
-    text += "\nCMなしの0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
+    text += "\n0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
     window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
   });
 })();
 </script>
+<script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>
