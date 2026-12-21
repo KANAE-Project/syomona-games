@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Excelのマクロ（VBA）が怖い人のための、コードを読む前の入門。VBAは「通訳」だと分かると、少し怖くなくなります。">
+<title>VBAってなに？通訳教室（前編）</title>
+<style>
+:root{
+  --accent:#24407a;      /* 通訳さんの紺 */
+  --accent2:#e8a31c;     /* 差し色の琥珀 */
+  --bg:#f4f1ea;
+  --card:#fffdf8;
+  --ink:#2b2b2b;
+  --ok:#2f8f4e;
+  --ng:#c0392b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"BIZ UDPGothic","Yu Gothic","Hiragino Sans",Meiryo,sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:480px;margin:0 auto;padding:12px 14px 40px}
+.sample-banner{background:#fff3cd;border:1px solid #e6c75a;border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:10px}
+h1{font-size:18px;margin:6px 0 2px;color:var(--accent)}
+.sub{font-size:12px;color:#666;margin:0 0 10px}
+.dots{display:flex;gap:6px;margin:8px 0 14px}
+.dots i{flex:1;height:6px;border-radius:3px;background:#d9d4c7}
+.dots i.on{background:var(--accent)}
+.dots i.done{background:var(--accent2)}
+.guide{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.face{flex:0 0 54px;height:54px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.bubble{position:relative;background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:9px 12px;font-size:15px;flex:1}
+.bubble:before{content:"";position:absolute;left:-9px;top:16px;border:7px solid transparent;border-right-color:var(--accent);border-left:0}
+.bubble b{color:var(--accent)}
+.name{font-size:11px;color:#666;margin-top:2px;text-align:center}
+.card{background:var(--card);border:1px solid #ddd6c4;border-radius:12px;padding:12px;margin:10px 0}
+button.btn{appearance:none;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;padding:10px 16px;font-family:inherit;cursor:pointer;min-height:44px}
+button.btn.sub2{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+button.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hidden{display:none!important}
+/* terminal */
+.term{background:#0c0c0c;color:#ddd;font-family:Consolas,"MS Gothic",monospace;font-size:12.5px;line-height:1.5;border-radius:8px;padding:10px;min-height:170px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.term .err{color:#ff8b8b}
+.termform{display:flex;gap:6px;margin-top:8px}
+.termform input{flex:1;min-width:0;font-size:16px;font-family:Consolas,"MS Gothic",monospace;padding:8px;border:2px solid #333;border-radius:8px;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px dashed var(--accent);background:#fff;color:var(--accent);border-radius:16px;padding:4px 10px;font-size:12px;font-family:Consolas,monospace;cursor:pointer}
+/* timeline */
+.tl{border-left:4px solid var(--accent2);padding:2px 0 2px 12px;min-height:150px}
+.tl .year{font-size:30px;font-weight:bold;color:var(--accent);line-height:1.1}
+.tl .head{font-size:16px;font-weight:bold;margin:2px 0}
+.tl .txt{font-size:14px}
+.tl .tag{display:inline-block;font-size:11px;background:var(--accent2);color:#fff;border-radius:4px;padding:0 6px;margin-bottom:4px}
+.tlmini{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.tlmini span{font-size:11px;border:1px solid #cfc8b4;border-radius:10px;padding:0 7px;color:#777;background:#fff}
+.tlmini span.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* mini sheet */
+.mini-sheet{display:grid;grid-template-columns:30px 1fr;border:1px solid #bbb;font-size:13px;margin-top:8px;background:#fff}
+.mini-sheet div{border:1px solid #ddd;padding:3px 6px;min-height:28px}
+.mini-sheet .hd{background:#eee;text-align:center;color:#666}
+.mini-sheet .cell{transition:background .2s}
+.mini-sheet .cell.flash{background:#fff1b8}
+.mini-sheet .cell.sel{outline:3px solid var(--accent);outline-offset:-3px}
+/* record demo */
+.codebox{background:#1d2433;color:#e8e8e8;font-family:Consolas,"MS Gothic",monospace;font-size:12.5px;line-height:1.7;border-radius:8px;padding:8px 10px;margin-top:8px;min-height:92px;word-break:break-all}
+.codebox .ph{color:#8a93a8}
+.codebox .ln{padding:0 4px;border-radius:3px}
+.codebox .ln.cur{background:var(--accent2);color:#1d2433}
+.acts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.acts button{text-align:left;font-size:14px;padding:8px 10px;min-height:40px}
+.rec-dot{color:#e03a3a}
+/* chain */
+.chain{display:flex;flex-direction:column;gap:0}
+.layer{border:2px solid #cfc8b4;border-radius:10px;padding:8px 10px;background:#fff;transition:.25s;position:relative}
+.layer .lt{font-size:12px;color:#777}
+.layer .lc{font-size:14px;font-family:Consolas,"MS Gothic",monospace;word-break:break-all}
+.layer.act{border-color:var(--accent2);background:#fff6df;transform:scale(1.02);box-shadow:0 3px 10px rgba(232,163,28,.35)}
+.arrow{text-align:center;font-size:18px;color:#b3ad9a;line-height:1.1;padding:2px 0}
+/* compat */
+.hub{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 10px}
+.hub .core{flex:0 0 100%;text-align:center;font-weight:bold;color:#fff;background:var(--accent);border-radius:10px;padding:8px}
+.app{border:2px solid var(--accent);background:#fff;color:var(--accent);border-radius:12px;padding:8px 12px;font-size:14px;font-family:inherit;cursor:pointer;min-height:44px}
+.app.seen{background:#fff6df;border-color:var(--accent2)}
+.app.cur{background:var(--accent);color:#fff}
+.appinfo{min-height:68px;font-size:14px;background:#fff;border:1px dashed #cfc8b4;border-radius:8px;padding:8px 10px}
+.warn{background:#fff6df;border-left:4px solid var(--accent2);padding:6px 10px;font-size:13px;margin-top:10px;border-radius:4px}
+/* quiz */
+.q{font-size:15px;font-weight:bold;margin:0 0 8px}
+.ans{display:flex;gap:10px}
+.ans button{flex:1;font-size:22px;padding:10px;border:2px solid var(--accent);background:#fff;border-radius:10px;cursor:pointer;min-height:48px;font-family:inherit}
+.ans button.picked-ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.ans button.picked-ng{background:var(--ng);color:#fff;border-color:var(--ng)}
+.exp{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:8px}
+.exp.ok{background:#e4f4ea}
+.exp.ng{background:#fbe6e3}
+.result{text-align:center;font-size:20px;font-weight:bold;color:var(--accent)}
+.note{font-size:11px;color:#777;margin-top:10px}
+footer{font-size:11px;color:#777;margin-top:26px;border-top:1px solid #d9d4c7;padding-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sample-banner">🧪 <b>準備中の試作版</b>：通訳さんの絵は仮（絵文字）です。検索には出ない設定にしています。</div>
+  <h1>VBAってなに？通訳教室（前編）</h1>
+  <p class="sub">コードの話の手前。「なぜ動くのか」を、通訳さんと一緒に。</p>
+  <div class="dots" id="dots"></div>
+
+  <!-- 0 はじめに -->
+  <section data-screen="0">
+    <div class="guide"><div><div class="face">🎧</div><div class="name">通訳さん</div></div>
+      <div class="bubble">はじめまして。<b>通訳</b>です。人間の言葉と、コンピュータの言葉の間に立つのが仕事です。<br><br>
+      会社のExcelに「マクロ」が付いていて、ちょっと怖い…という方、多いんです。大丈夫。<b>コードを読む前に、まず私が何者なのか</b>を、5分でお話しします。</div></div>
+    <div class="row"><button class="btn" data-next>はじめる ▶</button></div>
+  </section>
+
+  <!-- 1 疑似コマンドプロンプト -->
+  <section data-screen="1" class="hidden">
+    <div class="guide"><div><div class="face">🎧</div><div class="name">通訳さん</div></div>
+      <div class="bubble" id="b1">むかしのコンピュータには、<b>マウスがありませんでした</b>。命令は、<b>文字で打ち込んで</b>伝えていたんです。ちょっとやってみましょう。まず、フォルダの中身を見る命令 <b>dir</b> をどうぞ。</div></div>
+    <div class="card">
+      <div class="term" id="term"></div>
+      <form class="termform" id="termform" autocomplete="off">
+        <input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ここに命令を打つ" aria-label="命令">
+        <button class="btn" type="submit">実行</button>
+      </form>
+      <div class="chips" id="chips"></div>
+      <div class="note">※画面はイメージです。実際のWindowsのコマンドプロンプトとは細部が違うことがあります。</div>
+    </div>
+    <div class="row"><button class="btn hidden" id="next1" data-next>つぎへ ▶</button></div>
+  </section>
+
+  <!-- 2 年表 -->
+  <section data-screen="2" class="hidden">
+    <div class="guide"><div><div class="face">🎧</div><div class="name">通訳さん</div></div>
+      <div class="bubble" id="b2"></div></div>
+    <div class="card">
+      <div class="tlmini" id="tlmini"></div>
+      <div class="tl" id="tl"></div>
+      <div class="row"><button class="btn sub2" id="tlprev">◀ もどる</button><button class="btn" id="tlnext">つぎの年へ ▶</button></div>
+    </div>
+    <div class="row"><button class="btn hidden" id="next2" data-next>つぎへ ▶</button></div>
+  </section>
+
+  <!-- 3 マクロの記録 -->
+  <section data-screen="3" class="hidden">
+    <div class="guide"><div><div class="face">🎧</div><div class="name">通訳さん</div></div>
+      <div class="bubble" id="b3"></div></div>
+    <div class="card">
+      <div class="mini-sheet"><div class="hd"></div><div class="hd">A</div><div class="hd">1</div><div class="cell" id="r1"></div></div>
+      <div class="codebox" id="code"></div>
+      <div class="acts hidden" id="acts"></div>
+      <div class="row">
+        <button class="btn" id="recStart"><span class="rec-dot">●</span> 記録を始める</button>
+        <button class="btn hidden" id="recStop">■ 記録を止める</button>
+        <button class="btn hidden" id="recPlay">▶ マクロを実行（1行ずつ）</button>
+        <button class="btn sub2 hidden" id="recReset">もう一度</button>
+      </div>
+      <div class="note">※実際に記録されるコードは、もっと長くなることがあります。ここでは分かりやすく短くしています。</div>
+    </div>
+    <div class="row"><button class="btn hidden" id="next3" data-next>つぎへ ▶</button></div>
+  </section>
+
+  <!-- 4 通訳の連鎖 -->
+  <section data-screen="4" class="hidden">
+    <div class="guide"><div><div class="face">🎧</div><div class="name">通訳さん</div></div>
+      <div class="bubble">ExcelでVBAが動く時、実は<b>通訳が何人も連なって</b>います。「A1に『こんにちは』と書いて」という頼みが、どう伝わるか見てみましょう。</div></div>
+    <div class="card">
+      <div class="chain" id="chain">
+        <div class="layer" data-l="0"><div class="lt">① あなた（人間の言葉）</div><div class="lc">A1に「こんにちは」と書いて</div></div>
+        <div class="arrow">▼ 通訳さん（VBA）が訳す</div>
+        <div class="layer" data-l="1"><div class="lt">② VBA（命令の文章）</div><div class="lc">Range("A1").Value = "こんにちは"</div></div>
+        <div class="arrow">▼ Excelが受け取る</div>
+        <div class="layer" data-l="2"><div class="lt">③ Excel</div><div class="lc">セルA1の中身を書きかえる</div></div>
+        <div class="arrow">▼ Windowsに頼む</div>
+        <div class="layer" data-l="3"><div class="lt">④ Windows</div><div class="lc">画面に文字を表示する</div></div>
+      </div>
+      <div class="mini-sheet"><div class="hd"></div><div class="hd">A</div><div class="hd">1</div><div class="cell" id="a1"></div></div>
+      <div class="row"><button class="btn" id="play">▶ 伝えてみる</button><button class="btn sub2" id="reset">もう一度</button></div>
+      <div class="note">※実際はもっと細かい段階があります。「通訳」はたとえ話です。</div>
+    </div>
+    <div class="guide hidden" id="g4"><div><div class="face">🎧</div></div>
+      <div class="bubble">ね、<b>あなたの頼みは、Excelの中の通訳（VBA）が訳している</b>だけなんです。マクロの正体は、その<b>頼みの文章</b>。怖いものではありません。</div></div>
+    <div class="row"><button class="btn hidden" id="next4" data-next>つぎへ ▶</button></div>
+  </section>
+
+  <!-- 5 相性 -->
+  <section data-screen="5" class="hidden">
+    <div class="guide"><div><div class="face">🎧</div><div class="name">通訳さん</div></div>
+      <div class="bubble">VBAは<b>Microsoftが作った通訳</b>です。会社のWindowsパソコンには、同じMicrosoftのソフトがたくさん入っていますよね。<b>1人の通訳で、まとめて動かせる</b>のが強みです。気になるものをタップしてください。</div></div>
+    <div class="card">
+      <div class="hub">
+        <div class="core">🎧 VBA（Excelの中に住む通訳）</div>
+        <button class="app" data-app="excel">Excel</button>
+        <button class="app" data-app="word">Word</button>
+        <button class="app" data-app="outlook">Outlook</button>
+        <button class="app" data-app="ppt">PowerPoint</button>
+        <button class="app" data-app="files">ファイル・フォルダ</button>
+      </div>
+      <div class="appinfo" id="appinfo">↑ タップすると、ExcelのVBAからできることの例が出ます。</div>
+      <div class="warn">⚠️ そのパソコンに入っているソフトだけが対象です。会社の設定で制限されていることや、対応していない版もあります。迷ったら、情報システム担当に確認しましょう。</div>
+    </div>
+    <div class="row"><button class="btn hidden" id="next5" data-next>つぎへ ▶</button></div>
+  </section>
+
+  <!-- 6 クイズ -->
+  <section data-screen="6" class="hidden">
+    <div class="guide"><div><div class="face">🎧</div><div class="name">通訳さん</div></div>
+      <div class="bubble">最後に○×クイズです。会社のパソコンで、<b>VBAがどこで動くのか</b>、<b>触る前に気をつけること</b>を確かめましょう。</div></div>
+    <div id="quiz"></div>
+    <div class="card result hidden" id="res"></div>
+  </section>
+
+  <footer>
+    Microsoft、Excel、Windowsは、米国Microsoft Corporationの商標または登録商標です。このサイトは非公式の学習用サイトで、Microsoft社とは関係ありません。
+  </footer>
+</div>
+
+<script>
+(function(){
+  var TOTAL=7, cur=0;
+  var dots=document.getElementById('dots');
+  for(var i=0;i<TOTAL;i++){dots.appendChild(document.createElement('i'));}
+  function $(id){return document.getElementById(id);}
+  function show(n){
+    cur=n;
+    document.querySelectorAll('[data-screen]').forEach(function(s){s.classList.toggle('hidden', +s.dataset.screen!==n);});
+    [].forEach.call(dots.children,function(d,i){d.className = i<n?'done':(i===n?'on':'');});
+    window.scrollTo(0,0);
+    if(n===2) tlInit();
+    if(n===3) recReset();
+  }
+  document.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){show(cur+1);});});
+
+  /* ---------- 1: 疑似コマンドプロンプト ---------- */
+  var term=$('term'), cmd=$('cmd');
+  var files=[['2026/12/22  09:10','28,672','uriage.xlsx'],['2026/12/22  09:12','11,264','seikyu.xlsx']];
+  var step=0;
+  var PROMPT='C:\\work>';
+  function pad(s,n){s=String(s);while(s.length<n)s=' '+s;return s;}
+  function out(t,cls){
+    var d=document.createElement('div'); if(cls)d.className=cls; d.textContent=t; term.appendChild(d); term.scrollTop=term.scrollHeight;
+  }
+  function dirOut(){
+    out(' C:\\work のディレクトリ');
+    out('');
+    files.forEach(function(f){out(f[0]+' '+pad(f[1],10)+' '+f[2]);});
+    out(pad(files.length,16)+' 個のファイル');
+  }
+  out('（むかしの黒い画面のイメージ）');
+  out('');
+  var chips=$('chips');
+  function setChips(list){
+    chips.innerHTML='';
+    list.forEach(function(c){
+      var b=document.createElement('span'); b.className='chip'; b.textContent=c; b.addEventListener('click',function(){cmd.value=c;cmd.focus();});
+      chips.appendChild(b);
+    });
+  }
+  setChips(['dir']);
+  function say(html){$('b1').innerHTML=html;}
+  $('termform').addEventListener('submit',function(e){
+    e.preventDefault();
+    var raw=cmd.value.trim().replace(/\s+/g,' '); cmd.value='';
+    if(!raw)return;
+    out(PROMPT+raw);
+    var low=raw.toLowerCase();
+    if(low==='dir'){
+      dirOut();
+      if(step===0){
+        step=1; setChips(['copy uriage.xlsx uriage_bak.xlsx']);
+        say('フォルダの中身が出ましたね。次は、<b>uriage.xlsx</b> のコピーを作る命令です。<br><b>copy uriage.xlsx uriage_bak.xlsx</b><br>（コピー元、コピー先の順です。空白も大事です）');
+      }
+    }else if(low==='copy uriage.xlsx uriage_bak.xlsx'){
+      if(step===0){
+        out('先に dir で、ファイルの名前を確認しましょう。','err');
+        return;
+      }
+      if(step===1){
+        files.push(['2026/12/22  09:20','28,672','uriage_bak.xlsx']);
+        out('        1 個のファイルをコピーしました。');
+        step=2; setChips(['dir','copyy uriage.xlsx']);
+        say('できました！これが<b>「命令を文字で伝える」</b>ということです。<br><br>ためしに、わざと間違えてみてください。<b>copyy uriage.xlsx</b>（yを1個多く）や、dir をもう一度でもOKです。<b>1文字でも違うと、コンピュータは通じません。気を利かせてはくれないんです。</b>');
+        $('next1').classList.remove('hidden');
+      }else{
+        out('        1 個のファイルをコピーしました。');
+      }
+    }else{
+      var first=raw.split(' ')[0];
+      out("'"+first+"' は、内部コマンドまたは外部コマンド、操作可能なプログラムまたはバッチ ファイルとして認識されていません。",'err');
+      if(step===2){
+        say('ほらね、<b>通じません</b>。これが昔の「コンピュータとのお付き合い」でした。<br><br>いまも <b>コマンドプロンプト</b> は Windows に残っていて、スタートメニューで検索すると開けます。<b>「つぎへ」</b>で、マウスの登場を見に行きましょう。');
+      }
+    }
+  });
+
+  /* ---------- 2: 年表 ---------- */
+  var TL=[
+    {y:'1968',h:'マウスが、はじめてお披露目される',t:'研究者のエンゲルバートさんが、デモで公開しました。この時点ではまだ、一般の机の上には来ていません。',c:'「文字で打つ」以外の道が、研究室で生まれました。'},
+    {y:'1975',h:'Microsoft 創業',t:'最初の製品は、BASICという「命令を書く言葉」を動かすための通訳ソフトでした。',c:'通訳の仕事は、Microsoftの原点なんです。'},
+    {y:'1981',h:'MS-DOS（文字で命令するPC）',t:'パソコンの多くは、さきほど体験した黒い画面で動かしていました。',c:'さっきの dir や copy の時代ですね。'},
+    {y:'1985',h:'Windows 1.0',t:'マウスで操作する画面（GUI）が、Windowsの形で登場しました。',c:'クリックも、裏では命令に訳されています（たとえ話です）。'},
+    {y:'1987',h:'Windows版Excelの登場',t:'Windowsの上で動く表計算ソフトとして、Excelがやってきました。（Excel自体は、1985年にMac版が先に出ています）',c:'ここから、表を「マウスで」触る時代が本格化します。'},
+    {y:'1993',h:'ExcelでVBAが使えるように',t:'Excel 5.0で、VBAが使えるようになりました。「操作を言葉で伝える」ことが、Excelの中に戻ってきたんです。',c:'あなたの会社のマクロの、ご先祖さまです。'}
+  ];
+  var ti=0;
+  function tlInit(){ti=0;tlRender();$('next2').classList.add('hidden');
+    $('b2').innerHTML='ここで、少し歴史のお話を。<b>「つぎの年へ」</b>を押して、1つずつ見ていきましょう。';}
+  function tlRender(){
+    var d=TL[ti];
+    $('tl').innerHTML='<span class="tag">'+(ti+1)+' / '+TL.length+'</span><div class="year">'+d.y+'</div><div class="head">'+d.h+'</div><div class="txt">'+d.t+'</div><div class="txt" style="margin-top:6px;color:#24407a">🎧 '+d.c+'</div>';
+    var m=$('tlmini'); m.innerHTML='';
+    TL.forEach(function(x,i){var s=document.createElement('span'); s.textContent=x.y; if(i===ti)s.className='on'; m.appendChild(s);});
+    $('tlprev').disabled = ti===0;
+    var last = ti===TL.length-1;
+    $('tlnext').disabled = last;
+    if(last){
+      $('next2').classList.remove('hidden');
+      $('b2').innerHTML='つまり、<b>「人が文字で命令する」→「マウスで楽にする」→「Excelの中で、また言葉で伝える（VBA）」</b>と、ぐるっと一周したんです。あなたの頼みを、Excelに通訳するために。';
+    }
+  }
+  $('tlnext').addEventListener('click',function(){if(ti<TL.length-1){ti++;tlRender();}});
+  $('tlprev').addEventListener('click',function(){if(ti>0){ti--;tlRender();}});
+
+  /* ---------- 3: マクロの記録＝通訳の議事録 ---------- */
+  var REC=[
+    {label:'① A1をクリックして「売上」と入力する',lines:[['Range("A1").Select','sel'],['ActiveCell.FormulaR1C1 = "売上"','text']]},
+    {label:'② 文字を太字にする',lines:[['Selection.Font.Bold = True','bold']]},
+    {label:'③ セルを黄色で塗る',lines:[['Selection.Interior.Color = 65535','fill']]}
+  ];
+  var r1=$('r1'), code=$('code'), acts=$('acts'), recNext=0, playing3=false;
+  function clearSheet(){r1.className='cell'; r1.textContent=''; r1.style.fontWeight=''; r1.style.background='';}
+  function fx(n){
+    if(n==='sel') r1.classList.add('sel');
+    if(n==='text') r1.textContent='売上';
+    if(n==='bold') r1.style.fontWeight='bold';
+    if(n==='fill') r1.style.background='#ffeb3b';
+  }
+  function b3(html){$('b3').innerHTML=html;}
+  function recReset(){
+    if(playing3)return;
+    clearSheet(); recNext=0;
+    code.innerHTML='<span class="ph">（まだ記録していません）</span>';
+    acts.innerHTML=''; acts.classList.add('hidden');
+    $('recStart').classList.remove('hidden'); $('recStop').classList.add('hidden');
+    $('recPlay').classList.add('hidden'); $('recReset').classList.add('hidden');
+    $('next3').classList.add('hidden');
+    b3('Excelの「マクロの記録」は、あなたの操作を<b>文章に書き起こしてくれる通訳</b>です。会議の<b>議事録</b>のようなものですね。<br><br>記録を始めて、3つの操作をしてみましょう。');
+  }
+  $('recStart').addEventListener('click',function(){
+    $('recStart').classList.add('hidden');
+    code.innerHTML='<span class="ph">（記録中… 操作すると、ここに文章が増えていきます）</span>';
+    acts.classList.remove('hidden'); acts.innerHTML='';
+    REC.forEach(function(a,i){
+      var b=document.createElement('button'); b.className='btn sub2'; b.textContent=a.label; b.disabled=(i!==0);
+      b.addEventListener('click',function(){
+        if(i!==recNext)return;
+        if(recNext===0) code.innerHTML='';
+        a.lines.forEach(function(l){
+          var d=document.createElement('div'); d.className='ln'; d.textContent=l[0]; code.appendChild(d); fx(l[1]);
+        });
+        b.disabled=true; recNext++;
+        var nb=acts.children[recNext]; if(nb) nb.disabled=false;
+        if(recNext===REC.length){ $('recStop').classList.remove('hidden'); b3('3つとも記録されました。<b>操作が、そのまま文章になっています</b>。「■ 記録を止める」を押してください。'); }
+        else b3('ほら、<b>操作が1つ文章になりました</b>。次の操作もどうぞ。');
+      });
+      acts.appendChild(b);
+    });
+    b3('記録中です。下の操作を、<b>上から順に</b>押してみてください。');
+  });
+  $('recStop').addEventListener('click',function(){
+    $('recStop').classList.add('hidden'); acts.classList.add('hidden');
+    clearSheet();
+    $('recPlay').classList.remove('hidden'); $('recReset').classList.remove('hidden');
+    b3('記録できました。黒い箱の文章が、さっきの操作の<b>議事録</b>です。<br>シートは空に戻しました。この議事録を<b>上から1行ずつ</b>再生してみましょう。');
+  });
+  $('recPlay').addEventListener('click',function(){
+    if(playing3)return; playing3=true; clearSheet();
+    var lines=code.querySelectorAll('.ln'), flat=[];
+    REC.forEach(function(a){a.lines.forEach(function(l){flat.push(l[1]);});});
+    var i=0;
+    (function tick(){
+      lines.forEach(function(l,k){l.classList.toggle('cur',k===i);});
+      fx(flat[i]);
+      i++;
+      if(i<lines.length){ setTimeout(tick,900); }
+      else{ setTimeout(function(){
+        lines.forEach(function(l){l.classList.remove('cur');});
+        playing3=false;
+        b3('同じ結果になりました。<b>マクロを動かすとは、議事録を上から順に読み上げて、Excelにやらせているだけ</b>なんです。<br><br>ちなみに <b>Select</b> は「そこを選んだ」という記録です。次の「つぎへ」で、この文章がどう伝わるのかを見ます。');
+        $('next3').classList.remove('hidden');
+      },700); }
+    })();
+  });
+  $('recReset').addEventListener('click',recReset);
+
+  /* ---------- 4: 通訳の連鎖 ---------- */
+  var layers=document.querySelectorAll('.layer'), a1=$('a1'), playing=false;
+  function resetChain(){
+    layers.forEach(function(l){l.classList.remove('act');}); a1.textContent=''; a1.classList.remove('flash');
+    $('g4').classList.add('hidden');
+  }
+  $('reset').addEventListener('click',function(){if(!playing)resetChain();});
+  $('play').addEventListener('click',function(){
+    if(playing)return; playing=true; resetChain();
+    var i=0;
+    (function tick(){
+      layers.forEach(function(l,k){l.classList.toggle('act',k===i);});
+      if(i===3){
+        setTimeout(function(){
+          a1.textContent='こんにちは'; a1.classList.add('flash');
+          $('g4').classList.remove('hidden');
+          $('next4').classList.remove('hidden');
+          playing=false;
+        },700);
+        return;
+      }
+      i++; setTimeout(tick,900);
+    })();
+  });
+
+  /* ---------- 5: 相性 ---------- */
+  var APPS={
+    excel:'<b>Excel</b>：表の集計、並べ替え、色つけ…いつもの作業を、ボタン1つで自動にできます。',
+    word:'<b>Word</b>：Excelの宛名一覧から、1人ずつの案内文書をつくる、といった自動化ができます。',
+    outlook:'<b>Outlook</b>：Excelの一覧から、メールの下書きをまとめてつくる、といった使い方があります。（Outlookは、対応していない版もあります）',
+    ppt:'<b>PowerPoint</b>：Excelで作ったグラフや表を、スライドに貼りつける、といった自動化ができます。',
+    files:'<b>ファイル・フォルダ</b>：フォルダの中のファイル名を一覧にする、ファイルをコピー・移動する、といったWindowsの操作も頼めます。'
+  };
+  var seen={};
+  document.querySelectorAll('.app').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.app').forEach(function(x){x.classList.remove('cur');});
+      b.classList.add('cur','seen'); seen[b.dataset.app]=true;
+      $('appinfo').innerHTML=APPS[b.dataset.app];
+      if(Object.keys(seen).length>=3) $('next5').classList.remove('hidden');
+    });
+  });
+
+  /* ---------- 6: クイズ ---------- */
+  var Q=[
+    {q:'ネットからダウンロードしたExcelファイルのマクロは、開いた瞬間に動き出す？',a:false,
+     e:'Windows版のOfficeでは、インターネット由来のファイルのマクロは<b>既定でブロック</b>されます（ワンクリックでは有効にできません）。あなたを守る仕組みです。出どころの確かなファイルだけ、社内のルールに従って扱いましょう。'},
+    {q:'ブラウザで開く「Web版Excel」でも、VBAのマクロは動く？',a:false,
+     e:'Web版ExcelはVBAに<b>対応していません</b>。ファイルを開くことはできますが、マクロは動かず、ファイルの中に残ったままです。VBAは、パソコンにインストールした<b>デスクトップ版Excel</b>の中の通訳です（Windows版が、いちばん機能がそろっています）。'},
+    {q:'同じMicrosoftのソフトだから、ExcelのVBAから、WordやOutlookを動かすこともできる？',a:true,
+     e:'<b>できます</b>（そのパソコンにWordやOutlookが入っていれば。対応していない版もあります）。ExcelからOutlookのメールを作る、といった自動化が定番です。これが「Windowsの会社PCと相性がいい」理由のひとつです。'},
+    {q:'マクロを実行したあと、Ctrl+Z（元に戻す）で、実行前の状態に戻せる？',a:false,
+     e:'多くの場合、<b>戻せません</b>。だから、マクロを触る前・動かす前は、<b>必ずファイルのコピーを作りましょう</b>（さっきの copy の出番です）。コピーさえあれば、失敗しても怖くありません。'}
+  ];
+  var qi=0, score=0, quiz=$('quiz');
+  function qRender(){
+    var d=Q[qi];
+    quiz.innerHTML='<div class="card"><p class="q">Q'+(qi+1)+'. '+d.q+'</p><div class="ans"><button data-v="1">⭕</button><button data-v="0">❌</button></div><div id="qe"></div></div>';
+    quiz.querySelectorAll('.ans button').forEach(function(b){
+      b.addEventListener('click',function(){
+        var v=b.dataset.v==='1', ok=(v===d.a); if(ok)score++;
+        quiz.querySelectorAll('.ans button').forEach(function(x){x.disabled=true;});
+        b.classList.add(ok?'picked-ok':'picked-ng');
+        var e=$('qe');
+        e.innerHTML='<div class="exp '+(ok?'ok':'ng')+'"><b>'+(ok?'⭕ 正解！':'❌ ざんねん')+'</b><br>'+d.e+'</div><div class="row"><button class="btn" id="qn">'+(qi<Q.length-1?'つぎの問題 ▶':'結果を見る ▶')+'</button></div>';
+        $('qn').addEventListener('click',function(){
+          if(qi<Q.length-1){qi++;qRender();}else{qEnd();}
+        });
+      });
+    });
+  }
+  function qEnd(){
+    quiz.innerHTML='';
+    var r=$('res'); r.classList.remove('hidden');
+    r.innerHTML='🎧 '+score+' / '+Q.length+' 問 正解<div style="font-size:14px;font-weight:normal;color:#2b2b2b;margin-top:8px;text-align:left">おつかれさまでした。マクロの正体は、<b>「Excelの中の通訳に、頼みごとを文章で伝えるもの」</b>。<br><br>まとめると、<br>・触る前に、<b>ファイルのコピー</b>を作る<br>・マクロは<b>議事録（文章）</b>。読むだけなら壊れません<br>・出どころ不明のファイルのマクロは、有効にしない<br><br>次の教室では、その文章を<b>1行ずつ読んで</b>みましょう。壊さず、安全に。<br><span style="color:#777;font-size:12px">（後編は準備中です）</span></div><div class="row" style="justify-content:center"><button class="btn sub2" id="again">最初からもう一度</button></div>';
+    $('again').addEventListener('click',function(){location.reload();});
+  }
+  qRender();
+
+  show(0);
+})();
+</script>
+</body>
+</html>
