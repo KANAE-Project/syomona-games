@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>何点？問題集｜しょーもなゲームズ</title>
-<meta name="description" content="アガリ手と場の情報だけで「何点？」を答える、本番と同じ形式の点数計算問題集。ふつう・むずい・激ムズの3コース。案内役はアンザンさん">
+<meta name="description" content="アガリ手と場の情報だけで「何点？」を答える、本番と同じ形式の点数計算問題集。ふつう・むずい・激ムズの3コース。案内役はアンザン先生">
 <meta property="og:title" content="何点？問題集｜しょーもなゲームズ">
 <meta property="og:description" content="アガリ手と場の情報だけで「何点？」を答える点数計算の問題集。激ムズ…のはずが、実は麻雀の通常運転">
 <meta property="og:type" content="website">
@@ -273,7 +273,7 @@
   .pay-line{ margin-top:2px; }
   .level-note{ font-size:.72rem; line-height:1.6; opacity:.85; text-align:center; margin:2px 0 6px; min-height:2.4em; }
   .bubble b{ color:var(--accent-dark); }
-  /* 案内役（アンザンさん）の顔 */
+  /* 案内役（アンザン先生）の顔 */
   .guide{ display:flex; align-items:flex-end; gap:8px; margin-bottom:12px; }
   .guide .face{ width:76px; height:auto; flex:none; }
   .guide .bubble{ flex:1; margin:0; min-width:0; }
@@ -316,9 +316,9 @@
     <div id="screenIntro">
       <div data-mj-step="4"></div>
       <div class="guide">
-      <img class="face" src="../mahjong-kyoshitsu/images/anzan-normal.webp?v=2" alt="アンザンさん" width="241" height="334">
+      <img class="face" src="../mahjong-kyoshitsu/images/anzan-normal.webp?v=2" alt="アンザン先生" width="241" height="334">
       <div class="bubble">
-        <span class="who">アンザンさん</span>
+        <span class="who">アンザン先生</span>
         ここは本番と同じ形式！ アガリ手と場の情報だけを見て、<b>「何点？」</b>を答えてね。
         <ol class="flow">
           <li>何翻？（役＋ドラ。リーチなら裏ドラも）</li>
@@ -355,7 +355,7 @@
 
     <!-- ==== 画面3：結果 ==== -->
     <div id="screenResult" class="hidden">
-      <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/anzan-normal.webp?v=2" alt="アンザンさん" width="241" height="334">
+      <img id="resFace" class="res-face" src="../mahjong-kyoshitsu/images/anzan-normal.webp?v=2" alt="アンザン先生" width="241" height="334">
       <div id="resScore" class="score-big"></div>
       <div id="resTitle" class="score-title"></div>
       <ul id="review" class="review"></ul>
@@ -1321,7 +1321,7 @@ var NtEngine = (function(){
 
   const FACE_DIR = "../mahjong-kyoshitsu/images/";
   function faceSrc(kind){ return FACE_DIR + "anzan-" + kind + ".webp?v=2"; }
-  function whoHtml(){ return '<img class="face-s" src="' + faceSrc("normal") + '" alt="" width="241" height="334"><span class="who">アンザンさん</span>'; }
+  function whoHtml(){ return '<img class="face-s" src="' + faceSrc("normal") + '" alt="" width="241" height="334"><span class="who">アンザン先生</span>'; }
   function verdictHtml(ok){ return '<div class="verdict ' + (ok ? 'ok">' : 'ng">') + markSvg(ok) + (ok ? " 正解！" : " 不正解…") + '<img class="face-v" src="' + faceSrc(ok ? "happy" : "sad") + '" alt="" width="241" height="334"></div>'; }
   function resultHtml(item){
     const b = item.ev.best, ok = item.correct;
