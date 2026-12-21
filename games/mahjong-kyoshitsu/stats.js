@@ -5,7 +5,8 @@
 //   ・結果画面に通算を出す所に    <div data-mj-result="015"></div>
 //   ・ポータルに記録とグラフを出す所に <div data-mj-dash></div>
 // を置く。表示は自動で更新される。ゲームの番号（"015" など）は GAMES の id。名前・色を変える時はここを直す。
-// 保存の形：{ v:1, g:{ id:{ n:解いた数, ok:正解数, cur:今の連続, best:最高連続 } }, d:{ "YYYY-MM-DD":{ id:[解いた数, 正解数] } } }
+// 保存の形：{ v:1, g:{ id:{ n:解いた数, ok:正解数, cur:今の連続, best:最高連続 } }, d:{ "YYYY-MM-DD":{ id:[解いた数, 正解数] } }, b:{ バッジid:"獲得した日" } }
+// バッジは CATS（種類と条件）と BADGES（一覧）で決まる。条件を満たすと b に入り、record() の時に新しく獲得したものをお知らせする。
 (function(){
   "use strict";
   var KEY = "mj_stats_v1";
@@ -60,12 +61,38 @@
     10000: { y: "1万問！！ ほんとに、おめでとう！ 教室の伝説だよ！", t: "いちまん……！ もう言葉がないよ、ありがとう〜！", a: "1万問。見事です。卒業証書を差し上げたいくらいです。" }
   };
 
+  // バッジ。種類ごとに [条件の数, 絵文字, 名前]。メダルの色は、種類の中の順番で 銅→銀→金→紫 に変わる
+  var CATS = [
+    { id: "n", icon: "📚", name: "通算の問題数",
+      val: function(st){ return st.n; },
+      label: function(v){ return v >= 10000 ? v / 10000 + "万問" : num(v) + "問"; },
+      left: function(b, st){ return "次のバッジまで、あと " + num(b.v - st.n) + "問"; },
+      list: [[1, "🌱", "はじめの一歩"], [10, "🐣", "ひよこ生徒"], [50, "📝", "見習い雀士"], [100, "💯", "百問ノック"], [300, "🀄", "コツコツ生徒"],
+             [500, "🎓", "教室の優等生"], [1000, "👑", "千問の達人"], [2000, "💎", "鉄の継続力"], [5000, "🌟", "五千問の星"], [10000, "🏯", "教室の伝説"]] },
+    { id: "s", icon: "🔥", name: "連続正解",
+      val: function(st){ return st.best; },
+      label: function(v){ return v + "連続"; },
+      left: function(b, st){ return "次のバッジまで、最高 " + st.best + "連続 → あと " + (b.v - st.best) + "問"; },
+      list: [[5, "✨", "いい流れ"], [10, "🔥", "絶好調"], [20, "⚡", "ノリノリ"], [30, "🚀", "止まらない"], [50, "🌈", "神がかり"], [100, "☄️", "伝説の連勝"]] },
+    { id: "d", icon: "📅", name: "学習した日の連続",
+      val: function(st){ return st.longest; },
+      label: function(v){ return v + "日連続"; },
+      left: function(b, st){ return "次のバッジまで、最長 " + st.longest + "日 → あと " + (b.v - st.longest) + "日"; },
+      list: [[3, "🗓️", "三日坊主卒業"], [7, "📆", "一週間継続"], [14, "🌙", "二週間継続"], [30, "🗻", "一か月継続"], [60, "🌸", "二か月継続"], [100, "🏔️", "百日の道"]] }
+  ];
+  var BADGES = [];
+  CATS.forEach(function(c){
+    c.list.forEach(function(a, i){
+      BADGES.push({ id: c.id + a[0], cat: c.id, v: a[0], emoji: a[1], name: a[2], tier: Math.min(3, Math.floor(i * 4 / c.list.length)), val: c.val, label: c.label(a[0]) });
+    });
+  });
+
   var mem = null; // localStorage が使えない時の、このページの間だけの記録
-  function empty(){ return { v: 1, g: {}, d: {} }; }
+  function empty(){ return { v: 1, g: {}, d: {}, b: {} }; }
   function load(){
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { var s = JSON.parse(raw); if (s && s.v === 1 && s.g && s.d) return s; }
+      if (raw) { var s = JSON.parse(raw); if (s && s.v === 1 && s.g && s.d) { if (!s.b) s.b = {}; return s; } }
       else if (mem) { return mem; }
     } catch(e) { if (mem) return mem; }
     return empty();
@@ -96,12 +123,40 @@
     var a = d[id] || (d[id] = [0, 0]);
     a[0]++; if (ok) a[1]++;
     s.r = ((s.r || "") + (ok ? "1" : "0")).slice(-10);
+    var nb = sync(s); // 今回あたらしく獲得したバッジ
     save(s);
     refresh();
     var after = before + 1;
-    if (MILESTONES.indexOf(after) >= 0) setTimeout(function(){ showMilestone(id, after); }, 500);
-    else if (after % 10 === 0) setTimeout(function(){ showPraise(id, after, s.r); }, 500);
+    // お知らせは1つだけ。節目・10問ごとの褒めと同時なら、その中にバッジも添える
+    if (MILESTONES.indexOf(after) >= 0) setTimeout(function(){ showMilestone(id, after, nb); }, 500);
+    else if (after % 10 === 0) setTimeout(function(){ showPraise(id, after, s.r, nb); }, 500);
+    else if (nb.length) setTimeout(function(){ showBadge(id, nb); }, 500);
     return g;
+  }
+
+  // ==== バッジの判定 ====
+  function shift(k, n){ var d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); }
+  function stat(s){
+    var best = 0, set = s.d, longest = 0, cur = 0;
+    GAMES.forEach(function(x){ var g = gameOf(s, x.id); if (g.best > best) best = g.best; });
+    Object.keys(set).forEach(function(k){
+      if (set[shift(k, -1)]) return; // 連続の途中は数えない（始まりの日から数える）
+      var len = 1, nk = shift(k, 1);
+      while (set[nk] && len < 5000) { len++; nk = shift(nk, 1); }
+      if (len > longest) longest = len;
+    });
+    var today = keyOf(new Date()), end = set[today] ? today : (set[shift(today, -1)] ? shift(today, -1) : "");
+    if (end) { cur = 1; var pk = shift(end, -1); while (set[pk] && cur < 5000) { cur++; pk = shift(pk, -1); } }
+    return { n: totals(s).n, best: best, longest: longest, cur: cur, today: !!set[today] };
+  }
+  // 条件を満たしたのにまだ記録していないバッジを記録して、そのバッジを返す（記録は呼んだ側が save する）
+  function sync(s){
+    var st = stat(s), out = [], day = keyOf(new Date());
+    if (!s.b) s.b = {};
+    BADGES.forEach(function(b){
+      if (!s.b[b.id] && b.val(st) >= b.v) { s.b[b.id] = day; out.push(b); }
+    });
+    return out;
   }
   function reset(){ save(empty()); try { localStorage.removeItem(KEY); } catch(e) {} refresh(); }
 
@@ -116,6 +171,9 @@
     ".mjst-toast .tx b{display:block;font-size:.9rem;color:#9a6b00;}" +
     ".mjst-toast .tx .who{display:block;font-size:.7rem;font-weight:900;opacity:.7;margin-top:2px;}" +
     ".mjst-toast .x{position:absolute;right:4px;top:2px;font:inherit;font-size:.9rem;border:0;background:none;color:#6b5d3a;padding:6px 8px;cursor:pointer;}" +
+    ".mjst-toast .tx .bg{display:block;margin-top:4px;font-weight:900;font-size:.78rem;color:#9a6b00;}" +
+    ".mjst-toast.badge{border-color:#7b4fc4;}" +
+    ".mjst-toast.badge .tx b{color:#5a2d82;}" +
     ".mjst-toast.praise{border-color:#6aa84f;}" +
     ".mjst-toast.praise .tx b{color:#2a5f1f;}" +
     "@media (prefers-reduced-motion:reduce){.mjst-toast{animation:none;}}" +
@@ -138,6 +196,22 @@
     ".mjst-row .nm{font-weight:900;}" +
     ".mjst-bar{height:10px;background:#eee4cc;border-radius:6px;overflow:hidden;margin-top:3px;}" +
     ".mjst-bar i{display:block;height:100%;border-radius:6px;}" +
+    ".mjst-cat{margin-top:10px;}" +
+    ".mjst-cat .ct{font-weight:900;font-size:.84rem;}" +
+    ".mjst-cat .ct small{font-weight:700;opacity:.7;margin-left:4px;}" +
+    ".mjst-nextg{font-size:.74rem;color:#6b5d3a;margin:2px 0 8px;line-height:1.5;}" +
+    ".mjst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px 4px;}" +
+    ".mjst-bd{text-align:center;line-height:1.35;}" +
+    ".mjst-medal{box-sizing:border-box;width:50px;height:50px;border-radius:50%;margin:0 auto 3px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;" +
+      "border:4px solid #cfc6aa;background:#eee9d8;color:#b5ab8a;}" +
+    ".mjst-bd.on .mjst-medal{box-shadow:0 2px 6px rgba(0,0,0,.28),inset 0 0 0 2px rgba(255,255,255,.75);}" +
+    ".mjst-bd.t0 .mjst-medal{border-color:#b87333;background:radial-gradient(circle at 35% 30%,#fff4e6,#efcfa9);}" +
+    ".mjst-bd.t1 .mjst-medal{border-color:#8f9aa6;background:radial-gradient(circle at 35% 30%,#fff,#d8dee6);}" +
+    ".mjst-bd.t2 .mjst-medal{border-color:#d9a52a;background:radial-gradient(circle at 35% 30%,#fffbe0,#f5d462);}" +
+    ".mjst-bd.t3 .mjst-medal{border-color:#7b4fc4;background:radial-gradient(circle at 35% 30%,#fff,#e0ceff);box-shadow:0 0 12px rgba(123,79,196,.65),inset 0 0 0 2px rgba(255,255,255,.75);}" +
+    ".mjst-bd .bn{font-size:.68rem;font-weight:900;}" +
+    ".mjst-bd .bc{font-size:.62rem;opacity:.7;}" +
+    ".mjst-bd:not(.on) .bn{opacity:.45;}" +
     ".mjst-note{font-size:.72rem;line-height:1.6;color:#6b5d3a;margin-top:8px;}" +
     ".mjst-reset{font:inherit;font-size:.74rem;font-weight:700;color:#6b5d3a;background:none;border:0;text-decoration:underline;cursor:pointer;padding:6px 0;touch-action:manipulation;}" +
     ".mjst-confirm{font-size:.78rem;line-height:1.7;background:#fbf7ea;border-radius:10px;padding:8px 10px;margin-top:6px;}" +
@@ -164,17 +238,32 @@
     document.body.appendChild(toast);
     toastTimer = setTimeout(closeToast, ms);
   }
-  function showMilestone(id, n){
+  // 獲得したバッジの名前（絵文字つき）。3つ以上なら「ほかN個」にまとめる
+  function badgeNames(nb){
+    var t = nb.slice(0, 2).map(function(b){ return b.emoji + " " + b.name; }).join("、");
+    return nb.length > 2 ? t + " ほか" + (nb.length - 2) + "個" : t;
+  }
+  function badgeLine(nb){
+    return nb && nb.length ? '<span class="bg">🏅 バッジ獲得：' + badgeNames(nb) + "</span>" : "";
+  }
+  var BADGE_SAY = { y: "やったね、新しいバッジだよ！", t: "バッジ獲得だよ〜！ おめでとう！", a: "バッジ獲得です。おめでとうございます。" };
+  function showBadge(id, nb){
+    if (!nb || !nb.length) return;
+    var key = CAST[id] || "y";
+    openToast(CAST[key], "🏅 バッジ獲得！", BADGE_SAY[key] + '<span class="bg">' + badgeNames(nb) + "</span>" +
+      '<span class="who" style="font-weight:700">ポータルの「学習の記録」でならびを見られます</span>', "badge", 8000);
+  }
+  function showMilestone(id, n, nb){
     var key = CAST[id] || "y", text = (COMMENTS[n] || {})[key];
     if (!text) return;
-    openToast(CAST[key], "🎉 教室で通算 " + num(n) + "問 達成！", text, "", 9000);
+    openToast(CAST[key], "🎉 教室で通算 " + num(n) + "問 達成！", text + badgeLine(nb), "", 9000 + (nb && nb.length ? 2500 : 0));
   }
-  function showPraise(id, n, r){
+  function showPraise(id, n, r, nb){
     var key = CAST[id] || "y", k = 0, len = (r || "").length;
     for (var i = 0; i < len; i++) { if (r.charAt(i) === "1") k++; }
     var tier = k >= 10 ? "perfect" : k >= 8 ? "great" : k >= 5 ? "good" : "keep";
     var list = PRAISE[tier][key];
-    openToast(CAST[key], "👏 ここ" + len + "問で " + k + "問正解！", list[Math.floor(Math.random() * list.length)], "praise", 6500);
+    openToast(CAST[key], "👏 ここ" + len + "問で " + k + "問正解！", list[Math.floor(Math.random() * list.length)] + badgeLine(nb), "praise", 6500 + (nb && nb.length ? 2500 : 0));
   }
 
   function streakHtml(g){
@@ -257,24 +346,46 @@
     for (var i = 0; i < MILESTONES.length; i++) { if (MILESTONES[i] <= n) d = MILESTONES[i]; }
     return d ? "<br>🏅 節目クリア：" + num(d) + "問" : "";
   }
+  // バッジ棚。獲得済みはメダル、まだのものは「？」で条件だけ見える
+  function shelfHtml(s, st){
+    var got = 0, html = CATS.map(function(c){
+      var have = 0, next = null, items = BADGES.filter(function(b){ return b.cat === c.id; });
+      var cells = items.map(function(b){
+        var on = !!s.b[b.id];
+        if (on) have++; else if (!next) next = b;
+        return '<div class="mjst-bd' + (on ? " on t" + b.tier : "") + '"><div class="mjst-medal">' + (on ? b.emoji : "？") + "</div>" +
+          '<div class="bn">' + (on ? b.name : "？？？") + '</div><div class="bc">' + b.label + "</div></div>";
+      }).join("");
+      got += have;
+      return '<div class="mjst-cat"><div class="ct">' + c.icon + " " + c.name + "<small>" + have + "/" + items.length + "</small></div>" +
+        '<div class="mjst-nextg">' + (next ? c.left(next, st) : "ぜんぶそろいました！🎉") + "</div>" +
+        '<div class="mjst-grid">' + cells + "</div></div>";
+    }).join("");
+    return { got: got, html: "<details><summary>🏅 バッジ棚（" + got + "/" + BADGES.length + "個）</summary>" + html + "</details>" };
+  }
   function dashHtml(s){
-    var tt = totals(s);
+    var tt = totals(s), st = stat(s), shelf = shelfHtml(s, st);
     var head = "<h2>📊 学習の記録</h2>";
+    var bd = "<br>🏅 バッジ " + shelf.got + "/" + BADGES.length + "個";
     if (!tt.n) {
-      return head + '<div class="mjst-sum">まだ記録がありません。問題を解くと、ここに積み重なっていきます。</div>' +
-        '<div class="mjst-note">記録はこの端末に保存されます。</div>';
+      return head + '<div class="mjst-sum">まだ記録がありません。問題を解くと、ここに積み重なっていきます。' + bd + "</div>" +
+        shelf.html + '<div class="mjst-note">記録はこの端末に保存されます。</div>';
     }
+    var run = st.cur >= 2 ? "<br>📅 いま " + st.cur + "日連続" + (st.today ? "" : "（今日あそぶと " + (st.cur + 1) + "日目！）") : "";
     return head + '<div class="mjst-sum"><b>' + num(tt.n) + "</b>問中 <b>" + num(tt.ok) + "</b>問正解（" + pct(tt.ok, tt.n) + "%）<br>" +
-      "学習した日 " + tt.days + "日" + doneHtml(tt.n) + "</div>" +
+      "学習した日 " + tt.days + "日" + run + doneHtml(tt.n) + bd + "</div>" +
+      shelf.html +
       "<details><summary>📈 累計のグラフを見る</summary>" + graphHtml(s) + "</details>" +
       "<details><summary>🎯 ゲームごとの記録を見る</summary>" + gamesHtml(s) + "</details>" +
       '<div class="mjst-note">記録はこの端末に保存されます（ほかの端末とは共有されません）。</div>' +
       '<button type="button" class="mjst-reset" data-mjst="ask">記録を消す</button>';
   }
 
-  var openKeys = {}; // 再描画しても、開いているところが閉じないように覚える
+  var openKeys = { 0: true }; // 再描画しても、開いているところが閉じないように覚える（0番目＝バッジ棚は、最初から開いておく）
   function refresh(){
     var s = load();
+    // すでに条件を満たしていたバッジ（バッジ機能より前の記録ぶん）は、お知らせなしでそっと棚に入れる
+    if (sync(s).length) save(s);
     Array.prototype.forEach.call(document.querySelectorAll("[data-mj-streak]"), function(el){
       el.className = "mjst-streak";
       el.innerHTML = streakHtml(gameOf(s, el.getAttribute("data-mj-streak")));
@@ -298,7 +409,7 @@
     if (!b) return;
     var a = b.getAttribute("data-mjst");
     if (a === "ask") {
-      b.insertAdjacentHTML("afterend", '<div class="mjst-confirm">記録をすべて消します。元に戻せません。よろしいですか？<br>' +
+      b.insertAdjacentHTML("afterend", '<div class="mjst-confirm">記録とバッジをすべて消します。元に戻せません。よろしいですか？<br>' +
         '<button type="button" class="danger" data-mjst="yes">消す</button><button type="button" data-mjst="no">やめる</button></div>');
       b.style.display = "none";
     } else if (a === "no") {
@@ -310,7 +421,7 @@
     }
   });
 
-  window.MjStats = { record: record, reset: reset, get: load, refresh: refresh, milestone: showMilestone, praise: showPraise };
+  window.MjStats = { record: record, reset: reset, get: load, refresh: refresh, milestone: showMilestone, praise: showPraise, badge: showBadge, badges: BADGES };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refresh); else refresh();
   window.addEventListener("pageshow", refresh);
 })();
