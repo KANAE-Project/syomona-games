@@ -82,7 +82,7 @@
         '<div class="sad-foot"><button type="button" class="sad-off">広告をなくすには？</button>' +
         '<button type="button" class="sad-close" disabled>あと' + WAIT + '秒</button></div>' +
         '<div class="sad-pane" hidden>' +
-          '全ゲーム共通の合言葉「金ドブ全開放」（1,980円）を入れると、広告が出なくなります。<br>' +
+          '全ゲーム共通の合言葉（1,980円）を入れると、広告が出なくなります。合言葉はnoteの有料部分に書いてあります。<br>' +
           '<a href="' + MASTER_NOTE + '" target="_blank" rel="noopener">📝 noteで合言葉をゲットする</a>' +
           '<input type="text" class="sad-pw" placeholder="合言葉" autocomplete="off" autocapitalize="off">' +
           '<button type="button" class="sad-ok">広告をなくす</button><div class="sad-msg" aria-live="polite"></div>' +
