@@ -69,6 +69,8 @@
   .step .bubble{ border-width:2px; border-color:var(--c); font-size:.82rem; margin-bottom:8px; }
   .record{ background:var(--t); border-radius:10px; padding:7px 10px; font-size:.76rem; line-height:1.7; margin-bottom:10px; }
   .record b{ color:var(--d); }
+  .step.side{ border-style:dashed; }
+  .side-tag{ display:inline-block; font-size:.72rem; font-weight:900; color:var(--d); background:var(--t); border:1px solid var(--l); border-radius:999px; padding:1px 10px; margin-left:6px; }
   .go{ display:block; text-align:center; text-decoration:none; font-weight:900; color:#fff; background:var(--c); border-radius:14px; padding:13px; font-size:1rem; box-shadow:0 4px 0 var(--d); }
 
   .x-share-zone{ margin-top:24px; padding-top:16px; border-top:1px dashed #b9ab82; text-align:center; }
@@ -124,7 +126,7 @@
 
   <div class="cast">
     <div class="cast-card s1"><img src="images/yakumi-normal.webp?v=1" alt="ヤクミちゃん" width="209" height="350"><div class="cast-name">ヤクミちゃん</div><div class="cast-role">元気な新入生。<br>役と点数を案内</div><span class="cast-steps">① ②</span></div>
-    <div class="cast-card s3"><img src="images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314"><div class="cast-name">テンパネちゃん</div><div class="cast-role">ちょっと慌てん坊。<br>符を一緒に数える</div><span class="cast-steps">③</span></div>
+    <div class="cast-card s3"><img src="images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314"><div class="cast-name">テンパネちゃん</div><div class="cast-role">ちょっと慌てん坊。<br>符を一緒に数える</div><span class="cast-steps">③ ＋入口</span></div>
     <div class="cast-card s4"><img src="images/anzan-normal.webp?v=1" alt="アンザン先生" width="241" height="335"><div class="cast-name">アンザン先生</div><div class="cast-role">暗算が得意な先生。<br>実戦を見てくれる</div><span class="cast-steps">④</span></div>
   </div>
 
@@ -155,6 +157,16 @@
     <div class="guide"><img class="face" src="images/yakumi-happy.webp?v=1" alt="ヤクミちゃん" width="209" height="350"><div class="bubble"><span class="who">ヤクミちゃん</span>役が分かったら次は点数。読み上げられる役を聞いて、点数を答えてね。🔊音が出るよ。</div></div>
     <div class="record" id="record2"></div>
     <a class="go" href="../012-mahjong-yomiage/">点数を答える →</a>
+  </section>
+
+  <div class="arrow">▼</div>
+
+  <section class="step s3 side" id="stepIn">
+    <span class="step-no">番号なし</span><span class="side-tag">🀄 符の入口</span>
+    <h2>テンパネちゃんの5枚麻雀</h2>
+    <div class="step-game">5枚だけのミニ麻雀でアガって、その手の符を数える</div>
+    <div class="guide"><img class="face" src="images/tenpane-bounce.webp?v=1" alt="テンパネちゃん" width="250" height="314"><div class="bubble"><span class="who">テンパネちゃん</span>符って難しそう…？ まずは5枚だけでアガって、雀頭・ツモ・待ちの符を一緒に覚えよ！ ③の前の練習にもぴったり。</div></div>
+    <a class="go" href="../017-gomai-mahjong/">5枚麻雀であそぶ →</a>
   </section>
 
   <div class="arrow">▼</div>
@@ -305,7 +317,7 @@
             '<li><span class="pin-no" style="background:#c73a6b">③</span><div><b>テンパネを数える</b><span class="d">テンパネちゃんと、符を数える</span></div></li>' +
             '<li><span class="pin-no" style="background:#5a2d82">④</span><div><b>何点？問題集</b><span class="d">アンザン先生と、本番と同じ形式で実戦</span></div></li>' +
           '</ul>' +
-          '<p class="pin-note">①から順でも、好きなところからでもOK。迷ったら「どこから始める？」に答えてね。ベスト記録はこの端末に保存されます。教室のあとは、卓で使う「うまおかさん」（精算帳）もどうぞ。</p>' +
+          '<p class="pin-note">①から順でも、好きなところからでもOK。迷ったら「どこから始める？」に答えてね。ベスト記録はこの端末に保存されます。符が難しそうなら、番号なしの「5枚麻雀」で練習してから③へ。教室のあとは、卓で使う「うまおかさん」（精算帳）もどうぞ。</p>' +
         '</div>' +
         '<button type="button" class="pin-go">▶ はじめる</button>' +
       '</div>';
