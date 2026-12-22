@@ -97,6 +97,23 @@
   .quiz-hand{ align-items:flex-end; }
   .win-tile{ display:flex; flex-direction:column; align-items:center; gap:2px; margin-left:12px; font-size:.66rem; font-weight:900; }
 
+  /* ==== はじめてガイド ==== */
+  .guide-btn{ display:block; width:100%; max-width:340px; margin:12px auto 0; cursor:pointer; border:3px solid var(--accent); background:#fff; color:var(--accent); border-radius:14px; padding:11px 12px; font-size:.98rem; font-weight:900; box-shadow:0 3px 0 rgba(147,42,79,.25); }
+  .guide-btn small{ display:block; font-size:.7rem; font-weight:700; opacity:.85; }
+  .g-top{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:.85rem; font-weight:900; }
+  .g-top .sub-btn{ margin:0; }
+  .g-dots{ display:flex; gap:3px; justify-content:center; margin:0 0 8px; }
+  .g-dots i{ width:7px; height:7px; border-radius:50%; background:#e6bccb; }
+  .g-dots i.on{ background:var(--accent); }
+  .gtour .status{ min-height:24px; }
+  .gtour .hand-row .tile.lit{ animation:gpulse 1.2s ease-in-out infinite; }
+  @keyframes gpulse{ 0%,100%{ box-shadow:0 0 0 2px #ffe34d, 0 0 10px 3px rgba(255,227,77,.6); } 50%{ box-shadow:0 0 0 2px #ffe34d, 0 0 20px 8px rgba(255,227,77,.95); } }
+  table.fu tr.new td{ background:#fff3c4; }
+  .g-nav{ display:flex; gap:8px; margin-top:6px; }
+  .g-nav button{ cursor:pointer; border:none; border-radius:14px; padding:13px 10px; font-size:1.02rem; font-weight:900; }
+  .g-nav .back{ flex:1; background:#fff; color:var(--accent); border:3px solid var(--accent); }
+  .g-nav .back:disabled{ opacity:.35; cursor:default; }
+  .g-nav .next{ flex:2; color:#fff; background:var(--accent); box-shadow:0 4px 0 var(--accent-dark); }
   .ryukyoku{ background:var(--card); border:3px solid var(--ink); border-radius:16px; padding:16px 10px; margin-top:12px; text-align:center; font-size:1.15rem; font-weight:900; }
 
   /* ==== 符クイズ ==== */
@@ -153,7 +170,7 @@
   .usage-notice .usage-title{ font-weight:bold; color:var(--accent); display:block; margin-bottom:4px; }
   .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
   .back-link-btn{ display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900; text-decoration:none; text-align:center; padding:14px 16px; border-radius:14px; margin-top:20px; box-shadow:0 4px 0 var(--accent-dark); }
-  @media (prefers-reduced-motion: reduce){ .tile{ transition:none; } }
+  @media (prefers-reduced-motion: reduce){ .tile{ transition:none; } .gtour .hand-row .tile.lit{ animation:none; } }
 </style>
 </head>
 <body>
@@ -175,6 +192,7 @@
         </div>
       </div>
       <div class="rules-slot"></div>
+      <button type="button" id="guideBtn" class="guide-btn">🔰 はじめてガイド<small>牌が光って、1歩ずつ教えるよ（約1分）</small></button>
       <div class="mode-label">符クイズのコースを選んでね</div>
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="easy">やさしい<small>1つずつ足す</small></button>
@@ -182,6 +200,24 @@
       </div>
       <button type="button" id="startBtn" class="primary-btn">5局はじめる！</button>
       <div class="links"><a href="../mahjong-kyoshitsu/">🏫 ヤクミちゃんの麻雀教室へ</a></div>
+    </div>
+
+    <!-- ==== ガイド画面 ==== -->
+    <div id="screenGuide" class="hidden">
+      <div class="g-top"><span id="gProg"></span><button type="button" id="gSkip" class="sub-btn">スキップ</button></div>
+      <div id="gDots" class="g-dots"></div>
+      <div id="gBoard" class="board spot gtour">
+        <div id="gInfo" class="info"></div>
+        <div id="gStatus" class="status"></div>
+        <div id="gHand" class="hand-row quiz-hand"></div>
+        <div id="gWaits" class="waits"></div>
+      </div>
+      <div id="gTable"></div>
+      <div class="guide" style="margin-top:12px; margin-bottom:6px;">
+        <img id="gFace" class="face" src="../mahjong-kyoshitsu/images/tenpane-normal.webp?v=1" alt="テンパネちゃん" width="250" height="314">
+        <div class="bubble"><span class="who">テンパネちゃん</span><span id="gText"></span></div>
+      </div>
+      <div class="g-nav" id="gNav"><button type="button" class="back" id="gBack">← もどる</button><button type="button" class="next" id="gNext">つぎへ →</button></div>
     </div>
 
     <!-- ==== 画面2：対局と符クイズ ==== -->
@@ -444,7 +480,7 @@
   let timer = null;
 
   function showScreen(id){
-    ["screenIntro", "screenPlay", "screenResult"].forEach(function(x){ $(x).classList.toggle("hidden", x !== id); });
+    ["screenIntro", "screenGuide", "screenPlay", "screenResult"].forEach(function(x){ $(x).classList.toggle("hidden", x !== id); });
   }
   function stopTimer(){ clearTimeout(timer); timer = null; }
 
@@ -804,7 +840,7 @@
     const b = ev.target.closest("button[data-mode]");
     if(b) selectMode(b.dataset.mode);
   });
-  $("startBtn").addEventListener("click", startSet);
+  $("startBtn").addEventListener("click", function(){ if(safeGet("gomai_seen_guide")) startSet(); else openGuide(true); });
   $("retryBtn").addEventListener("click", startSet);
   function goHome(){ stopTimer(); game = null; showScreen("screenIntro"); window.scrollTo(0, 0); }
   $("homeBtn").addEventListener("click", goHome);
@@ -820,6 +856,87 @@
     text += "\n0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
     window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
   });
+
+  // ==== はじめてガイド（牌が光りながら、1歩ずつ） ====
+  // 見本の手：二三萬＋白白（配牌は東も持っている）。四萬をロン。符の数字はゲーム本体と同じエンジンで出す
+  const G_DEAL = [1, 2, 27, 31, 31], G_HAND = [1, 2, 31, 31], G_WIN = 3;
+  const G_ANALYSIS = E.analyze({ concealed: G_HAND, meld: null, win: G_WIN, tsumo: false, bakaze: 27, jikaze: 28 });
+  const G_WAITS = E.waitInfo(G_HAND, null);
+  const ALL4 = ["h0", "h1", "h2", "h3"];
+  const GSTEPS = [
+    { five: true, lit: ["h0", "h1", "h2", "h3", "h4"], status: "配牌（5枚）",
+      text: "5枚だけのミニ麻雀へようこそ！ 最初に配られるのは<b>5枚</b>（配牌）。ここから<b>1枚捨てて4枚</b>にするよ。" },
+    { five: true, lit: ["h2"], status: "どれを捨てる？ → 東！",
+      text: "いらない牌を1枚捨てるよ。ひとりぼっちの<b>東</b>は使い道がないから、これを捨てよう。" },
+    { lit: ALL4, status: "あと1枚でアガリ！（テンパイ）",
+      text: "残った4枚は、<b>白白</b>（同じ牌2枚）と<b>二三</b>（続きの2枚）。あと1枚で、<b>雀頭（2枚）＋面子（3枚）</b>のアガリの形になるよ。" },
+    { lit: ["h0", "h1"], waits: true, status: "待っている牌を見てみよう",
+      text: "二三の続きになるのは<b>一萬</b>か<b>四萬</b>。この牌が出たらアガれる＝<b>待ち牌</b>だよ。こういう待ち方を<b>両面</b>待ちって言うんだ。" },
+    { lit: ["w"], win: true, ron: true, status: "対面が四萬を捨てた！ ロン！",
+      text: "対面が<b>四萬</b>を捨てた！ 相手の捨て牌でアガるのが<b>ロン</b>。鳴かずにアガったから<b>門前ロン</b>だよ。" },
+    { lit: ["h0", "h1", "h2", "h3", "w"], win: true, ron: true, status: "アガリ！",
+      text: "アガリ！ <b>白白が雀頭</b>、<b>二三四が面子</b>。ここから、この手が何<b>符</b>かを数えるよ。符は、手の「ごほうび点」みたいなもの。" },
+    { lit: [], win: true, ron: true, rows: 1, status: "① 副底",
+      text: "まず<b>副底</b>。アガったら、どんな手でも必ず<b>20符</b>もらえるよ。ここは牌に関係なし！" },
+    { lit: ["w"], win: true, ron: true, rows: 2, status: "② アガり方",
+      text: "次は<b>アガり方</b>。鳴かずにロンした<b>門前ロン</b>は<b>＋10符</b>。ツモなら＋2、鳴いたロンなら＋0だよ。" },
+    { lit: ["h2", "h3"], win: true, ron: true, rows: 3, status: "③ 雀頭",
+      text: "<b>雀頭</b>を見るよ。<b>白は役牌</b>（白發中）。役牌の雀頭は<b>＋2符</b>。数牌（一〜九）の雀頭なら0符だよ。" },
+    { lit: ["h0", "h1", "w"], win: true, ron: true, rows: 4, status: "④ 面子",
+      text: "<b>面子</b>は、二三四の<b>順子</b>（並びの3枚）。順子は<b>0符</b>。同じ3枚の<b>刻子</b>だと符がつくよ（本番で出てくるよ）。" },
+    { lit: ["h0", "h1", "w"], win: true, ron: true, rows: 5, status: "⑤ 待ち",
+      text: "最後は<b>待ち</b>の形。<b>両面</b>は<b>0符</b>。カンチャン・ペンチャン・単騎は＋2符になるよ。" },
+    { lit: ["h0", "h1", "h2", "h3", "w"], win: true, ron: true, rows: 5, total: true, status: "合計 → 切り上げ",
+      text: "全部足して<b>" + G_ANALYSIS.raw + "符</b>。符は<b>1の位を切り上げる</b>から、答えは<b>" + G_ANALYSIS.fu + "符</b>！ これが符の数え方だよ。" },
+    { lit: [], win: true, ron: true, rows: 5, total: true, last: true, status: "あとは本番！",
+      text: "本番は、5枚から自分でアガって、その手の符を数えるよ。<b>やさしい</b>は1つずつ聞くよ（<b>光る牌がヒント</b>）。<b>難しい</b>は合計だけ4択。フリテンや喰い替えは、初めて出た時に教えるね。" }
+  ];
+  let gi = 0, guideAuto = false;
+
+  function renderGuide(){
+    const st = GSTEPS[gi];
+    const lit = function(k){ return st.lit.indexOf(k) >= 0; };
+    $("gProg").textContent = "はじめてガイド " + (gi + 1) + " / " + GSTEPS.length;
+    $("gDots").innerHTML = GSTEPS.map(function(x, i){ return '<i class="' + (i === gi ? "on" : "") + '"></i>'; }).join("");
+    $("gInfo").innerHTML = '<span class="chip">場風 東</span><span class="chip">自風 南</span>' +
+      (st.ron ? '<span class="chip ron">ロン</span><span class="chip">門前</span>' : "");
+    $("gStatus").textContent = st.status;
+    const tiles = st.five ? G_DEAL : G_HAND;
+    let h = tiles.map(function(t, i){ return tileHtml(t, null, lit("h" + i) ? "lit" : ""); }).join("");
+    if(st.win) h += '<span class="win-tile">' + tileHtml(G_WIN, null, lit("w") ? "lit" : "") + '<span>ロン</span></span>';
+    $("gHand").innerHTML = h;
+    $("gWaits").innerHTML = st.waits
+      ? '<div class="w-head">テンパイ！</div><div class="w-row">待ち ' + miniHtml(G_WAITS.map(function(x){ return x.tile; })) +
+        '<span class="w-name">＝ ' + G_WAITS[0].types.join("・") + '待ち</span></div>'
+      : "";
+    if(st.rows){
+      const rows = G_ANALYSIS.items.slice(0, st.rows);
+      $("gTable").innerHTML = '<table class="fu" style="margin-top:10px;">' + rows.map(function(it, i){
+        return '<tr' + (i === rows.length - 1 && !st.total ? ' class="new"' : "") + '><td>' + it.label + '<br><small>' + it.why + '</small></td><td class="n">' + it.fu + '符</td></tr>';
+      }).join("") + (st.total ? '<tr class="total new"><td>合計 ' + G_ANALYSIS.raw + '符 → 1の位を切り上げ</td><td class="n">' + G_ANALYSIS.fu + '符</td></tr>' : "") + '</table>';
+    }else{
+      $("gTable").innerHTML = "";
+    }
+    $("gText").innerHTML = st.text;
+    $("gFace").src = faceSrc(st.last || st.total ? "happy" : "normal");
+    $("gBack").disabled = gi === 0;
+    $("gNext").textContent = st.last ? "5局はじめる！" : "つぎへ →";
+    $("gNav").scrollIntoView({ block: "nearest" });
+  }
+  function openGuide(auto){
+    guideAuto = !!auto;
+    safeSet("gomai_seen_guide", "1");
+    gi = 0;
+    showScreen("screenGuide");
+    window.scrollTo(0, 0);
+    renderGuide();
+  }
+  $("guideBtn").addEventListener("click", function(){ openGuide(false); });
+  $("gBack").addEventListener("click", function(){ if(gi > 0){ gi--; renderGuide(); } });
+  $("gNext").addEventListener("click", function(){
+    if(gi < GSTEPS.length - 1){ gi++; renderGuide(); } else startSet();
+  });
+  $("gSkip").addEventListener("click", function(){ if(guideAuto) startSet(); else goHome(); });
 
   selectMode(mode);
 })();
