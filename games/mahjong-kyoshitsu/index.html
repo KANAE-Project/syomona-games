@@ -69,6 +69,8 @@
   .step .bubble{ border-width:2px; border-color:var(--c); font-size:.82rem; margin-bottom:8px; }
   .record{ background:var(--t); border-radius:10px; padding:7px 10px; font-size:.76rem; line-height:1.7; margin-bottom:10px; }
   .record b{ color:var(--d); }
+  .record .stars{ font-weight:900; font-size:.9rem; background:#fff3b0; border:2px solid #d99a00; border-radius:8px; padding:2px 8px; margin-bottom:5px; }
+  .record .stars b{ color:#5a3d00; }
   .step.side{ border-style:dashed; }
   .side-tag{ display:inline-block; font-size:.72rem; font-weight:900; color:var(--d); background:var(--t); border:1px solid var(--l); border-radius:999px; padding:1px 10px; margin-left:6px; }
   .go{ display:block; text-align:center; text-decoration:none; font-weight:900; color:#fff; background:var(--c); border-radius:14px; padding:13px; font-size:1rem; box-shadow:0 4px 0 var(--d); }
@@ -226,16 +228,21 @@
     return v === null || isNaN(Number(v)) ? null : Number(v);
   }
   function score(v){ return v === null ? "ー" : "<b>" + v + "/10</b>"; }
+  function star(v){ return score(v) + (v === 10 ? "⭐️" : ""); }
   const NONE = "📝 ベスト記録：まだありません";
 
   // 記録は各ゲームがこの端末に保存したものを読むだけ
   function renderRecords(){
     const rows = [];
+    let stars = 0;
     for(let n = 1; n <= 5; n++){
       const easy = num("yakumi_best_easy" + n), hard = num("yakumi_best_hard" + n);
-      if(easy !== null || hard !== null) rows.push("ステージ" + n + "　やさしめ " + score(easy) + "・難しめ " + score(hard));
+      if(easy !== null || hard !== null) rows.push("ステージ" + n + "　やさしめ " + star(easy) + "・難しめ " + star(hard));
+      stars += (easy === 10 ? 1 : 0) + (hard === 10 ? 1 : 0);
     }
-    $("record1").innerHTML = rows.length ? "📝 ベスト記録<br>" + rows.join("<br>") : NONE;
+    $("record1").innerHTML = rows.length
+      ? '<div class="stars">⭐️ あつめた星 <b>' + stars + " / 10</b>" + (stars === 10 ? "　ぜんぶそろいました！" : "") + "</div>📝 ベスト記録<br>" + rows.join("<br>")
+      : NONE;
     const b2 = num("mj_yomiage_best");
     $("record2").innerHTML = b2 === null ? NONE : "📝 ベスト記録：" + score(b2);
     const show = num("tenpane_best_show"), hide = num("tenpane_best_hide"), hard = num("tenpane_best_hard");
