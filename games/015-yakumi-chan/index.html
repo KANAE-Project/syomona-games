@@ -51,6 +51,9 @@
   .course button small{ display:block; font-size:.62rem; font-weight:700; }
   .course button.main{ background:var(--accent); color:#fff; }
   .course button:disabled{ opacity:.35; cursor:default; }
+  /* 10/10を取ったコース：金色＋⭐️ */
+  .course button.perfect{ position:relative; border-color:#d99a00; background:linear-gradient(160deg,#fff6bf,#ffd23f); color:#5a3d00; box-shadow:0 0 0 3px rgba(255,193,7,.4), 0 5px 12px rgba(217,154,0,.35); }
+  .course button.perfect::after{ content:"⭐️"; position:absolute; top:-11px; right:-6px; font-size:1.35rem; line-height:1; filter:drop-shadow(0 1px 2px rgba(0,0,0,.3)); pointer-events:none; }
   .stage-card.soon{ opacity:.6; }
 
   .primary-btn{ display:block; width:100%; max-width:340px; margin:14px auto 4px; cursor:pointer; border:none; border-radius:14px; padding:14px 16px; font-size:1.05rem; font-weight:900; color:#fff; background:var(--accent); box-shadow:0 4px 0 var(--accent-dark); }
@@ -2378,14 +2381,15 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
       const v = safeGet(bestKey(no, hard));
       return v === null ? '10問' : 'ベスト ' + Number(v) + '/10';
     }
+    function perfect(no, hard){ return Number(safeGet(bestKey(no, hard))) === 10 ? ' class="perfect"' : ''; }
     $("stageList").innerHTML = STAGES.map(function(s){
       const open = !!s.cards;
       return '<div class="stage-card' + (open ? '' : ' soon') + '"><div class="stage-name">ステージ' + s.no + (open ? '' : '（準備中）') + '</div>' +
         '<div class="stage-yaku">' + s.yaku + '</div>' +
         (open ? '<div class="course" data-stage="' + s.no + '">' +
           '<button type="button" class="main" data-course="learn">📖 覚える<small>役カード</small></button>' +
-          '<button type="button" data-course="easy">やさしめ<small>' + bestLabel(s.no, false) + '</small></button>' +
-          '<button type="button" data-course="hard">難しめ<small>' + bestLabel(s.no, true) + '</small></button></div>' : '') +
+          '<button type="button" data-course="easy"' + perfect(s.no, false) + '>やさしめ<small>' + bestLabel(s.no, false) + '</small></button>' +
+          '<button type="button" data-course="hard"' + perfect(s.no, true) + '>難しめ<small>' + bestLabel(s.no, true) + '</small></button></div>' : '') +
         '</div>';
     }).join("") +
       '<div class="stage-card"><div class="stage-name">その他の役</div>' +
