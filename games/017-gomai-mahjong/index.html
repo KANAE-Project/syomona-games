@@ -195,6 +195,7 @@
       </div>
       <div class="rules-slot"></div>
       <button type="button" id="guideBtn" class="guide-btn">🔰 はじめてガイド<small>牌が光って、1歩ずつ教えるよ（約1分）</small></button>
+      <button type="button" id="pinfuBtn" class="guide-btn">🌸 平和ガイド<small>符を使って、平和の形を考えよう（約1分）</small></button>
       <div class="mode-label">符クイズのコースを選んでね</div>
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="easy">やさしい<small>1つずつ足す</small></button>
@@ -407,7 +408,7 @@
     '<li>門前清自摸和（めんぜんちんつもほう）などの「役」は、このゲームでは数えません</li></ul>' +
     '<h3>このゲームのきまり</h3><ul>' +
     '<li>符の練習なので、役は問いません</li>' +
-    '<li>ピンフ・七対子・カンはありません</li>' +
+    '<li>平和の形は作れますが、役としては数えません。七対子・カンはありません</li>' +
     '<li>場風と自風が同じ雀頭（連風牌）は2符（4符とするルールもあります）</li>' +
     '<li>練習しやすいように、配牌と山を調整しています</li></ul></details>';
   document.querySelectorAll(".rules-slot").forEach(function(el){ el.innerHTML = RULES_HTML; });
@@ -417,7 +418,7 @@
   const TERMS = {
     "副底": rb("副底", "ふうてい"), "雀頭": rb("雀頭", "じゃんとう"), "面子": rb("面子", "めんつ"), "順子": rb("順子", "しゅんつ"),
     "刻子": rb("刻子", "こうつ"), "明刻": rb("明刻", "みんこ"), "暗刻": rb("暗刻", "あんこ"), "門前": rb("門前", "めんぜん"),
-    "単騎": rb("単騎", "たんき"), "両面": rb("両面", "りゃんめん"),
+    "単騎": rb("単騎", "たんき"), "両面": rb("両面", "りゃんめん"), "平和": rb("平和", "ぴんふ"), "翻": rb("翻", "はん"),
     "待ち牌": rb("待", "ま") + "ち" + rb("牌", "はい"), "待ち": rb("待", "ま") + "ち",
     "捨て牌": rb("捨", "す") + "て" + rb("牌", "はい"), "捨て": rb("捨", "す") + "て", "配牌": rb("配牌", "はいぱい"),
     "役牌": rb("役牌", "やくはい"), "三元牌": rb("三元牌", "さんげんぱい"), "連風牌": rb("連風牌", "れんぷうはい"),
@@ -862,7 +863,7 @@
     const b = ev.target.closest("button[data-mode]");
     if(b) selectMode(b.dataset.mode);
   });
-  $("startBtn").addEventListener("click", function(){ if(safeGet("gomai_seen_guide")) startSet(); else openGuide(true); });
+  $("startBtn").addEventListener("click", function(){ if(safeGet("gomai_seen_guide")) startSet(); else openGuide(GUIDE_FIRST, true); });
   $("retryBtn").addEventListener("click", startSet);
   function goHome(){ stopTimer(); game = null; showScreen("screenIntro"); window.scrollTo(0, 0); }
   $("homeBtn").addEventListener("click", goHome);
@@ -915,34 +916,74 @@
     { lit: [], win: true, ron: true, rows: 5, total: true, last: true, status: "あとは本番！",
       text: "本番は、5枚から自分でアガって、その手の符を数えるよ。<b>やさしい</b>は1つずつ聞くよ（<b>光る牌がヒント</b>）。<b>難しい</b>は合計だけ4択。フリテンや喰い替えは、初めて出た時に教えるね。" }
   ];
-  let gi = 0, guideAuto = false;
+  const GUIDE_FIRST = { name: "はじめてガイド", steps: GSTEPS, G: { deal: G_DEAL, hand: G_HAND, win: G_WIN, analysis: G_ANALYSIS, waits: G_WAITS } };
+
+  // ==== 平和ガイド：二三萬＋西西（西は場風でも自風でもない）。四萬をロン／ツモ ====
+  const P_ARGS = { concealed: [1, 2, 29, 29], meld: null, win: 3, bakaze: 27, jikaze: 28 };
+  const P_RON = E.analyze(Object.assign({ tsumo: false }, P_ARGS));
+  const P_TSUMO = E.analyze(Object.assign({ tsumo: true }, P_ARGS));
+  const ALLKEYS = ["base", "agari", "pair", "meld", "wait"];
+  const PSTEPS = [
+    { lit: ALL4.concat("w"), win: true, ron: true, status: "平和の見本",
+      text: "<b>平和</b>は「平らなアガリ」。符がほとんどつかない形のことだよ。「麻雀は平和に始まり平和に終わる」と言われるんだ（諸説あり）。この手を見本に、条件を1つずつ見ていこう！" },
+    { lit: ["h0", "h1", "w"], win: true, ron: true, keys: ["meld"], status: "条件① 面子は全部順子",
+      text: "<b>二三四</b>は<b>順子</b>（並びの3枚）だから<b>0符</b>。刻子（同じ3枚）があると符がついて、平和にならないよ。（本物の麻雀は4面子ぜんぶ順子。このゲームは1面子だけど、考え方は同じ！）" },
+    { lit: ["h2", "h3"], win: true, ron: true, keys: ["meld", "pair"], status: "条件② 雀頭が役牌じゃない",
+      text: "<b>西</b>は、場風（東）でも自風（南）でも三元牌でもないから、<b>役牌じゃない</b>＝<b>0符</b>。役牌の雀頭は＋2符で、平和にならないよ。" },
+    { lit: ["h0", "h1"], win: true, ron: true, waits: true, keys: ["meld", "pair", "wait"], status: "条件③ 待ちが両面",
+      text: "二三は<b>一か四</b>の2種類で待てる<b>両面</b>待ち＝<b>0符</b>。カンチャン・ペンチャン・単騎は＋2符で、平和にならないよ。" },
+    { lit: ["w"], win: true, ron: true, keys: ["meld", "pair", "wait", "agari"], status: "条件④ 門前（鳴かない）",
+      text: "鳴かずにロンした<b>門前ロン</b>は<b>＋10符</b>。ここだけが、平和でもつく符だよ。平和は<b>門前だけ</b>で、ポンやチーをすると平和にならないんだ。" },
+    { lit: ALL4.concat("w"), win: true, ron: true, keys: ALLKEYS, total: true, status: "合計 → 平和のロンは30符",
+      text: "副底20＋門前ロン10＝<b>30符</b>。順子・雀頭・両面はぜんぶ0符！ 鳴かずにロンした手の中では、符がいちばん少ない形だよ。" },
+    { lit: ["w"], win: true, tsumo: true, keys: ALLKEYS, total: true, status: "同じ手をツモったら？",
+      text: "ツモは<b>＋2符</b>だから、20＋2＝22符 → 切り上げて<b>30符</b>。このゲームの計算だと、こうなるよ。" },
+    { lit: [], win: true, tsumo: true, cmpTbl: true, status: "本物の平和ツモは20符！",
+      text: "でも<b>本物の麻雀</b>では、平和をツモした時だけ<b>特別に20符</b>。平和は「符のないアガリ」が決まりだから、ツモの＋2符は<b>つけない</b>んだ。平和＋門前ツモで<b>2翻20符</b>。（このゲームは役を数えないから、ここだけ本物と違うよ）" },
+    { lit: [], win: true, ron: true, last: true, status: "まとめ",
+      text: "<b>平和</b>＝①ぜんぶ順子 ②雀頭が役牌じゃない ③両面待ち ④門前。符がつく所を全部よけた形だから、符が分かると平和も見えてくるよ。4つもそろうのは意外とむずかしい…だから奥が深いんだね。さあ、5局で符を数えてみよう！" }
+  ];
+  const GUIDE_PINFU = { name: "平和ガイド", steps: PSTEPS, G: { hand: P_ARGS.concealed, win: P_ARGS.win, analysis: P_RON, tsumo: P_TSUMO, waits: E.waitInfo(P_ARGS.concealed, null) } };
+
+  let gi = 0, guideAuto = false, cur = GUIDE_FIRST;
 
   function renderGuide(){
-    const st = GSTEPS[gi];
+    const st = cur.steps[gi], G = cur.G;
     const lit = function(k){ return st.lit.indexOf(k) >= 0; };
-    $("gProg").textContent = "はじめてガイド " + (gi + 1) + " / " + GSTEPS.length;
-    $("gDots").innerHTML = GSTEPS.map(function(x, i){ return '<i class="' + (i === gi ? "on" : "") + '"></i>'; }).join("");
+    $("gProg").textContent = cur.name + " " + (gi + 1) + " / " + cur.steps.length;
+    $("gDots").innerHTML = cur.steps.map(function(x, i){ return '<i class="' + (i === gi ? "on" : "") + '"></i>'; }).join("");
     $("gInfo").innerHTML = '<span class="chip">場風 東</span><span class="chip">自風 南</span>' +
-      (st.ron ? '<span class="chip ron">ロン</span><span class="chip">門前</span>' : "");
+      (st.ron ? '<span class="chip ron">ロン</span><span class="chip">門前</span>' : st.tsumo ? '<span class="chip tsumo">ツモ</span><span class="chip">門前</span>' : "");
     $("gStatus").textContent = st.status;
-    const tiles = st.five ? G_DEAL : G_HAND;
+    const tiles = st.five ? G.deal : G.hand;
     let h = tiles.map(function(t, i){ return tileHtml(t, null, lit("h" + i) ? "lit" : ""); }).join("");
-    if(st.win) h += '<span class="win-tile">' + tileHtml(G_WIN, null, lit("w") ? "lit" : "") + '<span>ロン</span></span>';
+    if(st.win) h += '<span class="win-tile">' + tileHtml(G.win, null, lit("w") ? "lit" : "") + '<span>' + (st.tsumo ? "ツモ" : "ロン") + '</span></span>';
     $("gHand").innerHTML = h;
     $("gWaits").innerHTML = st.waits
-      ? '<div class="w-head">テンパイ！</div><div class="w-row">待ち ' + miniHtml(G_WAITS.map(function(x){ return x.tile; })) +
-        '<span class="w-name">＝ ' + G_WAITS[0].types.join("・") + '待ち</span></div>'
+      ? '<div class="w-head">テンパイ！</div><div class="w-row">待ち ' + miniHtml(G.waits.map(function(x){ return x.tile; })) +
+        '<span class="w-name">＝ ' + G.waits[0].types.join("・") + '待ち</span></div>'
       : "";
-    if(st.agariTbl){
+    if(st.keys){
+      const an = st.tsumo ? G.tsumo : G.analysis;
+      const rows = st.keys.map(function(k){ return an.items.filter(function(it){ return it.key === k; })[0]; });
+      $("gTable").innerHTML = '<table class="fu" style="margin-top:10px;">' + rows.map(function(it, i){
+        return '<tr' + (i === rows.length - 1 && !st.total ? ' class="new"' : "") + '><td>' + it.label + '<br><small>' + it.why + '</small></td><td class="n">' + it.fu + '符</td></tr>';
+      }).join("") + (st.total ? '<tr class="total new"><td>合計 ' + an.raw + '符 → 1の位を切り上げ</td><td class="n">' + an.fu + '符</td></tr>' : "") + '</table>';
+    }else if(st.cmpTbl){
+      const cmp = [["平和のロン", "30符", "副底20＋門前ロン10（1翻）"], ["平和のツモ", "20符", "ツモ符＋2をつけない特別ルール（2翻）"]];
+      $("gTable").innerHTML = '<table class="fu" style="margin-top:10px;">' + cmp.map(function(p, i){
+        return '<tr' + (i === 1 ? ' class="new"' : "") + '><td>' + p[0] + '<br><small>' + p[2] + '</small></td><td class="n">' + p[1] + '</td></tr>';
+      }).join("") + '</table>';
+    }else if(st.agariTbl){
       const pat = [["門前ツモ", "＋2", "さらに1翻つく！"], ["門前ロン", "＋10", "← この手"], ["鳴いてツモ", "＋2", ""], ["鳴いてロン", "0", "いちばん簡単"]];
       $("gTable").innerHTML = '<table class="fu" style="margin-top:10px;">' + pat.map(function(p, i){
         return '<tr' + (i === 1 ? ' class="new"' : "") + '><td>' + p[0] + '<br><small>' + p[2] + '</small></td><td class="n">' + p[1] + '符</td></tr>';
       }).join("") + '</table>';
     }else if(st.rows){
-      const rows = G_ANALYSIS.items.slice(0, st.rows);
+      const rows = G.analysis.items.slice(0, st.rows);
       $("gTable").innerHTML = '<table class="fu" style="margin-top:10px;">' + rows.map(function(it, i){
         return '<tr' + (i === rows.length - 1 && !st.total ? ' class="new"' : "") + '><td>' + it.label + '<br><small>' + it.why + '</small></td><td class="n">' + it.fu + '符</td></tr>';
-      }).join("") + (st.total ? '<tr class="total new"><td>合計 ' + G_ANALYSIS.raw + '符 → 1の位を切り上げ</td><td class="n">' + G_ANALYSIS.fu + '符</td></tr>' : "") + '</table>';
+      }).join("") + (st.total ? '<tr class="total new"><td>合計 ' + G.analysis.raw + '符 → 1の位を切り上げ</td><td class="n">' + G.analysis.fu + '符</td></tr>' : "") + '</table>';
     }else{
       $("gTable").innerHTML = "";
     }
@@ -952,18 +993,20 @@
     $("gNext").textContent = st.last ? "5局はじめる！" : "つぎへ →";
     $("gNav").scrollIntoView({ block: "nearest" });
   }
-  function openGuide(auto){
+  function openGuide(which, auto){
+    cur = which;
     guideAuto = !!auto;
-    safeSet("gomai_seen_guide", "1");
+    if(which === GUIDE_FIRST) safeSet("gomai_seen_guide", "1");
     gi = 0;
     showScreen("screenGuide");
     window.scrollTo(0, 0);
     renderGuide();
   }
-  $("guideBtn").addEventListener("click", function(){ openGuide(false); });
+  $("guideBtn").addEventListener("click", function(){ openGuide(GUIDE_FIRST, false); });
+  $("pinfuBtn").addEventListener("click", function(){ openGuide(GUIDE_PINFU, false); });
   $("gBack").addEventListener("click", function(){ if(gi > 0){ gi--; renderGuide(); } });
   $("gNext").addEventListener("click", function(){
-    if(gi < GSTEPS.length - 1){ gi++; renderGuide(); } else startSet();
+    if(gi < cur.steps.length - 1){ gi++; renderGuide(); } else startSet();
   });
   $("gSkip").addEventListener("click", function(){ if(guideAuto) startSet(); else goHome(); });
 
