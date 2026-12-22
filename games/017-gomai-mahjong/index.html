@@ -136,7 +136,7 @@
   .verdict img{ position:absolute; right:8px; bottom:0; height:58px; width:auto; }
   table.fu{ width:100%; border-collapse:collapse; font-size:.78rem; line-height:1.5; background:#fff; }
   table.fu td{ border:1px solid #e4d4da; padding:4px 6px; vertical-align:middle; }
-  table.fu td.n{ text-align:right; font-weight:900; white-space:nowrap; }
+  table.fu td.n{ text-align:right; font-weight:900; white-space:nowrap; width:1%; }
   table.fu tr.total td{ background:#fff8e1; font-weight:900; font-size:.92rem; }
   .shape{ display:flex; flex-wrap:wrap; gap:4px 10px; margin:0 0 8px; justify-content:center; font-size:.68rem; font-weight:900; --tw:21px; }
   .shape > div{ display:flex; align-items:center; gap:3px; }
@@ -372,7 +372,7 @@
     '<table><tr><th>項目</th><th>符</th></tr>' +
     '<tr><td>副底（アガれば必ず）</td><td>20</td></tr>' +
     '<tr><td>門前ロン（鳴いていないロン）</td><td>10</td></tr>' +
-    '<tr><td>ツモ</td><td>2</td></tr>' +
+    '<tr><td>ツモ（鳴いていても同じ）</td><td>2</td></tr>' +
     '<tr><td>鳴いた手のロン</td><td>0</td></tr>' +
     '<tr><td>雀頭が役牌（白發中・場風・自風）</td><td>2</td></tr>' +
     '<tr><td>カンチャン・ペンチャン・単騎待ち</td><td>2</td></tr>' +
@@ -383,6 +383,14 @@
     '<tr><td>暗刻</td><td>4</td><td>8</td></tr></table>' +
     '<ul><li>全部足して、<b>1の位を切り上げ</b>る（32符なら40符）</li>' +
     '<li>シャンポン待ちでロンした刻子は明刻、ツモなら暗刻</li></ul>' +
+    '<h3>アガり方の符は、なぜこの数字？</h3>' +
+    '<table><tr><th style="white-space:nowrap">アガり方</th><th>符</th><th>わけ</th></tr>' +
+    '<tr><td style="white-space:nowrap">門前ツモ</td><td>2</td><td>もともと<b>1翻</b>（門前清自摸和）がつくので、符は少なめ</td></tr>' +
+    '<tr><td style="white-space:nowrap">門前ロン</td><td>10</td><td>鳴かずにロン。翻がつかない分、符が高い</td></tr>' +
+    '<tr><td style="white-space:nowrap">鳴いてツモ</td><td>2</td><td>ツモの2符だけ</td></tr>' +
+    '<tr><td style="white-space:nowrap">鳴いてロン</td><td>0</td><td>いちばん簡単なので0符</td></tr></table>' +
+    '<ul><li>むずかしい（レアな）アガり方ほど、符が高くつくと覚えよう</li>' +
+    '<li>門前清自摸和（めんぜんちんつもほう）などの「役」は、このゲームでは数えません</li></ul>' +
     '<h3>このゲームのきまり</h3><ul>' +
     '<li>符の練習なので、役は問いません</li>' +
     '<li>ピンフ・七対子・カンはありません</li>' +
@@ -879,7 +887,9 @@
     { lit: [], win: true, ron: true, rows: 1, status: "① 副底",
       text: "まず<b>副底</b>。アガったら、どんな手でも必ず<b>20符</b>もらえるよ。ここは牌に関係なし！" },
     { lit: ["w"], win: true, ron: true, rows: 2, status: "② アガり方",
-      text: "次は<b>アガり方</b>。鳴かずにロンした<b>門前ロン</b>は<b>＋10符</b>。ツモなら＋2、鳴いたロンなら＋0だよ。" },
+      text: "次は<b>アガり方</b>。鳴かずにロンした<b>門前ロン</b>は<b>＋10符</b>だよ。……どうして10符なんだろう？ 次で理由を説明するね。" },
+    { lit: ["w"], win: true, ron: true, agariTbl: true, status: "② アガり方のひみつ",
+      text: "符は<b>むずかしい（レアな）アガり方ほど高い</b>！ <b>門前ツモ</b>は実は<b>1翻</b>（門前清自摸和）がつくから、符は＋2だけ。翻がつかない<b>門前ロンは＋10符</b>、鳴いてツモは＋2、鳴いてロンは<b>0符</b>だよ。（役は、このゲームでは数えないよ）" },
     { lit: ["h2", "h3"], win: true, ron: true, rows: 3, status: "③ 雀頭",
       text: "<b>雀頭</b>を見るよ。<b>白は役牌</b>（白發中）。役牌の雀頭は<b>＋2符</b>。数牌（一〜九）の雀頭なら0符だよ。" },
     { lit: ["h0", "h1", "w"], win: true, ron: true, rows: 4, status: "④ 面子",
@@ -909,7 +919,12 @@
       ? '<div class="w-head">テンパイ！</div><div class="w-row">待ち ' + miniHtml(G_WAITS.map(function(x){ return x.tile; })) +
         '<span class="w-name">＝ ' + G_WAITS[0].types.join("・") + '待ち</span></div>'
       : "";
-    if(st.rows){
+    if(st.agariTbl){
+      const pat = [["門前ツモ", "＋2", "さらに1翻つく！"], ["門前ロン", "＋10", "← この手"], ["鳴いてツモ", "＋2", ""], ["鳴いてロン", "0", "いちばん簡単"]];
+      $("gTable").innerHTML = '<table class="fu" style="margin-top:10px;">' + pat.map(function(p, i){
+        return '<tr' + (i === 1 ? ' class="new"' : "") + '><td>' + p[0] + '<br><small>' + p[2] + '</small></td><td class="n">' + p[1] + '符</td></tr>';
+      }).join("") + '</table>';
+    }else if(st.rows){
       const rows = G_ANALYSIS.items.slice(0, st.rows);
       $("gTable").innerHTML = '<table class="fu" style="margin-top:10px;">' + rows.map(function(it, i){
         return '<tr' + (i === rows.length - 1 && !st.total ? ' class="new"' : "") + '><td>' + it.label + '<br><small>' + it.why + '</small></td><td class="n">' + it.fu + '符</td></tr>';
