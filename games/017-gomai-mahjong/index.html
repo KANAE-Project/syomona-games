@@ -92,6 +92,9 @@
 
   .tile{ width:var(--tw); flex:none; display:block; line-height:0; border-radius:4px; transition:opacity .25s ease, filter .25s ease, transform .2s ease; }
   .tile svg{ width:100%; height:auto; display:block; }
+  /* もらった牌は横向き（幅と高さが入れ替わる分の場所を取る） */
+  .tile.side{ width:calc(var(--tw) * 4 / 3); height:var(--tw); position:relative; align-self:flex-end; }
+  .tile.side svg{ position:absolute; left:50%; top:50%; width:var(--tw); transform:translate(-50%,-50%) rotate(90deg); }
   .board.spot .hand-row .tile{ opacity:.22; filter:grayscale(1); }
   .board.spot .hand-row .tile.lit{ opacity:1; filter:none; transform:translateY(-5px); box-shadow:0 0 0 2px #ffe34d, 0 0 14px 4px rgba(255,227,77,.75); }
   .quiz-hand{ align-items:flex-end; }
@@ -345,6 +348,18 @@
     return '<span class="tile' + (cls ? " " + cls : "") + '"' + (key ? ' data-key="' + key + '"' : "") + '>' +
       '<svg viewBox="0 0 30 40" role="img" aria-label="' + E.tileName(t) + '"><rect x="0.5" y="0.5" width="29" height="39" rx="4" fill="#fffdf6" stroke="#8d8676"/>' + faceSvg(t) + '</svg></span>';
   }
+  // 副露：もらった牌を横向きにして、誰から取ったかで置く位置を変える（本物の麻雀と同じ）
+  // チーは上家から＝いちばん左／ポンは 上家＝左・対面＝まん中・下家＝右
+  function meldHtml(m, keyed){
+    let ci = m.tiles.indexOf(m.called);
+    if(ci < 0) ci = 0;
+    const rest = [0, 1, 2].filter(function(i){ return i !== ci; });
+    let order;
+    if(m.type === "chi" || m.from === 2) order = [ci].concat(rest);
+    else if(m.from === 0) order = rest.concat(ci);
+    else order = [rest[0], ci, rest[1]];
+    return order.map(function(i){ return tileHtml(m.tiles[i], keyed ? "m" + i : null, i === ci ? "side" : ""); }).join("");
+  }
   function miniHtml(tiles){ return '<span class="mini">' + tiles.map(function(t){ return tileHtml(t); }).join("") + '</span>'; }
 
   // ==== ルール ====
@@ -570,7 +585,7 @@
     };
     let html = list.map(btn).join("");
     if(drawn !== null) html += '<span class="gap"></span>' + btn(drawn);
-    if(s.meld) html += '<span class="meld">' + s.meld.tiles.map(function(t){ return tileHtml(t); }).join("") + '</span>';
+    if(s.meld) html += '<span class="meld">' + meldHtml(s.meld, false) + '</span>';
     $("hand").className = "hand-row";
     $("hand").innerHTML = html;
   }
@@ -714,7 +729,7 @@
     $("status").textContent = "アガリ！";
     let html = h.concealed.map(function(t, i){ return tileHtml(t, "h" + i); }).join("");
     html += '<span class="win-tile">' + tileHtml(h.win, "w") + (h.tsumo ? "ツモ" : "ロン") + '</span>';
-    if(h.meld) html += '<span class="meld">' + h.meld.tiles.map(function(t, i){ return tileHtml(t, "m" + i); }).join("") + '</span>';
+    if(h.meld) html += '<span class="meld">' + meldHtml(h.meld, true) + '</span>';
     $("hand").className = "hand-row quiz-hand";
     $("hand").innerHTML = html;
   }
@@ -835,7 +850,7 @@
       if(r.ryukyoku) return '<li class="none">' + (i + 1) + '局目：流局</li>';
       const h = r.hand;
       const tiles = h.concealed.map(function(t){ return tileHtml(t); }).join("") + '<span class="gap"></span>' + tileHtml(h.win) +
-        (h.meld ? '<span class="gap"></span>' + h.meld.tiles.map(function(t){ return tileHtml(t); }).join("") : "");
+        (h.meld ? '<span class="gap"></span>' + meldHtml(h.meld, false) : "");
       return '<li class="' + (r.ok ? "" : "ng") + '">' + (i + 1) + '局目：' + (r.ok ? "⭕" : "❌") + ' ' + (h.tsumo ? "ツモ" : "ロン") +
         '・' + r.a.raw + '符 → <b>' + r.a.fu + '符</b>（場' + WINDS[h.bakaze] + '・自' + WINDS[h.jikaze] + '）<span class="mini">' + tiles + '</span></li>';
     }).join("");

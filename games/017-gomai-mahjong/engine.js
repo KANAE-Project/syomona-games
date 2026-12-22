@@ -397,7 +397,7 @@ var GmEngine = (function(){
     s.forbidden = forbiddenAfter(type, s.last, pair);
     s.river.taken = s.river.opp.length - 1; // 鳴かれた牌は捨て牌の欄から副露へ移る（画面用）
     s.notice = null;
-    s.meld = { type, tiles: sorted(pair.concat(s.last)), called: s.last };
+    s.meld = { type, tiles: sorted(pair.concat(s.last)), called: s.last, from: s.from };
     s.drawn = null;
     s.phase = "discard";
   }
