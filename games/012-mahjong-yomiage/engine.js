@@ -7,9 +7,12 @@
  *   満貫以上は符不要、切り上げ満貫あり（30符4翻＝1920→2000）、門前ツモは自動で1翻
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.MjEngine = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) {
+    let table = null;
+    try { table = require('./feasible.js'); } catch (e) {} // 表を作り直している最中は無くてもよい
+    module.exports = factory(table);
+  } else root.MjEngine = factory(root.MjFeasible);
+})(typeof self !== 'undefined' ? self : this, function (table) {
   'use strict';
 
   // ---------- 役の定義 ----------
@@ -120,6 +123,32 @@
 
   function hanOf(y, menzen) { return menzen ? y.closed : y.open; }
 
+  // ---------- 牌姿として実際に作れるか ----------
+  // feasible.js（build-feasible.js が総当たりで作る表）に載っている組だけを出題する。
+  // 例：鳴きなしの対々和は三暗刻つきのロンだけ／役が自動でもう1つ付く組は出さない／ドラ・赤の枚数も作れる範囲にする
+  const CTX_YAKU = ['riichi', 'dblriichi', 'ippatsu', 'haitei', 'houtei', 'rinshan', 'chankan']; // 牌の形ではなく状況で付く役
+  let feasMap = null;
+  function variantsFor(ids, ctx) {
+    if (!table) return [{ kan: 1, ck: 1, aka: 3, dora: 31 }]; // 表が読めなかった時は、制限しない
+    if (!feasMap) {
+      feasMap = new Map();
+      table.split(';').forEach(function (row) { const p = row.split('='); feasMap.set(p[0], p[1].split(',').map(Number)); });
+    }
+    let mask = 0, windy = false;
+    ids.forEach(function (id) {
+      if (CTX_YAKU.indexOf(id) >= 0) return;
+      if (id === 'bakaze' || id === 'jikaze') windy = true;
+      mask |= 1 << YAKU_BY_ID[id].order;
+    });
+    const key = (ctx.menzen ? '1' : '0') + (ctx.tsumo ? '1' : '0') + (windy ? (ctx.dealer ? '1' : '0') : 'x') + (mask >>> 0).toString(36);
+    return (feasMap.get(key) || []).map(function (c) {
+      return { kan: c & 1, ck: (c >> 1) & 1, aka: (c >> 2) & 3, dora: c >> 4 };
+    }).filter(function (v) {
+      return (ids.indexOf('rinshan') < 0 || v.kan) && (ids.indexOf('chankan') < 0 || v.ck);
+    });
+  }
+  function feasible(ids, ctx) { return variantsFor(ids, ctx).length > 0; }
+
   // ---------- 符・点数 ----------
   function fuFor(o) {
     if (o.chiitoi) return 25;
@@ -186,8 +215,11 @@
     });
   }
 
-  function autosFor(y, chosenIds, rng) {
+  function autosFor(y, chosenIds, rng, ctx) {
     const add = [];
+    // 鳴きなしだと三暗刻が必ず付く組み合わせは、いっしょに足す
+    if (ctx.menzen && ((!ctx.tsumo && (y.id === 'toitoi' || y.id === 'honroutou')) ||
+        y.id === 'sankantsu' || (ctx.tsumo && y.id === 'sanshokudoukou'))) add.push(YAKU_BY_ID.sanankou);
     if (y.id === 'shousangen') {
       shuffle(DRAGONS, rng).slice(0, 2).forEach(function (id) { add.push(YAKU_BY_ID[id]); });
     }
@@ -203,11 +235,11 @@
     pickWeighted(candidatesFor(ctx), rng).forEach(function (y) {
       if (chosen.length >= target) return;
       if (ids().indexOf(y.id) >= 0) return;
-      const autos = autosFor(y, ids(), rng).filter(function (a) {
+      const autos = autosFor(y, ids(), rng, ctx).filter(function (a) {
         return ids().indexOf(a.id) < 0 && hanOf(a, ctx.menzen) != null;
       });
       const tentative = ids().concat([y.id], autos.map(function (a) { return a.id; }));
-      if (!validSet(tentative)) return;
+      if (!validSet(tentative) || !feasible(tentative, ctx)) return;
       chosen.push(y);
       autos.forEach(function (a) { chosen.push(a); });
     });
@@ -237,7 +269,9 @@
     if (ym.dealerOnly) { dealer = true; tsumo = true; }
     if (ym.nonDealerOnly) { dealer = false; tsumo = true; }
     if (ym.tsumoOnly) tsumo = true;
-    const menzen = ym.closedOnly ? true : rng() < 0.5;
+    let menzen = ym.closedOnly ? true : rng() < 0.5;
+    // 鳴きなしだと四暗刻と重なってしまう役満は「鳴き」にする
+    if (ym.id === 'suukantsu' || (tsumo && (ym.id === 'chinroutou' || ym.id === 'daisuushii'))) menzen = false;
     const score = calcScore(0, 0, dealer, tsumo, 1);
     const parts = [], sp = [];
     if (!menzen) { parts.push('鳴き'); sp.push('ナキ'); }
@@ -271,9 +305,17 @@
 
       const ids = yaku.map(function (y) { return y.id; });
       const riichi = ids.indexOf('riichi') >= 0 || ids.indexOf('dblriichi') >= 0;
-      const omote = weightedInt(rng, [50, 25, 13, 7, 5]);
-      const aka = weightedInt(rng, [70, 20, 7, 3]);
-      const ura = riichi ? weightedInt(rng, [60, 25, 10, 5]) : 0;
+      // ドラ・赤は、その手で作れる枚数だけ出す
+      const variants = variantsFor(ids, ctx);
+      if (!variants.length) continue;
+      const doraMask = variants.reduce(function (m, v) { return m | v.dora; }, 1);
+      const doraWeights = function (w) { return w.map(function (x, n) { return (doraMask >> n) & 1 ? x : 0; }); };
+      let omote = weightedInt(rng, doraWeights([50, 25, 13, 7, 5]));
+      let aka = weightedInt(rng, [70, 20, 7, 3]);
+      let ura = riichi ? weightedInt(rng, doraWeights([60, 25, 10, 5])) : 0;
+      let fit = variants.filter(function (v) { return (v.dora >> omote) & 1 && (v.dora >> ura) & 1; });
+      if (!fit.length) { omote = 0; ura = 0; fit = variants; }
+      aka = Math.min(aka, Math.max.apply(null, fit.map(function (v) { return v.aka; })));
 
       const lines = [];
       let han = 0;
@@ -402,6 +444,9 @@
     } else {
       out.total = q.han + '翻';
       out.steps.push('翻数：' + q.lines.map(function (l) { return l.label + '（' + l.han + '翻）'; }).join(' ＋ ') + ' ＝ ' + q.han + '翻');
+      if (q.menzen && q.yaku.some(function (y) { return y.id === 'toitoi'; })) {
+        out.steps.push('鳴きなしの対々和は、シャボ待ちのロンの形。ロン牌でできた刻子は「明刻」扱いなので、暗刻は3つ（三暗刻）で、四暗刻にはなりません');
+      }
       if (s.rank && q.han >= 5) {
         out.steps.push(s.rank + '（符は不要）');
         caption = s.rank + 'の点数';
@@ -441,7 +486,7 @@
 
   return {
     YAKU: YAKU, YAKUMAN: YAKUMAN, CONFLICT: CONFLICT,
-    validSet: validSet, fuFor: fuFor, calcScore: calcScore,
+    validSet: validSet, feasible: feasible, fuFor: fuFor, calcScore: calcScore,
     generate: generate, choicesFor: choicesFor, explain: explain,
     rankLabel: rankLabel, questionText: questionText, questionSpeech: questionSpeech, titleFor: titleFor
   };
