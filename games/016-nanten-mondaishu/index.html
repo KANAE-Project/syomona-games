@@ -780,7 +780,8 @@ var NtEngine = (function(){
     else {
       const r = rng();
       if(r < cfg.haiteiP) h.haitei = true;
-      else if(!h.tsumo && r < cfg.haiteiP + cfg.chankanP) h.chankan = true;
+      // 槍槓は、相手がポンした牌に4枚目を足すのをロンする役。アガリ牌が手にほかにもあると5枚になるので、手に1枚だけの時に限る（自分の槓が4つなら、相手はカンできない）
+      else if(!h.tsumo && r < cfg.haiteiP + cfg.chankanP) h.chankan = kanCount(h) < 4 && allTiles(h).filter(function(t){ return t === h.win; }).length === 1;
     }
     if(menzen && rng() < cfg.riichiP){
       h.riichi = true;
@@ -793,6 +794,7 @@ var NtEngine = (function(){
     // ドラ表示牌（槓の数だけ増える）。4枚目を超えないように選ぶ
     const counts = new Array(34).fill(0);
     allTiles(h).forEach(function(t){ counts[t]++; });
+    if(h.chankan) counts[h.win] = 4; // 残りは相手がカンに使っているので、ドラ表示牌にはならない
     const need = 1 + kanCount(h), tiles = allTiles(h);
     function pickInd(hit){
       if(rng() < hit){

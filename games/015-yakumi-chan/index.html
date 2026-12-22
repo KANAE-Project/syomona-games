@@ -1058,9 +1058,15 @@ var YkEngine = (function(){
   function pickDora(rng, hand, want){
     const c = new Array(34).fill(0);
     allTiles(hand).forEach(function(t){ c[t]++; });
+    // ドラ表示牌（ドラの1つ前の牌）が4枚とも手の中にある牌は、ドラにできない
+    function indicatorOf(t){
+      if(t < 27) return t % 9 === 0 ? t + 8 : t - 1;
+      if(t < 31) return t === 27 ? 30 : t - 1;
+      return t === 31 ? 33 : t - 1;
+    }
     function list(n){
       const out = [];
-      for(let t = 0; t < 34; t++) if(n >= 2 ? c[t] >= 2 : c[t] === n) out.push(t);
+      for(let t = 0; t < 34; t++) if((n >= 2 ? c[t] >= 2 : c[t] === n) && c[indicatorOf(t)] < 4) out.push(t);
       return out;
     }
     let cand = list(want);
