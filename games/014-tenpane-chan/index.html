@@ -142,6 +142,7 @@
   .part{ display:inline-flex; align-items:center; gap:4px; }
   .part .mini{ display:flex; --tw:15px; }
   .row-total{ margin-left:auto; font-weight:900; color:var(--accent-dark); }
+  .row-why{ display:block; margin-top:4px; font-size:.72rem; line-height:1.5; color:#5c4a52; }
   .row-fix{ display:block; font-size:.74rem; font-weight:900; color:var(--ng); }
   .skip-btn{
     display:block; width:100%; font-family:inherit; cursor:pointer; font-size:.95rem; font-weight:900;
@@ -372,6 +373,21 @@ var TpEngine = (function(){
     const low = group.tile % 9;
     if((pos === 2 && low === 0) || (pos === 0 && low === 6)) return "penchan";
     return "ryanmen";
+  }
+
+  // 和了り牌を抜いた形で待っている牌（形の上。役の有無は見ない。4枚とも使っている牌は除く）
+  function waitTiles(hand){
+    const counts = new Array(34).fill(0), used = new Array(34).fill(0);
+    hand.concealed.forEach(function(t){ counts[t]++; used[t]++; });
+    hand.melds.forEach(function(m){ m.tiles.forEach(function(t){ used[t]++; }); });
+    const out = [];
+    for(let t = 0; t < 34; t++){
+      if(used[t] >= 4) continue;
+      counts[t]++;
+      if(decompose(counts, 4 - hand.melds.length).length) out.push(t);
+      counts[t]--;
+    }
+    return out;
   }
 
   // 役満の判定（出題に使う手の形だけ。国士無双・天和・地和は出題に出ない）
@@ -739,7 +755,7 @@ var TpEngine = (function(){
 
   return {
     tileName: tileName, isYaochu: isYaochu, isYakuhai: isYakuhai, isMenzen: isMenzen,
-    analyze: analyze, hasYaku: hasYaku, categoryOf: categoryOf, generate: generate, makeSet: makeSet
+    analyze: analyze, waitTiles: waitTiles, hasYaku: hasYaku, categoryOf: categoryOf, generate: generate, makeSet: makeSet
   };
 })();
 </script>
@@ -978,6 +994,17 @@ var TpEngine = (function(){
     return partHtml([h.win], h.tsumo ? "ツモ" : "ロン", a.tsumoFu, withFu);
   }
 
+  // 待ちが何種類もあって迷いやすい手は、③に「アガった牌がどの形を完成させたか」を一言足す
+  const WAIT_WHY = { tanki: "雀頭を完成させた", kanchan: "順子の真ん中を埋めた", penchan: "順子の端（12の3か89の7）を埋めた", ryanmen: "順子の端に付いた", shanpon: "刻子を完成させた" };
+  function waitWhyHtml(item){
+    const a = item.a, h = item.hand;
+    const others = E.waitTiles(h).filter(function(t){ return t !== h.win; });
+    // 単騎・カンチャン・ペンチャンは他に待ちがあれば、両面・シャンポンは3種類以上の待ちなら表示
+    if(others.length < (a.waitFu ? 1 : 2)) return "";
+    return '<span class="row-why">' + E.tileName(h.win) + "は" + WAIT_WHY[a.wait] + "ので" + WAIT_NAMES[a.wait] + "。ほかに" +
+      others.map(E.tileName).join("・") + "も待ちの形だけど、符はアガった牌の形で決めるよ</span>";
+  }
+
   // 絵文字の⭕はiPhoneで赤くなるので、図形で描く（正解=青の丸、不正解=赤のバツ）
   function markSvg(ok){
     return ok
@@ -994,6 +1021,7 @@ var TpEngine = (function(){
       body = '<span class="row-detail">' + detailHtml(rec.step, item, withFu) +
         (mode !== "hide" ? '<span class="row-total">加符の計' + sumSoFar(item.a, i) + '符</span>' : '') + '</span>';
       if(!rec.ok) body += '<span class="row-fix">正しくは「' + (rec.val ? "いいえ" : "はい") + '」</span>';
+      if(rec.step === "wait") body += waitWhyHtml(item);
     }
     const kind = rec.opened ? "open" : rec.ok ? "ok" : "ng";
     const mark = rec.opened ? " 🔓" : " " + markSvg(rec.ok);
