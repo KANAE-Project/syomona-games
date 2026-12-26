@@ -989,10 +989,10 @@
       <button type="button" id="backFromHistoryBtnTop" class="back-inline-top">← 一覧に戻る</button>
       <div class="today-header">
         <h2>📊 支出履歴</h2>
-        <p>「🔄 チェックをリセット」の時に記録したものが並ぶよ</p>
+        <p>「🏁 今日の買い物おわり！」の時に記録したものが並ぶよ</p>
       </div>
       <div id="historyList" class="history-list"></div>
-      <div id="historyEmptyNote" class="empty-note hidden">まだ記録がありません。買い物が終わったら「🔄 チェックをリセット」から記録してみてね</div>
+      <div id="historyEmptyNote" class="empty-note hidden">まだ記録がありません。買い物が終わったら「🏁 今日の買い物おわり！」から記録してみてね</div>
       <button type="button" id="backFromHistoryBtn" class="back-inline">← 一覧に戻る</button>
     </div>
 
@@ -1045,8 +1045,8 @@
         <p>チェックしたものだけを大きい一覧で表示。買い物中にタップすると🧺カゴに移動、全部カゴに入るとお祝い演出が出るよ。</p>
       </div>
       <div class="help-section">
-        <h3>④ ✏️ 編集する ／ 🔄 チェックをリセット</h3>
-        <p>「編集する」ボタンをONにすると各ボタンに✕が出て削除できる。買い物が終わったら「チェックをリセット」でチェックだけクリア、登録したボタンは消えないから次回もそのまま使えるよ。</p>
+        <h3>④ ✏️ 編集する ／ 🏁 今日の買い物おわり！</h3>
+        <p>「編集する」ボタンをONにすると各ボタンに✕が出て削除できる。買い物が終わったら「今日の買い物おわり！」でチェックとカゴをクリア、登録したボタンは消えないから次回もそのまま使えるよ。</p>
       </div>
       <div class="help-section">
         <h3>🔒 データについて</h3>
@@ -1082,7 +1082,7 @@
       </div>
       <div class="help-section">
         <h3>📊 支出履歴</h3>
-        <p>「🔄 チェックをリセット」で買い物を締めくくる時に、その回の実績合計を記録できる。品目ごとの明細も残るから、家計簿代わりに使えるよ。</p>
+        <p>「🏁 今日の買い物おわり！」で買い物を締めくくる時に、その回の実績合計を記録できる。品目ごとの明細も残るから、家計簿代わりに使えるよ。</p>
       </div>
       <div class="help-section">
         <h3>使い方</h3>
@@ -2323,26 +2323,27 @@
 
   // ==== 使い方 画面 ====
   const helpScreen = document.getElementById("helpScreen");
-  document.getElementById("helpBtn").addEventListener("click", function(){
-    mainScreen.classList.add("hidden");
-    helpScreen.classList.remove("hidden");
-  });
+  // 上部の「使い方」「プレミアムって何？」はどの画面からでも押せるので、他の画面を全部隠してから表示する
+  function showOnlyScreen(screen){
+    [mainScreen, candidateScreen, organizeScreen, priceScreen, historyScreen, todayScreen, helpScreen, premiumScreen]
+      .forEach(function(s){ s.classList.toggle("hidden", s !== screen); });
+  }
+  document.getElementById("helpBtn").addEventListener("click", function(){ showOnlyScreen(helpScreen); });
   function backFromHelp(){
     helpScreen.classList.add("hidden");
     mainScreen.classList.remove("hidden");
+    renderMain();
   }
   document.getElementById("backFromHelpBtn").addEventListener("click", backFromHelp);
   document.getElementById("backFromHelpBtnTop").addEventListener("click", backFromHelp);
 
   // ==== プレミアムって何？ 画面 ====
   const premiumScreen = document.getElementById("premiumScreen");
-  document.getElementById("premiumBtn").addEventListener("click", function(){
-    mainScreen.classList.add("hidden");
-    premiumScreen.classList.remove("hidden");
-  });
+  document.getElementById("premiumBtn").addEventListener("click", function(){ showOnlyScreen(premiumScreen); });
   function backFromPremium(){
     premiumScreen.classList.add("hidden");
     mainScreen.classList.remove("hidden");
+    renderMain();
   }
   document.getElementById("backFromPremiumBtn").addEventListener("click", backFromPremium);
   document.getElementById("backFromPremiumBtnTop").addEventListener("click", backFromPremium);
@@ -2358,8 +2359,8 @@
       body:"登録が終わったら、メイン画面で今日買いたいものだけタップ。色が変わって「今日必要」に追加されるよ。" },
     { emoji:"🛒", title:"今日のリストを見る",
       body:"上の「🛒 今日のリストを見る」ボタンで、チェックしたものだけのリストを表示。買ったらタップして🧺カゴへ移そう。" },
-    { emoji:"🔄", title:"次回に備えてリセット",
-      body:"買い物が終わったら「🔄 チェックをリセット」でチェックだけクリア。登録したボタンは消えないよ。迷ったら「❓ 使い方」でいつでも見返せる。" }
+    { emoji:"🏁", title:"次回に備えてリセット",
+      body:"買い物が終わったら「🏁 今日の買い物おわり！」でチェックとカゴをクリア。登録したボタンは消えないよ。迷ったら「❓ 使い方」でいつでも見返せる。" }
   ];
   let tutorialStep = 0;
   const tutorialOverlay = document.getElementById("tutorialOverlay");
