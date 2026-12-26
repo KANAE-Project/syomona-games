@@ -439,10 +439,27 @@
   .tool-btn:active{ transform:scale(.96); }
   .tool-btn.on{ background:var(--ink); color:#fff; }
 
+  /* 品目の一覧（今日の買い物選び）と区別するため、追加・設定系のボタンはまとめて枠に入れる */
+  .manage-zone{
+    border:2px solid rgba(31,58,52,.2);
+    border-radius:18px;
+    background:rgba(31,58,52,.05);
+    padding:12px 10px 6px;
+    margin-bottom:18px;
+  }
+  .manage-zone .section-label{ margin-bottom:10px; }
+
   /* ==== 「今日のリスト」画面（買い物中に見る用） ==== */
-  #todayScreen .today-header{ text-align:center; margin-bottom:16px; }
-  #todayScreen .today-header h2{ font-size:1.1rem; margin:0 0 4px; }
-  #todayScreen .today-header p{ font-size:.78rem; opacity:.65; margin:0; }
+  /* 一覧画面と見間違えないよう、表示中は画面全体をオレンジ系にする（today-modeはtodayScreenの表示状態に連動） */
+  body.today-mode{ background:linear-gradient(160deg,#fff0e6,#ffd3bd); }
+  body.today-mode .stage{ background:rgba(255,246,240,.85); border:3px solid var(--accent2); }
+  #todayScreen .today-header{ text-align:center; margin-bottom:16px; background:var(--accent2); color:#fff; border-radius:14px; padding:12px 10px; }
+  #todayScreen .today-header h2{ font-size:1.25rem; margin:0 0 4px; }
+  #todayScreen .today-header p{ font-size:.78rem; font-weight:700; margin:0; }
+  #todayScreen .store-frame{ background:#fff; padding:10px 8px; }
+  /* 店・売り場の枠で行が狭くなるので、余白を詰めて品名が折り返さないようにする */
+  #todayScreen .today-row{ gap:8px; padding:12px 10px; }
+  #todayScreen .today-row .hint{ font-size:.62rem; white-space:nowrap; }
   .today-list{ display:flex; flex-direction:column; gap:14px; margin-bottom:18px; }
   .store-frame{
     border:2px solid rgba(31,58,52,.15);
@@ -872,6 +889,12 @@
       <div id="emptyNote" class="empty-note hidden">まだ何も登録されていません。下から追加してね</div>
       <div id="noMatchNote" class="empty-note hidden">見つかりませんでした</div>
 
+      <button type="button" id="openTodayBtnBottom" class="today-btn" disabled>
+        🛒 今日のリストを見る <span class="count-badge" id="countBadgeBottom">0件</span>
+      </button>
+
+      <div class="manage-zone">
+      <div class="section-label">➕ 追加・設定</div>
       <button type="button" id="openCandidateBtn" class="candidate-open-btn">📋 候補から選んで追加</button>
       <button type="button" id="openOrganizeBtn" class="organize-open-btn">🗂 売り場順に整理する<span class="premium-tag">✨プレミアム</span></button>
       <button type="button" id="openPriceBtn" class="organize-open-btn price-open-btn">💰 値段を設定する<span class="premium-tag">✨プレミアム</span></button>
@@ -889,6 +912,7 @@
       <div class="tool-row">
         <button type="button" id="editModeBtn" class="tool-btn">✏️ 編集する</button>
       </div>
+      </div><!-- /.manage-zone -->
       <button type="button" id="resetBtn" class="finish-btn">🏁 今日の買い物おわり！</button>
 
       <div class="grade-zone" id="gradeZone">
@@ -1418,6 +1442,8 @@
   const searchInput = document.getElementById("searchInput");
   const openTodayBtn = document.getElementById("openTodayBtn");
   const countBadge = document.getElementById("countBadge");
+  const openTodayBtnBottom = document.getElementById("openTodayBtnBottom"); // 品目一覧の下にも同じボタンを置く
+  const countBadgeBottom = document.getElementById("countBadgeBottom");
   const editModeBtn = document.getElementById("editModeBtn");
 
   // リストが増えてきた時だけ検索ボックスを出す（少ない件数の時は邪魔になるだけなので隠す）
@@ -1540,6 +1566,8 @@
     const n = checkedCount();
     countBadge.textContent = n + "件";
     openTodayBtn.disabled = n === 0;
+    countBadgeBottom.textContent = n + "件";
+    openTodayBtnBottom.disabled = n === 0;
   }
 
   searchInput.addEventListener("input", renderMain);
@@ -1746,7 +1774,6 @@
       label.className = "store-frame-label";
       if(store){
         frame.style.borderColor = store.color || "#ff8a65";
-        frame.style.background = hexToRgba(store.color || "#ff8a65", 0.08);
         const dot = document.createElement("span");
         dot.className = "store-dot";
         dot.style.background = store.color || "#ff8a65";
@@ -1827,11 +1854,17 @@
     renderTodayGrouped(cartList, cartItems, true);
   }
 
-  openTodayBtn.addEventListener("click", function(){
+  function openToday(){
     renderToday();
     mainScreen.classList.add("hidden");
     todayScreen.classList.remove("hidden");
-  });
+    window.scrollTo(0, 0); // 下のボタンから開いても先頭から表示する
+  }
+  openTodayBtn.addEventListener("click", openToday);
+  openTodayBtnBottom.addEventListener("click", openToday);
+  new MutationObserver(function(){
+    document.body.classList.toggle("today-mode", !todayScreen.classList.contains("hidden"));
+  }).observe(todayScreen, { attributes: true, attributeFilter: ["class"] });
   function backFromToday(){
     todayScreen.classList.add("hidden");
     mainScreen.classList.remove("hidden");
