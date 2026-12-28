@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>しょーもなゲームズ</title>
+<meta name="description" content="0秒ブラウザゲーム「しょーもなゲームズ」、1機能特化の実用アプリ「地味に便利ツールズ（ジミベン）」、麻雀の点数を4ステップで覚える「ヤクミちゃんの麻雀教室」の一覧">
 <style>
   :root{
+    color-scheme:light;
     --bg1:#fff3d6;
     --bg2:#ffe0b0;
     --ink:#3a2a1a;
@@ -21,10 +23,10 @@
     color:var(--ink);
     display:flex;
     justify-content:center;
-    padding:40px 16px 60px;
+    padding:0 16px 60px;
   }
   .wrap{ width:100%; max-width:480px; }
-  h1{ text-align:center; font-size:1.8rem; margin:0 0 6px; }
+  h1{ text-align:center; font-size:1.8rem; margin:20px 0 6px; }
   .sub{ text-align:center; font-size:.85rem; opacity:.7; margin-bottom:28px; }
   .card{
     display:block;
@@ -40,39 +42,43 @@
   .card:active{ transform:scale(.97); }
   .card-title{ font-size:1.2rem; font-weight:bold; color:var(--accent2); margin-bottom:4px; }
   .card-desc{ font-size:.85rem; opacity:.8; }
+  .card:focus-visible, .tabs button:focus-visible{ outline:3px solid var(--accent2); outline-offset:2px; }
   .foot{ text-align:center; font-size:.75rem; opacity:.5; margin-top:30px; }
-  .section-divider{
-    display:flex;
-    align-items:center;
-    text-align:center;
-    color:var(--ink);
-    font-size:.8rem;
-    font-weight:bold;
-    margin:28px 0 14px;
+
+  /* タブごとの配色（便利ツール＝ミント、麻雀教室＝象牙×墨） */
+  :root[data-tab="tools"]{ --bg1:#eafaf6; --bg2:#d3f3ea; --ink:#1f3a34; --accent:#2bb695; --accent2:#1f8f74; }
+  :root[data-tab="mahjong"]{ --bg1:#fbf7ea; --bg2:#efe6cc; --ink:#2a2518; --accent:#6b5d3a; --accent2:#4a4130; }
+  .tabs{ display:flex; gap:6px; position:sticky; top:0; z-index:1; padding:12px 0; background:var(--bg1); }
+  .tabs button{
+    flex:1; min-width:0; min-height:48px; padding:4px 2px; cursor:pointer;
+    font-family:inherit; font-size:.92rem; font-weight:bold;
+    color:var(--ink); background:transparent; border:3px solid var(--ink); border-radius:14px;
   }
-  .section-divider::before,
-  .section-divider::after{
-    content:"";
-    flex:1;
-    border-bottom:2px solid var(--ink);
-    opacity:.3;
-  }
-  .section-divider span{ padding:0 12px; opacity:.6; }
-  .sister-link{
-    display:block;
-    text-align:center;
-    font-size:.8rem;
-    font-weight:700;
-    color:var(--ink);
-    opacity:.6;
-    text-decoration:none;
-    margin-top:30px;
-  }
-  .sister-link:hover{ opacity:1; }
+  .tabs button[aria-selected="true"]{ background:var(--ink); color:#fff; }
+  [hidden]{ display:none !important; }
+
+  /* 麻雀教室：コーナーごとの色は games/mahjong-kyoshitsu/ とそろえる */
+  .s0{ --c:#6b5d3a; --d:#4a4130; }
+  .s1{ --c:#3f8a2f; --d:#2a5f1f; }
+  .s2{ --c:#27408b; --d:#1b2d66; }
+  .s3{ --c:#c73a6b; --d:#932a4f; }
+  .s4{ --c:#5a2d82; --d:#3f1d5e; }
+  #panel-mahjong .card{ border-color:var(--c); }
+  #panel-mahjong .card.side{ border-style:dashed; }
+  #panel-mahjong .card-title{ color:var(--d); margin-top:6px; }
+  .step-no{ display:inline-block; font-size:.72rem; font-weight:bold; color:#fff; background:var(--c); border-radius:999px; padding:2px 10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <!-- URLの末尾で開くタブを指定できる：#games / #tools / #mahjong -->
+  <div class="tabs" role="tablist" aria-label="一覧の切り替え">
+    <button type="button" role="tab" id="tab-games" aria-controls="panel-games">ゲーム</button>
+    <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools">便利ツール</button>
+    <button type="button" role="tab" id="tab-mahjong" aria-controls="panel-mahjong">麻雀教室</button>
+  </div>
+
+  <section id="panel-games" role="tabpanel" aria-labelledby="tab-games">
   <h1>しょーもなゲームズ</h1>
   <div class="sub">0秒ブラウザゲーム！</div>
 
@@ -120,14 +126,112 @@
     <div class="card-title">カードバトラー★ケン2 ～お前のターンもある～</div>
     <div class="card-desc">集めた仲間カードで戦う麻雀風の対戦ゲーム。3枚×3セットを揃えて殲滅！ダークを3枚集めれば略奪も…！</div>
   </a>
+  </section>
 
-  <a class="card" href="games/mahjong-kyoshitsu/">
-    <div class="card-title">ヤクミちゃんの麻雀教室</div>
-    <div class="card-desc">役を覚える → 点数を答える → テンパネを数える → 何点？問題集。4ステップで麻雀の点数まわりを覚える（ゲーム4本＋符の入口1本）</div>
+  <section id="panel-tools" role="tabpanel" aria-labelledby="tab-tools">
+  <h1>地味に便利ツールズ</h1>
+  <div class="sub">ジミベン：地味だけど実用的なアプリ集</div>
+
+  <a class="card" href="apps/kaimono-loop/">
+    <div class="card-title">ループする買い物リスト</div>
+    <div class="card-desc">いつもの買い物をタップするだけ。出かける前に今日のリストが完成する</div>
   </a>
 
-  <a class="sister-link" href="apps/">地味に便利ツールズ（姉妹サイト）はこちら →</a>
+  <a class="card" href="apps/yarukoto-loop/">
+    <div class="card-title">ループするやることリスト</div>
+    <div class="card-desc">やることをタップするだけ。順番はあとからサクッと並べ替えられる</div>
+  </a>
+
+  <a class="card" href="games/umaoka-seisan/">
+    <div class="card-title">うまおかさん 雀卓精算帳</div>
+    <div class="card-desc">麻雀の対局精算を自動計算してくれる実用ツール</div>
+  </a>
+  </section>
+
+  <section id="panel-mahjong" role="tabpanel" aria-labelledby="tab-mahjong">
+  <h1>麻雀教室</h1>
+  <div class="sub">役 → 点数 → テンパネ → 実戦。4ステップで覚える。</div>
+
+  <a class="card s0" href="games/mahjong-kyoshitsu/">
+    <span class="step-no">教室の入口</span>
+    <div class="card-title">ヤクミちゃんの麻雀教室</div>
+    <div class="card-desc">はじめての人はここから。どこから始めるかの診断と、これまでの成績が見られる教室の入口</div>
+  </a>
+
+  <a class="card s1" href="games/015-yakumi-chan/">
+    <span class="step-no">ステップ①</span>
+    <div class="card-title">役を覚える</div>
+    <div class="card-desc">ヤクミちゃん ｜ 役カードと5ステージのクイズ</div>
+  </a>
+
+  <a class="card s2" href="games/012-mahjong-yomiage/">
+    <span class="step-no">ステップ②</span>
+    <div class="card-title">点数を答える</div>
+    <div class="card-desc">麻雀 読み上げ点数計算 ｜ テンパネなしの基本の点数を4択で</div>
+  </a>
+
+  <a class="card s3 side" href="games/017-gomai-mahjong/">
+    <span class="step-no">番号なし・符の入口</span>
+    <div class="card-title">テンパネちゃんの5枚麻雀</div>
+    <div class="card-desc">5枚だけのミニ麻雀でアガって、その手の符を数える</div>
+  </a>
+
+  <a class="card s3" href="games/014-tenpane-chan/">
+    <span class="step-no">ステップ③</span>
+    <div class="card-title">テンパネを数える</div>
+    <div class="card-desc">テンパネちゃん ｜ 符を数えて、何段階ハネるかを当てる</div>
+  </a>
+
+  <a class="card s4" href="games/016-nanten-mondaishu/">
+    <span class="step-no">ステップ④</span>
+    <div class="card-title">何点？問題集</div>
+    <div class="card-desc">アンザン先生 ｜ 本番と同じ形式で、翻→符→点数を答える（激ムズ…だけど実は通常運転）</div>
+  </a>
+  </section>
+
   <div class="foot">© しょーもなゲームズ</div>
 </div>
+<script>
+(function(){
+  "use strict";
+  var TABS = ["games", "tools", "mahjong"], KEY = "syomona_top_tab";
+  function el(id){ return document.getElementById(id); }
+  function show(name){
+    document.documentElement.setAttribute("data-tab", name);
+    TABS.forEach(function(t){
+      var on = t === name, b = el("tab-" + t);
+      el("panel-" + t).hidden = !on;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    try{ sessionStorage.setItem(KEY, name); }catch(e){}
+  }
+  // URLの指定 → 直前に見ていたタブ（作品から戻ってきた時） → ゲーム の順で決める
+  function current(){
+    var h = location.hash.slice(1), s = null;
+    if(TABS.indexOf(h) >= 0) return h;
+    try{ s = sessionStorage.getItem(KEY); }catch(e){}
+    return TABS.indexOf(s) >= 0 ? s : "games";
+  }
+  function pick(name){
+    history.replaceState(null, "", "#" + name);
+    show(name);
+    window.scrollTo(0, 0);
+  }
+  TABS.forEach(function(t, i){
+    var b = el("tab-" + t);
+    b.addEventListener("click", function(){ pick(t); });
+    b.addEventListener("keydown", function(e){
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if(!d) return;
+      e.preventDefault();
+      var n = TABS[(i + d + TABS.length) % TABS.length];
+      pick(n); el("tab-" + n).focus();
+    });
+  });
+  window.addEventListener("hashchange", function(){ show(current()); });
+  show(current());
+})();
+</script>
 </body>
 </html>
