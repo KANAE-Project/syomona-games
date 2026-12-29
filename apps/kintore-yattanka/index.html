@@ -251,9 +251,13 @@ const restSec = () => RESTS.includes(data.rest) ? data.rest : 10;
 const PRAISE = [
   ["Good job!","en"],["Great!","en"],["Excellent!","en"],["Amazing!","en"],["Nice fight!","en"],
   ["You did it!","en"],["Perfect!","en"],["So cool!","en"],["Fantastic!","en"],["Way to go!","en"],
+  ["Awesome!","en"],["Well done!","en"],["Nailed it!","en"],["You're on fire!","en"],["Keep it up!","en"],
+  ["Super strong!","en"],["Unstoppable!","en"],["Nice work!","en"],["You rock!","en"],["Outstanding!","en"],
+  ["Beast mode!","en"],["Incredible!","en"],["You crushed it!","en"],["Proud of you!","en"],["See you tomorrow!","en"],
   ["やるやんけ！","ja"],["ほんまにやったんか！","ja"],["天才ちゃう？","ja"],["筋肉が喜んどる！","ja"],
   ["今日の自分、えらい！","ja"],["もうムキムキやん！","ja"],["なんでやねん、すごすぎ！","ja"],
-  ["おかんもびっくりや！","ja"],["知らんけど、最高や！","ja"],["その調子やで！","ja"]
+  ["おかんもびっくりや！","ja"],["知らんけど、最高や！","ja"],["その調子やで！","ja"],
+  ["明日も来るんやで~！","ja"]
 ];
 
 /* storage (falls back to memory when the browser refuses) */
@@ -453,7 +457,7 @@ function finish(q){
   $("praiseSub").textContent = done + "今日 " + data.days[today] + " 回目。カレンダーにスタンプを押したで。";
   $("praise").classList.add("show");
   $("start").textContent = "もう1セット";
-  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running) say(text, lang); }, 450);
+  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running) say(text.replace("~", "ー"), lang); }, 450);
   confetti();
   viewMonth = new Date(); drawCalendar();
   $("praise").scrollIntoView({behavior:"smooth", block:"center"});
