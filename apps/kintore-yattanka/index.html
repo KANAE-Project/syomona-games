@@ -88,6 +88,8 @@ svg{width:100%;height:100%;display:block}
 .buttons .go{font-size:20px}
 #praise{display:none;text-align:center}
 #praise b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,9vw,38px);line-height:1.35}
+#praiseJa{margin:0 0 8px;font-weight:800;font-size:16px;line-height:1.5}
+#praiseSub{white-space:pre-line}
 #praise.show{display:block;animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
 @keyframes pop{from{transform:scale(.5)}to{transform:scale(1)}}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -188,7 +190,7 @@ svg{width:100%;height:100%;display:block}
     </div>
   </div>
 
-  <section class="card" id="praise" aria-live="polite"><b id="praiseText"></b><p class="note" id="praiseSub"></p></section>
+  <section class="card" id="praise" aria-live="polite"><b id="praiseText"></b><p id="praiseJa" lang="ja"></p><p class="note" id="praiseSub"></p></section>
 
   <div class="buttons">
     <button class="go" id="start">はじめる</button>
@@ -249,15 +251,14 @@ const RESTS = [0,10,20,30,45,60,90,120];   /* 休みの秒数。0は「なし」
 const restSec = () => RESTS.includes(data.rest) ? data.rest : 10;
 
 const PRAISE = [
-  ["Good job!","en"],["Great!","en"],["Excellent!","en"],["Amazing!","en"],["Nice fight!","en"],
-  ["You did it!","en"],["Perfect!","en"],["So cool!","en"],["Fantastic!","en"],["Way to go!","en"],
-  ["Awesome!","en"],["Well done!","en"],["Nailed it!","en"],["You're on fire!","en"],["Keep it up!","en"],
-  ["Super strong!","en"],["Unstoppable!","en"],["Nice work!","en"],["You rock!","en"],["Outstanding!","en"],
-  ["Beast mode!","en"],["Incredible!","en"],["You crushed it!","en"],["Proud of you!","en"],["See you tomorrow!","en"],
+  ["Good job!","en","ようやった！"],["Great!","en","すごいやん！"],["Excellent!","en","お見事！"],["Amazing!","en","びっくりするほどすごい！"],["Nice fight!","en","ナイスファイト！"],
+  ["You did it!","en","やりきったな！"],["Perfect!","en","完璧や！"],["So cool!","en","めっちゃかっこええ！"],["Fantastic!","en","すばらしい！"],["Way to go!","en","その調子や！"],
+  ["Awesome!","en","最高や！"],["Well done!","en","よう頑張った！"],["Nailed it!","en","バッチリ決まった！"],["You're on fire!","en","絶好調やん！"],["Keep it up!","en","この調子で続けよ！"],
+  ["Super strong!","en","めっちゃ強い！"],["Unstoppable!","en","もう誰にも止められへん！"],["Nice work!","en","ええ仕事したな！"],["You rock!","en","あんた最高や！"],["Outstanding!","en","ずば抜けてる！"],
+  ["Beast mode!","en","野獣モード全開や！"],["Incredible!","en","信じられへん！"],["You crushed it!","en","圧勝やな！"],["Proud of you!","en","あんたを誇りに思うで！"],["See you tomorrow!","en","ほな、また明日！"],
   ["やるやんけ！","ja"],["ほんまにやったんか！","ja"],["天才ちゃう？","ja"],["筋肉が喜んどる！","ja"],
   ["今日の自分、えらい！","ja"],["もうムキムキやん！","ja"],["なんでやねん、すごすぎ！","ja"],
-  ["おかんもびっくりや！","ja"],["知らんけど、最高や！","ja"],["その調子やで！","ja"],
-  ["明日も来るんやで~！","ja"]
+  ["おかんもびっくりや！","ja"],["知らんけど、最高や！","ja"],["その調子やで！","ja"]
 ];
 
 /* storage (falls back to memory when the browser refuses) */
@@ -449,15 +450,16 @@ function finish(q){
   data.days[today] = (data.days[today] || 0) + 1; planAd();
   let i; do { i = Math.floor(Math.random()*PRAISE.length); } while (i === last);
   last = i;
-  const [text, lang] = PRAISE[i];
+  const [text, lang, ja] = PRAISE[i];
   const sum = q.reduce((n,j)=>n+j.reps, 0);
   show("FINISH!", sum, "回 クリア"); progress(1);
   $("praiseText").textContent = text;
+  $("praiseJa").textContent = ja || ""; $("praiseJa").hidden = !ja;
   const done = custom() ? "自分流メニュー " + q.length + "セット、合計" + sum + "回。" : sum + "回。";
-  $("praiseSub").textContent = done + "今日 " + data.days[today] + " 回目。カレンダーにスタンプを押したで。";
+  $("praiseSub").textContent = done + "今日 " + data.days[today] + " 回目。\nスタンプおしたでー。明日も来るんやで〜！";
   $("praise").classList.add("show");
   $("start").textContent = "もう1セット";
-  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running) say(text.replace("~", "ー"), lang); }, 450);
+  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running) say(text, lang); }, 450);
   confetti();
   viewMonth = new Date(); drawCalendar();
   $("praise").scrollIntoView({behavior:"smooth", block:"center"});
