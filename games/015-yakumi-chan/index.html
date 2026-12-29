@@ -197,7 +197,7 @@
   .grade-headline{ font-size:1.15rem; font-weight:bold; color:#a87a00; margin-bottom:6px; }
   .grade-price{ display:inline-block; font-size:.85rem; font-weight:900; background:#fff3c4; border-radius:999px; padding:3px 12px; margin-bottom:10px; }
   .note-link-btn{ display:block; max-width:320px; margin:0 auto 12px; background:#41c9b4; color:#fff; font-weight:900; text-decoration:none; padding:12px; border-radius:14px; box-shadow:0 4px 0 #2e9c8c; }
-  .note-soon{ max-width:320px; margin:0 auto 12px; border:2px dashed #a9cdb6; border-radius:14px; padding:10px; font-size:.8rem; font-weight:900; opacity:.75; }
+  .note-link-btn{ display:block; max-width:320px; margin:0 auto 12px; padding:11px; border-radius:14px; background:#2a7d45; color:#fff; font-weight:900; text-decoration:none; }
   .grade-teaser{ font-size:.85rem; font-weight:bold; margin-bottom:14px; }
   .grade-form{ display:flex; flex-direction:column; gap:10px; max-width:320px; margin:0 auto; }
   .grade-form input[type=text]{ text-align:center; padding:10px 12px; border-radius:12px; border:2px solid var(--accent2); font-size:1rem; font-family:inherit; }
@@ -299,13 +299,15 @@
     <div class="grade-zone">
       <div id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
-        <div class="grade-price">🪙 ワンコイン500円</div>
-        <div class="note-soon">📝 合言葉のnote記事は準備中です（まだ買えません）</div>
-        <div class="grade-teaser">課金すると、正解するたびに薬味が盛られます（それだけです）</div>
+        <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+        <a href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると、正解するたびに薬味が盛られます（それだけです）</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
           <button type="button" id="unlockBtn">解放する</button>
         </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
       </div>
       <div id="gradeMsg" class="grade-msg"></div>
       <div id="unlockedZone" class="hidden">
@@ -355,6 +357,8 @@
 </div>
 
 <!-- ==== 出題・役判定（画面なし。test-engine.js がこのブロックを取り出して検証する） ==== -->
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script id="engine">
 var YkEngine = (function(){
   "use strict";
@@ -2172,11 +2176,8 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   const E = YkEngine;
   const CARDS = YK_CARDS;
   const GAME_URL = "https://kanae-project.github.io/syomona-games/games/015-yakumi-chan/";
-  // ==== 合言葉は未定（プレースホルダー）。全ゲーム共通「金ドブ全開放」は有効 ====
-  const PASSWORD = "＜合言葉は検討中＞";
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "yakumi_unlocked";
-  const GRADE_OFF_KEY = "yakumi_grade_off"; // OFFにしても解放の記録（STORAGE_KEY）は残る
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
+  const GRADE_OFF_KEY = "yakumi_grade_off"; // OFFにしても解放の記録（SyomonaPass）は残る
   const HARD_INTRO_KEY = "yakumi_hard_intro";
   const LAST_KEY = "yakumi_last"; // 最後に解き終えた10問（あとで見返す用）
   const YAKUMI = ["🌿", "🧄", "🌶️", "🧅", "🍋"];
@@ -2431,7 +2432,7 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   }
 
   // ==== グレードアップ ====
-  function isPurchased(){ return safeGet(STORAGE_KEY) === "1"; }
+  function isPurchased(){ return SyomonaPass.isOpen(); }
   function isGraded(){ return isPurchased() && safeGet(GRADE_OFF_KEY) !== "1"; }
   function plateHtml(n){
     let s = "";
@@ -3129,7 +3130,6 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   });
   $("overlayClose").addEventListener("click", function(){ $("overlay").classList.add("hidden"); });
 
-  // ==== 合言葉 ====
   function refreshGrade(){
     const bought = isPurchased();
     $("gradeForm").classList.toggle("hidden", bought);
@@ -3140,15 +3140,14 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
     $("gradeToggleBtn").classList.toggle("grade-off", !on);
     renderPlate();
   }
+  SyomonaPass.onChange(refreshGrade); // 広告の中や別のタブで合言葉を入れた時
   $("gradeToggleBtn").addEventListener("click", function(){
     safeSet(GRADE_OFF_KEY, isGraded() ? "1" : "0");
     refreshGrade();
   });
   $("unlockBtn").addEventListener("click", function(){
     const val = $("passwordInput").value.trim();
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      if(val === MASTER_PASSWORD && window.SeriesAd) SeriesAd.off();
-      safeSet(STORAGE_KEY, "1");
+    if(SyomonaPass.submit(val)){
       safeSet(GRADE_OFF_KEY, "0");
       $("gradeMsg").textContent = "";
       refreshGrade();
@@ -3175,7 +3174,6 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
 })();
 </script>
 <script src="../mahjong-kyoshitsu/stats.js"></script>
-<script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>

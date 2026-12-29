@@ -264,14 +264,16 @@
     <div class="grade-zone">
       <div class="grade-cta" id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
-        <div class="grade-price">🪙 ワンコイン500円</div>
-        <a href="https://note.com/kanae_project/n/n9ae9eba8c430" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-        <div class="grade-teaser">課金すると、被弾を1回だけ帳消しにしてくれる超強力なバリヤー（ON/OFF切替可・一定時間で再チャージ）と、画面の弾を全部吹き飛ばせるボムが10発使えるように。でも弾の数もボスの強さも1ミリも変わりません。</div>
+        <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+        <a href="https://note.com/kanae_project/n/n68e522d159ee" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると、被弾を1回だけ帳消しにしてくれる超強力なバリヤー（ON/OFF切替可・一定時間で再チャージ）と、画面の弾を全部吹き飛ばせるボムが10発使えるように。でも弾の数もボスの強さも1ミリも変わりません。</div>
         <div class="grade-warn">本当にお金をドブに捨てる気ですか？</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
           <button type="button" id="unlockBtn">解放する</button>
         </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
       </div>
       <div id="gradeMsg" class="grade-msg"></div>
       <div id="unlockedZone" class="hidden">
@@ -291,13 +293,11 @@
   </div>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
-  // ==== 合言葉：note有料部分に載せる文字列。ここを変えれば変更できます ====
-  const PASSWORD = "弾幕薄いですか？";
-  // ==== 全ゲーム共通「ブルジョワ全開放」の合言葉（全ゲーム共通、変更時は6本すべてに反映すること） ====
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "hyper_max_unlocked";
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
   // ==== 音声ON/OFF切り替え ====
   const SOUND_KEY = "hyper_max_sound_on";
   function isSoundOn(){
@@ -442,7 +442,7 @@
 
   // purchased=合言葉で解放済みか／unlocked=いまグレードアップ効果が有効か（OFFにしても解放の記録は残る）
   const GRADE_OFF_KEY = "hyper_max_grade_off";
-  let purchased = safeGet(STORAGE_KEY) === '1';
+  let purchased = SyomonaPass.isOpen();
   let gradeOff = safeGet(GRADE_OFF_KEY) === '1';
   let unlocked = purchased && !gradeOff;
 
@@ -1218,7 +1218,7 @@
     getAudioCtx(); // スタートのタップでAudioContextを起動（ブラウザの自動再生制限対策）
     startRun();
   });
-  document.getElementById('retryBtn').addEventListener('click', startRun);
+  document.getElementById('retryBtn').addEventListener('click', function(){ SeriesAd.gate(startRun, {every:2}); }); // 2回遊ぶごとに1回だけ広告
 
   document.getElementById('bragBtn').addEventListener('click', function(){
     let text = '「ハイパーMAX」でスコア' + score + '点、' + loop + '周目まで到達！';
@@ -1251,6 +1251,7 @@
     refreshGrade();
   }
   if(purchased){ setUnlocked(); }
+  SyomonaPass.onChange(function(open){ if(open){ setUnlocked(); } }); // 広告の中や別のタブで合言葉を入れた時
 
   gradeToggleBtn.addEventListener('click', function(){
     gradeOff = !gradeOff;
@@ -1260,8 +1261,7 @@
 
   unlockBtn.addEventListener('click', function(){
     const val = document.getElementById('passwordInput').value.trim();
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      safeSet(STORAGE_KEY, '1');
+    if(SyomonaPass.submit(val)){
       gradeOff = false;
       safeSet(GRADE_OFF_KEY, '0');
       setUnlocked();

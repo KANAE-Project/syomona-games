@@ -142,6 +142,7 @@
   .part{ display:inline-flex; align-items:center; gap:4px; }
   .part .mini{ display:flex; --tw:15px; }
   .row-total{ margin-left:auto; font-weight:900; color:var(--accent-dark); }
+  .row-why{ display:block; margin-top:4px; font-size:.72rem; line-height:1.5; color:#5c4a52; }
   .row-fix{ display:block; font-size:.74rem; font-weight:900; color:var(--ng); }
   .skip-btn{
     display:block; width:100%; font-family:inherit; cursor:pointer; font-size:.95rem; font-weight:900;
@@ -213,6 +214,7 @@
     background:#f9f5fd; border-radius:10px; padding:12px 14px; border:1px solid #cdb7e3;
   }
   .usage-notice .usage-title{ font-weight:bold; color:var(--accent); display:block; margin-bottom:4px; }
+  .try5{ display:block; text-align:center; text-decoration:none; font-size:.8rem; font-weight:900; color:var(--accent-dark); background:#fff; border:2px dashed #c2a6dc; border-radius:12px; padding:8px 10px; margin:0 0 10px; line-height:1.6; }
   .back-link{ display:inline-block; font-size:.8rem; font-weight:700; color:var(--ink); opacity:.65; text-decoration:none; margin-bottom:8px; }
   .back-link-btn{
     display:block; background:var(--accent); color:#fff; font-size:1.05rem; font-weight:900;
@@ -368,6 +370,8 @@
       <div data-mj-step="4" style="margin-top:16px;"></div>
     </div>
 
+    <div data-syomona-pass></div>
+
     <div class="x-share-zone">
       <div class="x-share-title">このゲームを拡散！</div>
       <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xでシェアする</button>
@@ -385,6 +389,8 @@
 </div>
 
 <!-- ==== 出題・点数計算（画面なし。test-engine.js がこのブロックを取り出して検証する） ==== -->
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script id="engine">
 var NtEngine = (function(){
   "use strict";
@@ -1509,7 +1515,6 @@ var NtEngine = (function(){
 })();
 </script>
 <script src="../mahjong-kyoshitsu/stats.js"></script>
-<script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>

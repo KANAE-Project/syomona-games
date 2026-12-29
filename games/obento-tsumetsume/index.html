@@ -288,7 +288,7 @@
   .paid-note{ font-size:13px; color:#8a5a3a; margin:6px 0 12px; line-height:1.6; }
   .paid-form{ display:flex; gap:8px; }
   .paid-form input{
-    flex:1;
+    flex:1; min-width:0;
     padding:10px 12px;
     font-size:15px;
     border:2px solid var(--line);
@@ -388,15 +388,17 @@
   <!-- 課金バナー -->
   <div class="paid-banner">
     <h3>損しかない課金はこちら💁</h3>
-    <div class="coin-badge">🪙 ワンコイン500円</div>
-    <p class="paid-note">本当にお金をドブに捨てる気ですか？合言葉を入れると、ステーキ・うに(殻ごと)・うなぎ・スイカ丸ごとなど、ありえないほど豪華で、ありえないほど詰めにくいおかずが登場するようになります。</p>
+    <div class="coin-badge">🪙 ワンコイン500円で全部開放</div>
+    <p class="paid-note">本当にお金をドブに捨てる気ですか？<br>合言葉は<b>全ゲーム共通で1つだけ</b>。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</p>
+    <p class="paid-note"><b>このゲームのグレードアップ：</b>ステーキ・うに(殻ごと)・うなぎ・スイカ丸ごとなど、ありえないほど豪華で、ありえないほど詰めにくいおかずが登場します。</p>
+    <p class="paid-note" style="font-size:12px">※グレードアップのないゲームもあります。別のスマホやブラウザで遊ぶ時は、もう一度入れてください。</p>
     <div class="paid-form">
       <input id="passwordInput" type="text" placeholder="合言葉を入力">
-      <button id="unlockBtn">解放する</button>
+      <button id="unlockBtn" style="white-space:nowrap">解放する</button>
     </div>
     <p id="unlockMsg" class="unlock-msg" hidden></p>
     <div class="center"><button type="button" id="gradeToggleBtn" class="grade-toggle-btn" hidden></button></div>
-    <a class="note-link-btn" id="noteLinkBtn" href="https://note.com/kanae_project/n/n54023f723cb6" target="_blank" rel="noopener">📝 noteで合言葉をゲットする</a>
+    <a class="note-link-btn" id="noteLinkBtn" href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener">📝 noteで合言葉をゲットする</a>
   </div>
 
   <!-- Xシェア -->
@@ -416,16 +418,14 @@
   <a class="back-link" href="../../">← ゲーム一覧に戻る</a>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
   "use strict";
 
   // ===== 設定 =====
   const GAME_URL = "https://kanae-project.github.io/syomona-games/games/obento-tsumetsume/"; // 公開後に確認・必要なら差し替え
-  const PASSWORD = "ふたが閉まらない";
-  // ==== 全ゲーム共通「ブルジョワ全開放」の合言葉（全ゲーム共通、変更時は6本すべてに反映すること） ====
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "obento_tsumetsume_unlocked";
   // ==== 音声ON/OFF切り替え ====
   const SOUND_KEY = "obento_tsumetsume_sound_on";
   function isSoundOn(){
@@ -506,7 +506,7 @@
   const unlockMsg = $("unlockMsg");
   const noteLinkBtn = $("noteLinkBtn");
 
-  noteLinkBtn.href = "https://note.com/kanae_project/n/n54023f723cb6";
+  noteLinkBtn.href = "https://note.com/kanae_project/n/n68e522d159ee";
 
   // ===== 初期化：解放状態の復元 =====
   const gradeToggleBtn = $("gradeToggleBtn");
@@ -518,10 +518,11 @@
     gradeToggleBtn.classList.toggle("grade-off", !unlocked);
   }
   try{
-    purchased = localStorage.getItem(STORAGE_KEY) === "true";
     gradeOff = localStorage.getItem(GRADE_OFF_KEY) === "1";
   }catch(e){}
+  purchased = SyomonaPass.isOpen();
   refreshGrade();
+  SyomonaPass.onChange(function(open){ purchased = open; refreshGrade(); }); // 広告の中や別のゲームで合言葉を入れた時
   gradeToggleBtn.addEventListener("click", function(){
     gradeOff = !gradeOff;
     try{ localStorage.setItem(GRADE_OFF_KEY, gradeOff ? "1" : "0"); }catch(e){}
@@ -914,15 +915,13 @@
   function onUnlock(){
     const val = (passwordInput.value || "").trim();
     unlockMsg.hidden = false;
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      const already = localStorage.getItem(STORAGE_KEY) === "true";
-      localStorage.setItem(STORAGE_KEY, "true");
-      localStorage.setItem(GRADE_OFF_KEY, "0");
-      purchased = true;
+    const already = SyomonaPass.isOpen();
+    if(SyomonaPass.submit(val)){
       gradeOff = false;
+      try{ localStorage.setItem(GRADE_OFF_KEY, "0"); }catch(e){}
       refreshGrade();
       unlockMsg.style.color = "var(--good)";
-      unlockMsg.textContent = "🔓 豪華おかず解放！これで詰めにくさも爆上がりです…";
+      unlockMsg.textContent = "🔓 全ゲーム開放！広告も消えました。このゲームは豪華おかずで詰めにくさ爆上がりです…";
       if(!already){
         speak("ほんとに課金するんですか…？金ドブですよ");
       }
@@ -934,7 +933,11 @@
 
   // ===== イベント登録 =====
   $("startBtn").addEventListener("click", startGame);
-  $("retryBtn").addEventListener("click", startGame);
+  // 30秒のゲームなので、2回遊ぶごとに1回だけ広告。結果を見たあと「もう一度遊ぶ」を押した時に出す（プレイ中のやり直しでは出さない）
+  $("retryBtn").addEventListener("click", function(){
+    if(gameActive || pendingEnd){ startGame(); return; }
+    SeriesAd.gate(startGame, {every:2});
+  });
   rotateBtn.addEventListener("click", onRotate);
   placeBtn.addEventListener("click", onPlace);
   $("skipBoxBtn").addEventListener("click", onSkipBox);

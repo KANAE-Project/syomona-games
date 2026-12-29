@@ -300,6 +300,8 @@
       <div data-mj-step="3" style="margin-top:16px;"></div>
     </div>
 
+    <div data-syomona-pass></div>
+
     <div class="x-share-zone">
       <div class="x-share-title">このゲームを拡散！</div>
       <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xでシェアする</button>
@@ -317,6 +319,8 @@
 </div>
 
 <!-- ==== 出題・符計算（画面なし。test-engine.js がこのブロックを取り出して検証する） ==== -->
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script id="engine">
 var TpEngine = (function(){
   "use strict";
@@ -1337,7 +1341,6 @@ var TpEngine = (function(){
 })();
 </script>
 <script src="../mahjong-kyoshitsu/stats.js"></script>
-<script src="../mahjong-kyoshitsu/ads.js"></script>
 <script src="../mahjong-kyoshitsu/series.js"></script>
 </body>
 </html>

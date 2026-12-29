@@ -504,13 +504,15 @@
     <div class="grade-zone">
       <div class="grade-cta" id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
-        <div class="grade-price">🪙 ワンコイン500円</div>
-        <a href="https://note.com/kanae_project/n/nce3421e8dfb5" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-        <div class="grade-teaser">課金すると、このオバチャンをLINEで押し付けられるぞ！</div>
+        <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+        <a href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると、このオバチャンをLINEで押し付けられるぞ！</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
           <button type="button" id="unlockBtn">解放する</button>
         </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
       </div>
       <div id="gradeMsg" class="grade-msg"></div>
       <div id="unlockedZone" class="hidden">
@@ -540,7 +542,7 @@
         <div class="submit-how">投稿はこちらから👇（画像・メッセージをまとめて送ってね）</div>
         <div class="submit-btns">
           <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xで投稿する</button>
-          <a href="https://note.com/kanae_project/n/nce3421e8dfb5" target="_blank" rel="noopener" class="note-comment-btn">📝 noteのコメント欄で送る</a>
+          <a href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener" class="note-comment-btn">📝 noteのコメント欄で送る</a>
         </div>
 
         <div class="submit-caution">
@@ -563,13 +565,11 @@
   <a href="../../" class="back-link-btn">← ゲーム一覧に戻る</a>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
-  // ==== 合言葉：note有料部分に載せる文字列。ここを変えれば変更できます ====
-  const PASSWORD = "オバチャン500";
-  // ==== 全ゲーム共通「ブルジョワ全開放」の合言葉（全ゲーム共通、変更時は6本すべてに反映すること） ====
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "rifujin_okazu_unlocked";
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
   // ==== 音声ON/OFF切り替え ====
   const SOUND_KEY = "rifujin_okazu_sound_on";
   function isSoundOn(){
@@ -670,6 +670,8 @@
   }
 
   let lastResult = null;
+  let adReady = false; // 結果まで見たら true。次へ進む時に1回だけ広告の番を数える
+  function adGate(next){ if(!adReady){ next(); return; } adReady = false; SeriesAd.gate(next, {every:2}); }
 
   const askForm = document.getElementById("askForm");
   const askBtn = askForm.querySelector("button[type=submit]");
@@ -699,6 +701,9 @@
 
   askForm.addEventListener("submit", function(e){
     e.preventDefault();
+    if(document.getElementById("yesterdayInput").value.trim()) adGate(startAsk);
+  });
+  function startAsk(){
     const yesterday = document.getElementById("yesterdayInput").value.trim();
     if(!yesterday) return;
 
@@ -752,18 +757,18 @@
     showBubble(kcalZone, "<div class='kcal'>推定 " + kcal + " kcal<small>(嘘。もちろん嘘やで)</small></div>", KCAL_SHOW, true, kcalSpeakLine);
     showBubble(bubbleGentle, "<span class='gentle'>" + gentleLine + "</span>", GENTLE_SHOW, false, gentleLine);
 
-    setTimeout(function(){ askBtn.disabled = false; }, GENTLE_SHOW + 100);
+    setTimeout(function(){ askBtn.disabled = false; adReady = true; }, GENTLE_SHOW + 100);
 
     document.getElementById("yesterdayInput").value = "";
-  });
+  }
 
-  retryBtn.addEventListener("click", function(){
-    stopSpeaking();
+  retryBtn.addEventListener("click", function(){ stopSpeaking(); adGate(resetAsk); });
+  function resetAsk(){
     resultZone.classList.add("hidden");
     resetBubbles();
     askBtn.disabled = false; // 演出の途中でももう一回押せるようにしておく
     document.getElementById("yesterdayInput").focus();
-  });
+  }
 
   // ==== グレードアップ（合言葉）まわり ====
   const gradeForm = document.getElementById("gradeForm");
@@ -780,7 +785,7 @@
     try { localStorage.setItem(key, val); } catch(e){ /* 保存できなくても解放処理自体は続行する */ }
   }
 
-  // 解放の記録（STORAGE_KEY）とは別に、グレードアップのON/OFFを保存する（OFFにしても解放の記録は残る）
+  // 解放の記録（SyomonaPass）とは別に、グレードアップのON/OFFを保存する（OFFにしても解放の記録は残る）
   const GRADE_OFF_KEY = "rifujin_okazu_grade_off";
   const gradeToggleBtn = document.getElementById("gradeToggleBtn");
   const gradeEffects = document.getElementById("gradeEffects");
@@ -800,9 +805,10 @@
     refreshGrade();
   }
 
-  if(safeGet(STORAGE_KEY) === "1"){
+  if(SyomonaPass.isOpen()){
     setUnlocked();
   }
+  SyomonaPass.onChange(function(open){ if(open){ setUnlocked(); } }); // 広告の中や別のタブで合言葉を入れた時
 
   gradeToggleBtn.addEventListener("click", function(){
     gradeOff = !gradeOff;
@@ -812,8 +818,7 @@
 
   unlockBtn.addEventListener("click", function(){
     const val = document.getElementById("passwordInput").value.trim();
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      safeSet(STORAGE_KEY, "1");
+    if(SyomonaPass.submit(val)){
       gradeOff = false;
       safeSet(GRADE_OFF_KEY, "0");
       setUnlocked();

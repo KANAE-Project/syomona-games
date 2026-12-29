@@ -918,13 +918,15 @@
       <div class="grade-zone" id="gradeZone">
         <div class="grade-cta" id="gradeForm">
           <div class="grade-headline">損しかない課金はこちら💁</div>
-          <div class="grade-price">🪙 ワンコイン500円</div>
-          <a href="https://note.com/kanae_project" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-          <div class="grade-teaser">課金すると「🏪売り場順に整理する」「💰値段を設定する」「📊支出履歴」の3つが使えるようになります</div>
+          <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+          <a href="https://note.com/kanae_project/n/n68e522d159ee" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+          <div class="grade-teaser">合言葉は、しょーもなゲームズと便利ツールで共通の1つだけ。1回入れると、グレードアップが全部開いて、ゲームの広告も消えます。</div>
+        <div class="grade-teaser">このツールでは：課金すると「🏪売り場順に整理する」「💰値段を設定する」「📊支出履歴」の3つが使えるようになります</div>
           <div class="grade-form">
             <input type="text" id="passwordInput" placeholder="合言葉">
             <button type="button" id="unlockBtn">解放する</button>
           </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
         </div>
         <div id="gradeMsg" class="grade-msg"></div>
         <div id="unlockedZone" class="hidden">
@@ -1099,14 +1101,16 @@
   <a href="../" class="back-link-btn">← ジミベン トップに戻る</a>
 </div>
 
+<script src="../../games/common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
   const STORAGE_KEY = "kaimono_loop_items_v1";
-  // ==== 合言葉：note有料部分に載せる文字列。2026年9月28日、本番値に確定 ====
-  const GRADE_PASSWORD = "売り場マスター";
-  // ==== 全ゲーム共通「金ドブ全開放」の合言葉（全ゲーム共通、変更時は全ゲームに反映すること） ====
-  const GRADE_MASTER_PASSWORD = "金ドブ全開放";
+  // 合言葉の判定は ../../games/common/syomona-pass.js（全ゲーム・全ツール共通で1つ）
+  // 共通の合言葉で開いていたら、このツールにも記録しておく（電波が悪い時も使えるように）
   const GRADE_KEY = "kaimono_loop_unlocked_v1";
+  function rememberPass(){ try{ if(SyomonaPass.isOpen()) localStorage.setItem(GRADE_KEY, "1"); }catch(e){} }
+  rememberPass();
   // OFFにしても解放の記録（GRADE_KEY）は残る。OFFの間は3画面（売り場整理・値段設定・支出履歴）が再び鍵付きになる
   const GRADE_OFF_KEY = "kaimono_loop_grade_off_v1";
   function isPurchased(){ try{ return localStorage.getItem(GRADE_KEY) === "1"; }catch(e){ return false; } }
@@ -2156,6 +2160,7 @@
     refreshGrade();
   }
   if(isPurchased()){ setGraded(); }
+  SyomonaPass.onChange(function(open){ if(open){ rememberPass(); setGraded(); } });
 
   gradeToggleBtn.addEventListener("click", function(){
     try{ localStorage.setItem(GRADE_OFF_KEY, isGraded() ? "1" : "0"); }catch(e){}
@@ -2164,7 +2169,7 @@
 
   document.getElementById("unlockBtn").addEventListener("click", function(){
     const val = document.getElementById("passwordInput").value.trim();
-    if(val === GRADE_PASSWORD || val === GRADE_MASTER_PASSWORD){
+    if(SyomonaPass.submit(val)){
       try{ localStorage.setItem(GRADE_KEY, "1"); localStorage.setItem(GRADE_OFF_KEY, "0"); }catch(e){}
       setGraded();
     } else {

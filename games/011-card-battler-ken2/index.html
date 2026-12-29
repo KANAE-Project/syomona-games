@@ -311,13 +311,15 @@
     <div class="grade-zone">
     <div class="grade-cta" id="gradeForm">
       <div class="grade-headline">損しかない課金はこちら💁</div>
-      <div class="grade-price">🪙 ワンコイン500円</div>
-      <a href="https://note.com/kanae_project" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-      <div class="grade-teaser">課金すると「涅槃降臨！」の演出が豪華になります……それだけです。本当にお金をドブに捨てる気ですか？</div>
+      <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+      <a href="https://note.com/kanae_project/n/n68e522d159ee" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+      <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると「涅槃降臨！」の演出が豪華になります……それだけです。本当にお金をドブに捨てる気ですか？</div>
       <div class="grade-form">
         <input type="text" id="passwordInput" placeholder="合言葉">
         <button type="button" id="unlockBtn">解放する</button>
       </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
     </div>
     <div id="gradeMsg" class="grade-msg"></div>
     <div id="unlockedZone" class="hidden">
@@ -346,6 +348,8 @@
 
 <div id="layer"></div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script src="engine.js"></script>
 <script>
 (function(){
@@ -353,15 +357,11 @@
   var E = window.KenEngine;
   var HUMAN = 0, CPU = 1, ROUNDS = 4, CPU_CAREFUL = true;
   var GAME_URL = 'https://kanae-project.github.io/syomona-games/games/011-card-battler-ken2/';
-  // ==== 合言葉：2026年9月27日、本番値に確定 ====
-  var PASSWORD = '涅槃降臨';
-  // ==== 全ゲーム共通「金ドブ全開放」の合言葉（全ゲーム共通、変更時は全ゲームに反映すること） ====
-  var MASTER_PASSWORD = '金ドブ全開放';
-  var STORAGE_KEY = 'card_battler_ken2_unlocked';
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
   function safeGet(key){ try { return localStorage.getItem(key); } catch(e){ return null; } }
   function safeSet(key, val){ try { localStorage.setItem(key, val); } catch(e){} }
-  var GRADE_OFF_KEY = 'card_battler_ken2_grade_off'; // OFFにしても解放の記録（STORAGE_KEY）は残る
-  function isPurchased(){ return safeGet(STORAGE_KEY) === '1'; }
+  var GRADE_OFF_KEY = 'card_battler_ken2_grade_off'; // OFFにしても解放の記録（SyomonaPass）は残る
+  function isPurchased(){ return SyomonaPass.isOpen(); }
   function isGraded(){ return isPurchased() && safeGet(GRADE_OFF_KEY) !== '1'; }
   var match = { round: 1, total: [0, 0] };
   var R = null, ultraChar = 0, state = 'idle', selected = null, newIdx = null, stealUsed = false, handOrder = [], reachAnnounced = false;
@@ -773,7 +773,7 @@
     setMsg(winner === null ? '流局' : (winner === HUMAN ? '殲滅成功！' : '殲滅されてしまった…'));
     m.box.querySelector('#nextBtn').addEventListener('click', function(){
       m.close();
-      if (match.round < ROUNDS) { match.round++; startRound(); } else { finalResult(); }
+      if (match.round < ROUNDS) { SeriesAd.gate(function(){ match.round++; startRound(); }, { every: 2 }); } else { finalResult(); }
     });
   }
 
@@ -785,7 +785,7 @@
   }
   function showFinal(win, battle){
     var m = showModal('<h3>' + (win ? 'あなたの勝ち！' : '相手の勝ち…') + '</h3><p>' + (battle ? '引き分けバトルを制した！' : '合計点') + '</p><p style="font-size:1.1rem">あなた <b>' + match.total[0] + '</b> － <b>' + match.total[1] + '</b> 相手</p><div class="row-btns"><button class="plain" id="againBtn">もう一度あそぶ</button></div>');
-    m.box.querySelector('#againBtn').addEventListener('click', function(){ m.close(); match = { round: 1, total: [0, 0] }; startRound(); });
+    m.box.querySelector('#againBtn').addEventListener('click', function(){ m.close(); SeriesAd.gate(function(){ match = { round: 1, total: [0, 0] }; startRound(); }, { every: 2 }); }); // 2局ごとに1回だけ広告
   }
   async function tieBattle(){
     var deck = [];
@@ -871,14 +871,14 @@
       refreshGrade();
     }
     if (isPurchased()) { setUnlocked(); }
+  SyomonaPass.onChange(function(open){ if(open){ setUnlocked(); } }); // 広告の中や別のタブで合言葉を入れた時
     gradeToggleBtn.addEventListener('click', function(){
       safeSet(GRADE_OFF_KEY, safeGet(GRADE_OFF_KEY) === '1' ? '0' : '1');
       refreshGrade();
     });
     $('unlockBtn').addEventListener('click', function(){
       var val = $('passwordInput').value.trim();
-      if (val === PASSWORD || val === MASTER_PASSWORD) {
-        safeSet(STORAGE_KEY, '1');
+      if (SyomonaPass.submit(val)) {
         safeSet(GRADE_OFF_KEY, '0');
         setUnlocked();
       } else {

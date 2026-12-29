@@ -430,13 +430,15 @@
     <div class="grade-zone">
       <div class="grade-cta" id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
-        <div class="grade-price">🪙 ワンコイン500円</div>
-        <a href="https://note.com/kanae_project" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-        <div class="grade-teaser">課金すると、完成画像に謎の「パーマ屋公認」スタンプが大きく合成されます（それだけ）</div>
+        <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+        <a href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると、完成画像に謎の「パーマ屋公認」スタンプが大きく合成されます（それだけ）</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
           <button type="button" id="unlockBtn">解放する</button>
         </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
       </div>
       <div id="gradeMsg" class="grade-msg"></div>
       <div id="unlockedZone" class="hidden">
@@ -464,16 +466,14 @@
   <a href="../../" class="back-link-btn">← ゲーム一覧に戻る</a>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
   const GAME_URL = "https://kanae-project.github.io/syomona-games/games/010-rifujin-hair-salon/";
 
-  // ==== 合言葉：note有料部分に載せる文字列。2026年9月27日、本番値に確定 ====
-  const PASSWORD = "パーマ暴走";
-  // ==== 全ゲーム共通「ブルジョワ改め金ドブ全開放」の合言葉（全ゲーム共通、変更時は全ゲームに反映すること） ====
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "hair_salon_unlocked";
-  const GRADE_OFF_KEY = "hair_salon_grade_off"; // OFFにしても解放の記録（STORAGE_KEY）は残る
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
+  const GRADE_OFF_KEY = "hair_salon_grade_off"; // OFFにしても解放の記録（SyomonaPass）は残る
   const SOUND_KEY = "hair_salon_sound_on";
 
   function safeGet(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
@@ -779,7 +779,7 @@
 
   // ==== グレードアップ（課金）の中身：完成画像に謎の「パーマ屋公認」スタンプを合成する ====
   // 2026年9月27日決定：実用性が下がる（=損しかない課金）方向で、あえて目立つ位置に大きく焼き込む
-  function isGradeOn(){ return safeGet(STORAGE_KEY) === "1" && safeGet(GRADE_OFF_KEY) !== "1"; }
+  function isGradeOn(){ return SyomonaPass.isOpen() && safeGet(GRADE_OFF_KEY) !== "1"; }
   function drawGradeStamp(ctx, RES){
     if(!isGradeOn()) return;
     ctx.save();
@@ -823,12 +823,13 @@
     }, "image/png");
   });
 
+  // 結果画面からの「髪型を変える」「やり直す」は続けて押すので、3回に1回だけ広告
   document.getElementById("rerollBtn").addEventListener("click", function(){
-    applyRandomHairstyle(true);
+    SeriesAd.gate(function(){ applyRandomHairstyle(true); }, {every:3});
   });
 
   // 「顔からやり直す」＝今の写真は残したまま、位置合わせ（円ガイド）からやり直す
-  document.getElementById("restartBtn").addEventListener("click", resetToAlign);
+  document.getElementById("restartBtn").addEventListener("click", function(){ SeriesAd.gate(resetToAlign, {every:3}); });
 
   // ==== Xシェア（window.open方式：広告ブロック拡張機能によるリンク非表示を避けるため） ====
   document.getElementById("xShareBtn").addEventListener("click", function(){
@@ -868,7 +869,8 @@
     refreshGrade();
     rebakeIfResultVisible();
   }
-  if(safeGet(STORAGE_KEY) === "1"){ setUnlocked(); }
+  if(SyomonaPass.isOpen()){ setUnlocked(); }
+  SyomonaPass.onChange(function(open){ if(open){ setUnlocked(); } }); // 広告の中や別のタブで合言葉を入れた時
 
   gradeToggleBtn.addEventListener("click", function(){
     safeSet(GRADE_OFF_KEY, safeGet(GRADE_OFF_KEY) === "1" ? "0" : "1");
@@ -878,8 +880,7 @@
 
   unlockBtn.addEventListener("click", function(){
     const val = document.getElementById("passwordInput").value.trim();
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      safeSet(STORAGE_KEY, "1");
+    if(SyomonaPass.submit(val)){
       safeSet(GRADE_OFF_KEY, "0");
       setUnlocked();
     } else {

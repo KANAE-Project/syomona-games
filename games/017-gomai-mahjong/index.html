@@ -252,6 +252,8 @@
       <div class="links"><a href="../014-tenpane-chan/">本物の手で腕だめし「テンパネちゃん」→</a></div>
     </div>
 
+    <div data-syomona-pass></div>
+
     <div class="x-share-zone">
       <div class="x-share-title">このゲームを拡散！</div>
       <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xでシェアする</button>
@@ -277,6 +279,8 @@
   </div>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script src="engine.js"></script>
 <script>
 (function(){
@@ -825,7 +829,7 @@
     if(ev.target.closest("button[data-next]")){
       if(game.s.phase === "ryukyoku") game.results.push({ ryukyoku: true });
       if(game.round >= ROUNDS) showResult();
-      else startRound();
+      else SeriesAd.gate(startRound); // 5局ごとに1回だけ広告（1セットの終わりごろ）
     }
   });
 
@@ -864,7 +868,7 @@
     if(b) selectMode(b.dataset.mode);
   });
   $("startBtn").addEventListener("click", function(){ if(safeGet("gomai_seen_guide")) startSet(); else openGuide(GUIDE_FIRST, true); });
-  $("retryBtn").addEventListener("click", startSet);
+  $("retryBtn").addEventListener("click", function(){ SeriesAd.gate(startSet); });
   function goHome(){ stopTimer(); game = null; showScreen("screenIntro"); window.scrollTo(0, 0); }
   $("homeBtn").addEventListener("click", goHome);
   $("quitBtn").addEventListener("click", goHome);

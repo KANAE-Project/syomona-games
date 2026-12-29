@@ -356,13 +356,15 @@
     <div class="grade-zone">
       <div class="grade-cta" id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
-        <div class="grade-price">🪙 ワンコイン500円</div>
-        <a href="https://note.com/kanae_project/n/neade86819368" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-        <div class="grade-teaser">課金すると、占い師のありがたい贈り物ギャラリーが見られるようになるぞ！</div>
+        <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+        <a href="https://note.com/kanae_project/n/n68e522d159ee" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると、占い師のありがたい贈り物ギャラリーが見られるようになるぞ！</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
           <button type="button" id="unlockBtn">解放する</button>
         </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
       </div>
       <div id="gradeMsg" class="grade-msg"></div>
       <div id="unlockedZone" class="hidden">
@@ -434,15 +436,13 @@
   <a href="../../" class="back-link-btn">← ゲーム一覧に戻る</a>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
   const GAME_URL = "https://kanae-project.github.io/syomona-games/games/007-rifujin-uranai/";
 
-  // ==== 合言葉：note有料部分に載せる文字列。ここを変えれば変更できます ====
-  const PASSWORD = "運命はガチャである";
-  // ==== 全ゲーム共通「ブルジョワ全開放」の合言葉（全ゲーム共通、変更時は全ゲームに反映すること） ====
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "rifujin_uranai_unlocked";
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
   // ==== 音声ON/OFF切り替え ====
   const SOUND_KEY = "rifujin_uranai_sound_on";
   function isSoundOn(){
@@ -589,6 +589,8 @@
   }
 
   let lastResult = null;
+  let adReady = false; // 結果まで見たら true。次へ進む時に1回だけ広告の番を数える
+  function adGate(next){ if(!adReady){ next(); return; } adReady = false; SeriesAd.gate(next, {every:2}); }
   let runToken = 0; // 「もう一回」で古い読み上げ待ちが後から割り込まないようにするための世代番号
 
   const askForm = document.getElementById("askForm");
@@ -629,8 +631,11 @@
     flowZone.innerHTML = "";
   }
 
-  askForm.addEventListener("submit", async function(e){
+  askForm.addEventListener("submit", function(e){
     e.preventDefault();
+    if(document.getElementById("nameInput").value.trim()) adGate(startAsk);
+  });
+  async function startAsk(){
     const name = document.getElementById("nameInput").value.trim();
     if(!name) return;
 
@@ -682,16 +687,20 @@
     if(!isCurrent()) return;
 
     askBtn.disabled = false;
-  });
+    adReady = true;
+  }
 
   retryBtn.addEventListener("click", function(){
     runToken++; // 実行中の読み上げ待ちがあれば、その後続処理を無効化する
     stopSpeaking();
+    adGate(resetAsk);
+  });
+  function resetAsk(){
     resultZone.classList.add("hidden");
     resetBubbles();
     askBtn.disabled = false;
     document.getElementById("nameInput").focus();
-  });
+  }
 
   // ==== グレードアップ（合言葉）まわり ====
   const gradeForm = document.getElementById("gradeForm");
@@ -706,7 +715,7 @@
     try { localStorage.setItem(key, val); } catch(e){ /* 保存できなくても解放処理自体は続行する */ }
   }
 
-  // 解放の記録（STORAGE_KEY）とは別に、グレードアップのON/OFFを保存する（OFFにしても解放の記録は残る）
+  // 解放の記録（SyomonaPass）とは別に、グレードアップのON/OFFを保存する（OFFにしても解放の記録は残る）
   const GRADE_OFF_KEY = "rifujin_uranai_grade_off";
   const gradeToggleBtn = document.getElementById("gradeToggleBtn");
   const unlockedBadge = document.getElementById("unlockedBadge");
@@ -728,9 +737,10 @@
     refreshGrade();
   }
 
-  if(safeGet(STORAGE_KEY) === "1"){
+  if(SyomonaPass.isOpen()){
     setUnlocked();
   }
+  SyomonaPass.onChange(function(open){ if(open){ setUnlocked(); } }); // 広告の中や別のタブで合言葉を入れた時
 
   gradeToggleBtn.addEventListener("click", function(){
     gradeOff = !gradeOff;
@@ -740,8 +750,7 @@
 
   unlockBtn.addEventListener("click", function(){
     const val = document.getElementById("passwordInput").value.trim();
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      safeSet(STORAGE_KEY, "1");
+    if(SyomonaPass.submit(val)){
       gradeOff = false;
       safeSet(GRADE_OFF_KEY, "0");
       setUnlocked();

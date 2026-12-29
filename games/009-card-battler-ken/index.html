@@ -734,13 +734,15 @@
     <div class="grade-zone">
       <div class="grade-cta" id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
-        <div class="grade-price">🪙 ワンコイン500円</div>
-        <a href="https://note.com/kanae_project/n/n039cf52ece94" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-        <div class="grade-teaser">課金すると「仲間図鑑」が解放される……全24種、あなたはコンプリートできるか？　本当にお金をドブに捨てる気ですか？</div>
+        <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+        <a href="https://note.com/kanae_project/n/n68e522d159ee" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると「仲間図鑑」が解放される……全24種、あなたはコンプリートできるか？　本当にお金をドブに捨てる気ですか？</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
           <button type="button" id="unlockBtn">解放する</button>
         </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
       </div>
       <div id="gradeMsg" class="grade-msg"></div>
       <div id="unlockedZone" class="hidden">
@@ -801,15 +803,13 @@
   <div id="swapOverlayInner" class="swap-overlay-inner"></div>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
   const GAME_URL = "https://kanae-project.github.io/syomona-games/games/009-card-battler-ken/";
 
-  // ==== 合言葉：note有料部分に載せる文字列。2026年9月28日、本番値に確定 ====
-  const PASSWORD = "めくり放題";
-  // ==== 全ゲーム共通「ブルジョワ全開放」の合言葉（全ゲーム共通、変更時は全ゲームに反映すること） ====
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "card_battler_ken_unlocked";
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
   const CODEX_KEY = "card_battler_ken_codex";
   // ==== 図鑑オールコンプリート報酬（男の子/女の子アバターカード） ====
   // REWARD_KEY: 獲得済みの報酬（{boy, girl}）。図鑑リセットしても消えない＝もう片方を集め直す動機になる。
@@ -1534,7 +1534,8 @@
     }
   }
 
-  retryBtn.addEventListener("click", function(){
+  retryBtn.addEventListener("click", function(){ SeriesAd.gate(retry, {every:2}); }); // 2回遊ぶごとに1回だけ広告
+  function retry(){
     resultZone.classList.add("hidden");
     hideReveal();
     creatureBase = null;
@@ -1549,7 +1550,7 @@
     updateCreatureCard();
     resetLog();
     renderSummonChoice();
-  });
+  }
 
   // ==== 初期化 ====
   // URLに ?resetcodex=1 を付けて開くと、図鑑データだけを消せる（グレードアップの解放状態はそのまま）。
@@ -1570,7 +1571,7 @@
   function safeGet(key){ try { return localStorage.getItem(key); } catch(e){ return null; } }
   function safeSet(key, val){ try { localStorage.setItem(key, val); } catch(e){} }
 
-  // 解放の記録（STORAGE_KEY）とは別に、グレードアップのON/OFFを保存する（OFFにしても解放の記録と図鑑データは残る）
+  // 解放の記録（SyomonaPass）とは別に、グレードアップのON/OFFを保存する（OFFにしても解放の記録と図鑑データは残る）
   const GRADE_OFF_KEY = "card_battler_ken_grade_off";
   const gradeToggleBtn = document.getElementById("gradeToggleBtn");
   const gradeEffects = document.getElementById("gradeEffects");
@@ -1591,7 +1592,8 @@
     refreshGrade();
   }
 
-  if(safeGet(STORAGE_KEY) === "1"){ setUnlocked(); }
+  if(SyomonaPass.isOpen()){ setUnlocked(); }
+  SyomonaPass.onChange(function(open){ if(open){ setUnlocked(); } }); // 広告の中や別のタブで合言葉を入れた時
 
   gradeToggleBtn.addEventListener("click", function(){
     gradeOff = !gradeOff;
@@ -1601,8 +1603,7 @@
 
   unlockBtn.addEventListener("click", function(){
     const val = document.getElementById("passwordInput").value.trim();
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      safeSet(STORAGE_KEY, "1");
+    if(SyomonaPass.submit(val)){
       gradeOff = false;
       safeSet(GRADE_OFF_KEY, "0");
       setUnlocked();

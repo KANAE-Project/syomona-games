@@ -734,11 +734,13 @@
       <h2 id="upgrade-h">グレードアップ(チップ精算・記録・成績機能)</h2>
     </div>
     <div class="card upgrade-card" id="upgradeCardLocked">
-      <p>チップ精算・最終合計・対局結果の記録・メンバー別成績集計・ポイント推移グラフ・対局履歴は、グレードアップキーワードを入力すると使えるようになります。</p>
-      <div class="grade-price">🪙 ワンコイン500円</div>
-      <a href="https://note.com/kanae_project/n/n40cb06092ece" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+      <p>チップ精算・最終合計・対局結果の記録・メンバー別成績集計・ポイント推移グラフ・対局履歴は、合言葉を入力すると使えるようになります。</p>
+      <p>合言葉は、しょーもなゲームズと便利ツールで共通の1つだけ。1回入れると、グレードアップが全部開いて、ゲームの広告も消えます。</p>
+      <p style="font-size:.8em">※別のスマホやブラウザで使う時は、もう一度入れてください。</p>
+      <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+      <a href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
       <div class="upgrade-input-row">
-        <input type="text" id="upgradeKeyword" placeholder="キーワードを入力">
+        <input type="text" id="upgradeKeyword" placeholder="合言葉を入力">
         <button class="primary" id="upgradeBtn" type="button">解除する</button>
       </div>
       <span class="msg" id="upgradeMsg" style="display:none"></span>
@@ -899,19 +901,15 @@
 
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function () {
   "use strict";
 
   var STORAGE_KEY = "mahjongSettleData_v2";
   var UNLOCK_STORAGE_KEY = "mahjongSettleUnlocked_v1";
-  // キーワードの平文はコードに残さず、SHA-256ハッシュのみを保持しています。
-  // 新しいキーワードに変更する場合は、ブラウザの開発者ツールのコンソールで下記を実行し、
-  // 出力されたハッシュ値でこの定数を置き換えてください:
-  // crypto.subtle.digest("SHA-256", new TextEncoder().encode("新しいキーワード")).then(b => console.log(Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("")))
-  var UNLOCK_HASH = "7ae0f20250fd0af5136641af82a93039faf8904e23db37e58ef3643409dcd74e";
-  // 全ゲーム共通「ブルジョワ全開放」の合言葉「金ドブ全開放」のSHA-256ハッシュ（全ゲーム共通、変更時は全ゲームに反映すること）
-  var MASTER_HASH = "a49d74865b5df34ddd4a00a730ecfe4c955ce4f0ef8b33985d9b69d2f7e5ebe1";
+  // 合言葉の判定は ../common/syomona-pass.js（全ゲーム・全ツール共通で1つ）
   var SUITS = ["p1", "p2", "p3", "p4"];
   var SUIT_LABELS = ["萬子", "索子", "筒子", "字牌"];
   var UMA_PRESETS = {
@@ -987,14 +985,8 @@
   // データ本体とは別のキーで管理し、「すべてのデータを削除」を押しても解除状態は失われない
   var unlocked = false;
   try { unlocked = window.localStorage.getItem(UNLOCK_STORAGE_KEY) === "1"; } catch (e) { unlocked = false; }
+  if (SyomonaPass.isOpen()) unlocked = true;
 
-  function sha256Hex(text) {
-    if (!window.crypto || !window.crypto.subtle) return Promise.reject(new Error("no-subtle-crypto"));
-    var enc = new TextEncoder().encode(text);
-    return window.crypto.subtle.digest("SHA-256", enc).then(function (buf) {
-      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-    });
-  }
 
   // ---------- DOM refs ----------
   var startPointsEl = document.getElementById("startPoints");
@@ -1496,25 +1488,25 @@
   upgradeBtn.addEventListener("click", function () {
     var kw = (upgradeKeywordEl.value || "").trim();
     if (!kw) {
-      showUpgradeMsg("キーワードを入力してください。", "error");
+      showUpgradeMsg("合言葉を入力してください。", "error");
       return;
     }
-    sha256Hex(kw).then(function (hash) {
-      if (hash === UNLOCK_HASH || hash === MASTER_HASH) {
-        unlocked = true;
-        try { window.localStorage.setItem(UNLOCK_STORAGE_KEY, "1"); } catch (e) {}
-        applyLockState();
-        renderTodayTotal();
-        renderStats();
-        renderHistory();
-        showUpgradeMsg("グレードアップしました。チップ精算・記録・成績機能をご利用いただけます。", "success");
-      } else {
-        showUpgradeMsg("キーワードが正しくありません。", "error");
-      }
-    }).catch(function () {
-      showUpgradeMsg("この環境では解除処理を実行できませんでした。別のブラウザ(Chrome / Safari 最新版など)でお試しください。", "error");
-    });
+    if (SyomonaPass.submit(kw)) {
+      openAll();
+      showUpgradeMsg("グレードアップしました。チップ精算・記録・成績機能をご利用いただけます。", "success");
+    } else {
+      showUpgradeMsg("合言葉が正しくありません。", "error");
+    }
   });
+  function openAll() {
+    unlocked = true;
+    try { window.localStorage.setItem(UNLOCK_STORAGE_KEY, "1"); } catch (e) {}
+    applyLockState();
+    renderTodayTotal();
+    renderStats();
+    renderHistory();
+  }
+  SyomonaPass.onChange(function (open) { if (open) openAll(); }); // 別のタブで合言葉を入れた時
 
   applyLockState();
 

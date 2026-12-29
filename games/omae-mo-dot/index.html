@@ -351,13 +351,15 @@
     <div class="grade-zone">
       <div class="grade-cta" id="gradeForm">
         <div class="grade-headline">損しかない課金はこちら💁</div>
-        <div class="grade-price">🪙 ワンコイン500円</div>
-        <a href="https://note.com/kanae_project" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
-        <div class="grade-teaser">課金すると、あなたのドット画像が消えるまでずーっと勝手にチカチカ踊り続けるようになるぞ（それだけ）！</div>
+        <div class="grade-price">🪙 ワンコイン500円で全部開放</div>
+        <a href="https://note.com/kanae_project/n/n68e522d159ee" id="noteLinkBtn" target="_blank" rel="noopener" class="note-link-btn">📝 noteで合言葉をゲットする</a>
+        <div class="grade-teaser">合言葉は全ゲーム共通で1つだけ。1回入れると、どのゲームの広告も消えて、グレードアップも全部開きます。</div>
+        <div class="grade-teaser">このゲームでは：課金すると、あなたのドット画像が消えるまでずーっと勝手にチカチカ踊り続けるようになるぞ（それだけ）！</div>
         <div class="grade-form">
           <input type="text" id="passwordInput" placeholder="合言葉">
           <button type="button" id="unlockBtn">解放する</button>
         </div>
+        <div style="font-size:.72rem;margin-top:8px;opacity:.85">※別のスマホやブラウザで使う時は、もう一度入れてください。</div>
       </div>
       <div id="gradeMsg" class="grade-msg"></div>
       <div id="unlockedZone" class="hidden">
@@ -382,15 +384,13 @@
   <a href="../../" class="back-link-btn">← ゲーム一覧に戻る</a>
 </div>
 
+<script src="../common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
   const GAME_URL = "https://kanae-project.github.io/syomona-games/games/omae-mo-dot/";
 
-  // ==== 合言葉：note有料部分に載せる文字列。ここを変えれば変更できます ====
-  const PASSWORD = "ドット送りだ";
-  // ==== 全ゲーム共通「ブルジョワ全開放」の合言葉（全ゲーム共通、変更時は全ゲームに反映すること） ====
-  const MASTER_PASSWORD = "金ドブ全開放";
-  const STORAGE_KEY = "omae_mo_dot_unlocked";
+  // 合言葉の判定と保存は ../common/syomona-pass.js（全ゲーム共通で1つ）
   // ==== 音声ON/OFF切り替え ====
   const SOUND_KEY = "omae_mo_dot_sound_on";
   function isSoundOn(){
@@ -716,14 +716,14 @@
     maybeStartDance();
   }
 
-  if(safeGet(STORAGE_KEY) === "1"){
+  if(SyomonaPass.isOpen()){
     setUnlocked();
   }
+  SyomonaPass.onChange(function(open){ if(open){ setUnlocked(); } }); // 広告の中や別のタブで合言葉を入れた時
 
   unlockBtn.addEventListener("click", function(){
     const val = document.getElementById("passwordInput").value.trim();
-    if(val === PASSWORD || val === MASTER_PASSWORD){
-      safeSet(STORAGE_KEY, "1");
+    if(SyomonaPass.submit(val)){
       setUnlocked();
     } else {
       gradeMsg.textContent = "違うようです、もう一度確認してください…";
