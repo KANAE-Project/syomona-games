@@ -52,7 +52,8 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 .opener{display:block;width:100%;border:2px dashed var(--ink);border-radius:14px;background:var(--paper);font-weight:800;font-size:15px;padding:10px}
 .opener:disabled{opacity:.45;cursor:default}
 #addPanel{margin-top:12px}
-.items .sp{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:2px 4px;max-width:100%}
+.restrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:800;margin:0 0 4px}
+.sp{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:2px 4px;max-width:100%}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .form label{font-size:12px;font-weight:800;min-width:0}
 .form .wide{grid-column:1/-1}
@@ -146,6 +147,8 @@ svg{width:100%;height:100%;display:block}
     <h2 class="mtitle">あなたのメニュー</h2>
     <p class="note" style="margin:2px 0 0">上から順に、ここの回数と速さで数えるで。</p>
     <ul class="items" id="items"></ul>
+    <label class="restrow">休み（インターバル）<select class="sp" id="restSel"></select></label>
+    <p class="note" style="font-size:12px">セットの間と、種目の間に休むで。</p>
     <p class="note" id="itemsNote" role="status" style="margin:0;font-weight:800" hidden></p>
   </section>
 
@@ -183,6 +186,7 @@ svg{width:100%;height:100%;display:block}
 
   <div class="buttons">
     <button class="go" id="start">はじめる</button>
+    <button class="go" id="skipRest" hidden>休みをとばす</button>
     <button class="go ghost" id="stop" hidden>やめる</button>
   </div>
   <p class="note" id="soundNote">音が出ないときは、マナーモードと音量を確かめてください。</p>
@@ -235,7 +239,8 @@ const OPTIONS = {
 const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const TENS = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
 const word = n => n < 20 ? ONES[n] : n === 100 ? "one hundred" : TENS[Math.floor(n/10)] + (n%10 ? " " + ONES[n%10] : "");
-const REST = 10;
+const RESTS = [10,20,30,45,60,90,120];   /* 休みの秒数。1つ目が初期値 */
+const restSec = () => RESTS.includes(data.rest) ? data.rest : RESTS[0];
 
 const PRAISE = [
   ["Good job!","en"],["Great!","en"],["Excellent!","en"],["Amazing!","en"],["Nice fight!","en"],
@@ -321,7 +326,7 @@ function lockControls(off){
 }
 function idle(){
   running = false; clearTimeout(timer);
-  $("start").hidden = false; $("stop").hidden = true;
+  $("start").hidden = false; $("stop").hidden = $("skipRest").hidden = true;
   lockControls(false); renderItems(); showCards();
   disc.style.transform = "scale(1)"; dots(0);
   if (wake) { wake.release().catch(()=>{}); wake = null; }
@@ -344,7 +349,9 @@ function start(){
   try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w=>{ running ? wake=w : w.release(); }).catch(()=>{}); } catch (e) {}
   let index = 0, job = q[0];
   countdown(3);
+  $("skipRest").onclick = ()=>{ if (!running) return; clearTimeout(timer); countdown(3); };
   function countdown(pre){
+    $("skipRest").hidden = true;
     progress(0); dots(0); disc.style.transform = "scale(1)";
     if (pre > 0) {
       show("READY", pre, job.name ? job.name + " " + job.set + "/" + job.sets + "セット" : "かまえて");
@@ -357,6 +364,7 @@ function start(){
   }
   function rest(left){
     if (left > 3) {
+      $("skipRest").hidden = false;
       show("REST", left, "つぎは " + job.name + "（" + job.set + "/" + job.sets + "）");
       timer = setTimeout(()=>rest(left-1), 1000);
     } else countdown(3);
@@ -381,7 +389,7 @@ function start(){
       else if (rep < reps) step(rep+1, 0);
       else if (++index < q.length) {
         job = q[index]; progress(0); dots(0); beep(1760,.25);
-        say("ひと休み", "ja"); rest(REST);
+        say("ひと休み", "ja"); rest(restSec());
       } else finish(q);
     }, gap);
   }
@@ -545,6 +553,8 @@ OPTIONS.speed.forEach(([v,label])=>{
   b.onclick = ()=>{ $("fSpeed").value = v; markSpeed(); };
   $("speedChips").appendChild(b);
 });
+options($("restSel"), RESTS.map(n=>[n,n+"秒"]), restSec());
+$("restSel").onchange = ()=>{ data.rest = +$("restSel").value; save(); };
 $("fSpeed").onchange = markSpeed; markSpeed();
 options($("fSets"), [1,2,3,4,5].map(n=>[n,n+"セット"]), 1);
 $("form").onsubmit = e => {
