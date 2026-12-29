@@ -312,99 +312,6 @@
   }
   .back-link-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 var(--accent2); }
 
-  .submit-zone{
-    margin-top:26px;
-    padding-top:16px;
-    border-top:1px dashed #c8a978;
-    text-align:center;
-  }
-  .submit-cta{
-    background:linear-gradient(160deg,#eef9ea,#dcf2d0);
-    border:3px dashed var(--gentle);
-    border-radius:18px;
-    padding:18px 14px;
-  }
-  .submit-headline{
-    font-size:1.15rem;
-    font-weight:bold;
-    color:var(--gentle);
-    margin-bottom:8px;
-    line-height:1.5;
-  }
-  .submit-desc{
-    font-size:.82rem;
-    line-height:1.75;
-    margin-bottom:14px;
-  }
-  .submit-list{
-    text-align:left;
-    max-width:320px;
-    margin:0 auto 14px;
-    font-size:.85rem;
-    line-height:1.9;
-    background:#fff;
-    border-radius:12px;
-    padding:12px 16px 12px 30px;
-    border:2px solid #cfe8c2;
-  }
-  .submit-list li{ margin-bottom:2px; }
-  .submit-how{
-    font-size:.8rem;
-    font-weight:bold;
-    color:var(--ink);
-    margin-bottom:12px;
-  }
-  .submit-btns{
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-    max-width:320px;
-    margin:0 auto 14px;
-  }
-  .x-link-btn{
-    display:block;
-    background:#000;
-    color:#fff;
-    font-size:1rem;
-    font-weight:900;
-    text-decoration:none;
-    text-align:center;
-    padding:14px 14px;
-    border-radius:14px;
-    box-shadow:0 4px 0 #444;
-  }
-  .x-link-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #444; }
-  .note-comment-btn{
-    display:block;
-    background:#41c9b4;
-    color:#fff;
-    font-size:1rem;
-    font-weight:900;
-    text-decoration:none;
-    text-align:center;
-    padding:14px 14px;
-    border-radius:14px;
-    box-shadow:0 4px 0 #2e9c8c;
-  }
-  .note-comment-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #2e9c8c; }
-  .submit-caution{
-    font-size:.72rem;
-    line-height:1.8;
-    opacity:.85;
-    text-align:left;
-    background:#fff8ea;
-    border-radius:10px;
-    padding:12px 14px;
-    border:1px solid #e8d2a0;
-    margin-top:14px;
-  }
-  .submit-caution .caution-title{
-    font-weight:bold;
-    color:var(--accent2);
-    display:block;
-    margin-bottom:4px;
-  }
-
   .usage-notice{
     margin-top:18px;
     font-size:.72rem;
@@ -524,36 +431,6 @@
       </div>
     </div>
 
-    <div class="submit-zone">
-      <div class="submit-cta">
-        <div class="submit-headline">おばちゃんにもっとメニューを<br>教えてあげてください！</div>
-        <div class="submit-desc">
-          おばちゃんはみなさんのイラストや写真でどんどんパワーアップしていく新感覚育成型おばちゃんです！<br>
-          あなたの料理をおばちゃんがおすすめしてくれるかも？美味しそうなお料理とメッセージをたくさん送ってね☆彡
-        </div>
-
-        <ul class="submit-list">
-          <li>おばちゃんのイラスト</li>
-          <li>お料理のイラスト</li>
-          <li>お料理のメッセージ</li>
-          <li>最後の一言</li>
-        </ul>
-
-        <div class="submit-how">投稿はこちらから👇（画像・メッセージをまとめて送ってね）</div>
-        <div class="submit-btns">
-          <button type="button" class="x-link-btn" id="xShareBtn">🐦 Xで投稿する</button>
-          <a href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener" class="note-comment-btn">📝 noteのコメント欄で送る</a>
-        </div>
-
-        <div class="submit-caution">
-          <span class="caution-title">※注意書き※</span>
-          著作権が発生するもの・個人が特定できるような素材はご遠慮ください。<br>
-          言葉はやさしいものでお願いします。<br>
-          このおばちゃんはみなさんのやさしさでできています。
-        </div>
-      </div>
-    </div>
-
     <div class="usage-notice">
       <span class="usage-title">🎥 実況・動画での使用について</span>
       「しょーもなゲームズ」シリーズは、YouTubeなどでの実況・配信・動画への使用OKです！広告付き・収益化された動画でもご自由にお使いください。<br>
@@ -581,7 +458,7 @@
   }
 
   // 各項目に img を追加すると、その項目が選ばれた時に絵文字の代わりに
-  // イラスト・写真が表示される（X募集企画で採用した画像はここに追加していく）。
+  // イラスト・写真が表示される。
   // 画像ファイルは images/ フォルダに入れて、パスをそのまま書けばOK。
   // 例: {food:"謎のグラタン", emoji:"🧀", img:"images/nazo-gratin.jpg"}
   const menuList = [
@@ -826,21 +703,6 @@
       gradeMsg.textContent = "違うで、もう一回確認してみ。";
     }
   });
-
-  // ==== X（旧Twitter）投稿ボタン ====
-  // href に直接URLを書かず、押した時にJSでURLを組み立てて開く方式にしている。
-  // 一部ブラウザのコンテンツブロッカー(広告ブロック機能拡張)が
-  // 「twitter.com/intent/tweet」を含む<a href>を自動でSNSシェアボタンとみなして
-  // 非表示にしてしまう現象が確認されたための対策。
-  const xShareBtn = document.getElementById("xShareBtn");
-  if(xShareBtn){
-    xShareBtn.addEventListener("click", function(){
-      const hashtag = "理不尽献立おばちゃん";
-      const text = "おばちゃんにメニューを教えてあげる！\n0秒ブラウザゲーム！";
-      const url = "https://x.com/intent/tweet?hashtags=" + encodeURIComponent(hashtag) + "&text=" + encodeURIComponent(text);
-      window.open(url, "_blank");
-    });
-  }
 
   lineBtn.addEventListener("click", function(){
     let food = lastResult ? lastResult.todayEmoji + " " + lastResult.todayFood : "🍜 今日もラーメンや";
