@@ -255,10 +255,7 @@ const PRAISE = [
   ["You did it!","en","やりきったな！"],["Perfect!","en","完璧や！"],["So cool!","en","めっちゃかっこええ！"],["Fantastic!","en","すばらしい！"],["Way to go!","en","その調子や！"],
   ["Awesome!","en","最高や！"],["Well done!","en","よう頑張った！"],["Nailed it!","en","バッチリ決まった！"],["You're on fire!","en","絶好調やん！"],["Keep it up!","en","この調子で続けよ！"],
   ["Super strong!","en","めっちゃ強い！"],["Unstoppable!","en","もう誰にも止められへん！"],["Nice work!","en","ええ仕事したな！"],["You rock!","en","あんた最高や！"],["Outstanding!","en","ずば抜けてる！"],
-  ["Beast mode!","en","野獣モード全開や！"],["Incredible!","en","信じられへん！"],["You crushed it!","en","圧勝やな！"],["Proud of you!","en","あんたを誇りに思うで！"],["See you tomorrow!","en","ほな、また明日！"],
-  ["やるやんけ！","ja"],["ほんまにやったんか！","ja"],["天才ちゃう？","ja"],["筋肉が喜んどる！","ja"],
-  ["今日の自分、えらい！","ja"],["もうムキムキやん！","ja"],["なんでやねん、すごすぎ！","ja"],
-  ["おかんもびっくりや！","ja"],["知らんけど、最高や！","ja"],["その調子やで！","ja"]
+  ["Beast mode!","en","野獣モード全開や！"],["Incredible!","en","信じられへん！"],["You crushed it!","en","圧勝やな！"],["Proud of you!","en","あんたを誇りに思うで！"],["See you tomorrow!","en","ほな、また明日！"]
 ];
 
 /* storage (falls back to memory when the browser refuses) */
@@ -459,7 +456,7 @@ function finish(q){
   $("praiseSub").textContent = done + "今日 " + data.days[today] + " 回目。\nスタンプおしたでー。明日も来るんやで〜！";
   $("praise").classList.add("show");
   $("start").textContent = "もう1セット";
-  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running && lang === "en") say(text, lang); }, 450);
+  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running) say(text, lang); }, 450);
   confetti();
   viewMonth = new Date(); drawCalendar();
   $("praise").scrollIntoView({behavior:"smooth", block:"center"});
