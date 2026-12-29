@@ -45,7 +45,8 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 .items li small{display:block;font-weight:500}
 .items button,.add{border:2px solid var(--ink);border-radius:10px;background:var(--paper);font-weight:800;font-size:13px;padding:6px 10px}
 .items button:disabled,.add:disabled{opacity:.4}
-.form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.items .sp{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:2px 4px;max-width:100%}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .form label{font-size:12px;font-weight:800;min-width:0}
 .form .wide{grid-column:1/-1}
 .form input,.form select{display:block;width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:6px 8px}
@@ -88,13 +89,6 @@ svg{width:100%;height:100%;display:block}
 .note{font-size:13px;margin:0;line-height:1.7}
 .link{background:none;border:0;padding:4px 0;text-decoration:underline;font-size:13px}
 .share{display:block;width:100%;background:#000;color:#fff;border:3px solid var(--ink);border-radius:99px;padding:12px;font-weight:800}
-.share.line{background:#06c755;color:var(--ink);margin-top:10px}
-.share.pic{background:var(--mint);color:var(--ink);margin-top:10px}
-#picBox{position:fixed;inset:0;z-index:50;background:rgba(31,36,80,.85);display:flex;overflow-y:auto;padding:14px}
-#picBox>div{margin:auto;width:100%;max-width:340px;background:var(--paper);border:3px solid var(--ink);border-radius:24px;padding:14px;text-align:center}
-#picBox img{display:block;height:min(52vh,480px);max-width:100%;margin:0 auto 10px;border:2px solid var(--ink);border-radius:12px}
-#picBox .share{margin-top:8px;text-decoration:none}
-#picBox .close{background:var(--paper);color:var(--ink)}
 #shareZone{text-align:center}
 #shareZone p{margin:0 0 8px;font-weight:800}
 .back{align-self:flex-start;color:var(--ink);font-weight:800;font-size:14px;text-decoration:none;padding:8px 0}
@@ -147,8 +141,9 @@ svg{width:100%;height:100%;display:block}
     <form class="form" id="form">
       <label class="wide">種目名（自由に書いてもOK）<input id="fName" maxlength="12" placeholder="例：プランク" autocomplete="off"></label>
       <label>回数<select id="fReps"></select></label>
-      <label>速さ<select id="fSpeed"></select></label>
       <label>セット<select id="fSets"></select></label>
+      <label class="wide">速さ（1回あたり）<select id="fSpeed"></select></label>
+      <div class="chips wide" id="speedChips" role="group" aria-label="速さをすぐ選ぶ"></div>
       <button class="add" id="addBtn">メニューに追加</button>
     </form>
   </section>
@@ -206,22 +201,14 @@ svg{width:100%;height:100%;display:block}
   <section class="card" id="shareZone">
     <p>この筋トレを拡散！</p>
     <button type="button" class="share" id="xShareBtn">🐦 Xでシェアする</button>
-    <button type="button" class="share line" id="lineShareBtn">💬 LINEで送る</button>
-    <button type="button" class="share pic" id="picShareBtn">📸 画像でシェア（インスタなど）</button>
   </section>
 
   <a class="backbtn" href="../">← ジミベン トップに戻る</a>
 </main>
-<div id="picBox" role="dialog" aria-modal="true" aria-label="画像でシェア" hidden><div>
-  <img id="picImg" alt="筋トレの記録の画像">
-  <p class="note" id="picNote" role="status"></p>
-  <button type="button" class="share pic" id="picSend">共有する</button>
-  <a class="share" id="picSave" download="kintore-yattanka.png">画像を保存する</a>
-  <button type="button" class="share close" id="picClose">とじる</button>
-</div></div>
 <div id="confetti" aria-hidden="true"></div>
 
 <script src="../../games/common/syomona-pass.js"></script>
+<script src="../../games/common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 const $ = id => document.getElementById(id);
@@ -473,13 +460,19 @@ document.querySelectorAll(".chips[data-key]").forEach(box=>{
 });
 
 /* custom menu */
-const speedName = v => (OPTIONS.speed.find(o=>o[0]===v) || [0,"ふつう"])[1];
+const speedPreset = v => (OPTIONS.speed.find(o=>o[0]===v) || [0,""])[1];
+const speedLabel = v => v/200 + "秒" + (speedPreset(v) ? "（" + speedPreset(v) + "）" : "");
+const SPEEDS = [...new Set([...Array.from({length:19}, (_,i)=>(1+i/2)*200), ...OPTIONS.speed.map(o=>o[0])])].sort((a,b)=>a-b).map(v=>[v, speedLabel(v)]);
 function renderItems(){
   const ul = $("items"); ul.textContent = "";
   data.items.forEach((it,i)=>{
     const li = document.createElement("li"), label = document.createElement("span"), small = document.createElement("small");
     label.textContent = it.name;
-    small.textContent = it.reps + "回 × " + it.sets + "セット・" + speedName(it.speed);
+    small.textContent = it.reps + "回 × " + it.sets + "セット・1回 ";
+    const sp = document.createElement("select"); sp.className = "sp"; sp.setAttribute("aria-label", it.name+"の速さ（1回あたり）");
+    options(sp, SPEEDS, it.speed); sp.disabled = running;
+    sp.onchange = ()=>{ it.speed = +sp.value; save(); ready(); };
+    small.appendChild(sp);
     label.appendChild(small); li.appendChild(label);
     const btn = (text, aria, fn, off) => {
       const b = document.createElement("button"); b.type="button"; b.textContent=text; b.setAttribute("aria-label", it.name+aria);
@@ -518,7 +511,14 @@ PICKS.forEach(([name,x,y,path])=>{
 $("fName").oninput = markPick;
 markPick();
 options($("fReps"), [3,5,8,10,12,15,20,25,30,40,50,100].map(n=>[n,n+"回"]), 10);
-options($("fSpeed"), OPTIONS.speed, 700);
+options($("fSpeed"), SPEEDS, 700);
+function markSpeed(){ [...$("speedChips").children].forEach((b,i)=>b.setAttribute("aria-pressed", OPTIONS.speed[i][0] === +$("fSpeed").value)); }
+OPTIONS.speed.forEach(([v,label])=>{
+  const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+  b.onclick = ()=>{ $("fSpeed").value = v; markSpeed(); };
+  $("speedChips").appendChild(b);
+});
+$("fSpeed").onchange = markSpeed; markSpeed();
 options($("fSets"), [1,2,3,4,5].map(n=>[n,n+"セット"]), 1);
 $("form").onsubmit = e => {
   e.preventDefault();
@@ -557,21 +557,8 @@ $("gradeToggleBtn").onclick = ()=>{ put(GRADE_OFF_KEY, graded() ? "1" : "0"); sh
 SyomonaPass.onChange(open=>{ if (open) { put(GRADE_KEY, "1"); if (!running) showMode(); } });
 
 $("start").onclick = ()=>{ if (document.querySelector(".sad-wrap")) return; unlock(); if (adTimer) showAd(start); else start(); };
-/* シェア */
-const APP_URL = "https://kanae-project.github.io/syomona-games/apps/kintore-yattanka/";
-function shareHead(){
-  const now = new Date(), month = ymd(now).slice(0,8), days = Object.keys(data.days).filter(k=>k.startsWith(month)).length;
-  return (data.days[ymd(now)] ? "今日の筋トレ、やったで！💪（今月" + days + "日目）" : "声で数えて、終わったら褒めてくれる💪") + "\n「筋トレやったんか？」\n";
-}
-$("xShareBtn").onclick = ()=>{
-  window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(shareHead() + "突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + APP_URL), "_blank");
-};
-$("lineShareBtn").onclick = ()=>{
-  window.open("https://line.me/R/share?text=" + encodeURIComponent(shareHead() + APP_URL), "_blank");
-};
-
-/* 画像でシェア：縦長（ストーリーズの大きさ）の画像を作り、見せてから共有画面を開く。
-   先に作っておくのは、iPhoneの共有画面が「押した直後」でないと開かないため */
+/* シェア（X・LINE・画像）の共通部分は games/common/syomona-share.js。画像の絵だけは、カレンダー入りをここで描く。
+   種目名など、自分で入力したものは文章にも画像にも入れない */
 const DISPLAY = '"Mochiy Pop One","Hiragino Maru Gothic ProN",sans-serif', NUM = '"Fredoka","Arial Rounded MT Bold",sans-serif', BODY = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
 async function drawPicture(){
   const now = new Date(), y = now.getFullYear(), m = now.getMonth(), streak = +calcStreak(), done = !!data.days[ymd(now)];
@@ -611,33 +598,21 @@ async function drawPicture(){
   }
   text(site, 540, 1735, "84px "+DISPLAY);
   text("kanae-project.github.io/syomona-games", 540, 1820, "800 42px "+BODY);
-  return new Promise((ok,ng)=>c.toBlob(b=>b?ok(b):ng(new Error("toBlob")),"image/png"));
+  return c;
 }
-let picFile = null, picUrl = "";
-$("picShareBtn").onclick = async ()=>{
-  if (running) return;
-  clearTimeout(adTimer); adTimer = null;   /* 画像の上に広告を重ねない */
-  $("picShareBtn").disabled = true;
-  try {
-    const blob = await drawPicture();
-    picFile = new File([blob], "kintore-yattanka.png", {type:"image/png"});
-    if (picUrl) URL.revokeObjectURL(picUrl);
-    picUrl = URL.createObjectURL(blob);
-    $("picImg").src = picUrl; $("picSave").href = picUrl;
-    let can = false; try { can = !!(navigator.canShare && navigator.canShare({files:[picFile]})); } catch (e) {}
-    $("picSend").hidden = !can;
-    $("picNote").textContent = can ? "「共有する」を押して、インスタなどを選んでください。" : "画像を保存して、インスタなどに投稿してください。スマホでは、画像の長押しでも保存できます。";
-    $("picBox").hidden = false; document.body.style.overflow = "hidden";
-  } catch (e) { alert("画像を作れませんでした。もう一度試してください。"); }
-  $("picShareBtn").disabled = false;
-};
-$("picSend").onclick = ()=>{
-  navigator.share({files:[picFile]}).catch(e=>{
-    if (e.name !== "AbortError") $("picNote").textContent = "共有画面を開けませんでした。画像を長押しするか「画像を保存する」で保存して、投稿してください。";
-  });
-};
-$("picClose").onclick = ()=>{ $("picBox").hidden = true; document.body.style.overflow = ""; $("picShareBtn").focus(); };
-document.addEventListener("keydown", e=>{ if (e.key === "Escape" && !$("picBox").hidden) $("picClose").click(); });
+if (window.SyomonaShare) SyomonaShare.setup({
+  title: "筋トレやったんか？",
+  result: ()=>{
+    const now = new Date(), month = ymd(now).slice(0,8), days = Object.keys(data.days).filter(k=>k.startsWith(month)).length;
+    return data.days[ymd(now)] ? {text: "今日の筋トレ、やったで！💪（今月" + days + "日目）\n「筋トレやったんか？」"} : null;
+  },
+  text: "声で数えて、終わったら褒めてくれる💪\n「筋トレやったんか？」",
+  picture: drawPicture,
+  ready: ()=>{
+    if (running) return false;
+    clearTimeout(adTimer); adTimer = null;   /* 画像の上に広告を重ねない */
+  }
+});
 $("stop").onclick = ()=>{ idle(); ready(); try { speechSynthesis.cancel(); } catch (e) {} };
 document.addEventListener("visibilitychange", ()=>{
   if (document.hidden && running) { idle(); ready(); $("sub").textContent = "中断したで"; }

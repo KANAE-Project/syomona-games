@@ -449,6 +449,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -659,11 +660,17 @@
 
   // ==== 自慢ボタン: note公開後、GAME_URLに実際のURLを入れると投稿文にリンクが付く ====
   const GAME_URL = "https://kanae-project.github.io/syomona-games/games/yonda-aibou/";
-  bragBtn.addEventListener('click', function(){
-    let text = '「呼んだ？相棒！」で' + score + '点とった！\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ';
-    if(GAME_URL){ text += '\n' + GAME_URL; }
-    const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
-    window.open(url, '_blank');
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "呼んだ？相棒！",
+    emoji: "🚗",
+    color: "#8f4d12",
+    copy: "スパーク200を見つけてタップする、しょーもない反射神経ゲーム！",
+    text: "「呼んだ？相棒！」で、スパーク200を探してます🚗",
+    og: true,
+    x: ["#bragBtn"],
+    before: ".usage-notice",
+    result: function(){ return !document.getElementById('resultPanel').classList.contains('hidden') && {text: '「呼んだ？相棒！」で' + score + '点とった！', lead: 'スコア', big: score + '点'}; }
   });
 
   let hit = 0, miss = 0, score = 0;

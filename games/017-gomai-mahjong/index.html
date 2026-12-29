@@ -280,6 +280,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script src="engine.js"></script>
 <script>
@@ -872,16 +873,17 @@
   function goHome(){ stopTimer(); game = null; showScreen("screenIntro"); window.scrollTo(0, 0); }
   $("homeBtn").addEventListener("click", goHome);
   $("quitBtn").addEventListener("click", goHome);
-  $("xShareBtn").addEventListener("click", function(){
-    let text = "「テンパネちゃんの5枚麻雀」で";
-    if(game && !$("screenResult").classList.contains("hidden")){
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "テンパネちゃんの5枚麻雀",
+    emoji: "🀄",
+    color: "#b02e5c",
+    copy: "5枚だけのミニ麻雀でアガって、その手の符を数える。符の入口！",
+    text: "「テンパネちゃんの5枚麻雀」で、符を数える練習中🀄",
+    og: true,
+    result: function(){ if(!game || $("screenResult").classList.contains("hidden")) return null;
       const x = summary();
-      text += "5局中" + x.wins + "回アガって、符クイズ" + x.ok + "問正解！🀄";
-    }else{
-      text += "符を数える練習中🀄";
-    }
-    text += "\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
-    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+      return {text: "「テンパネちゃんの5枚麻雀」で5局中" + x.wins + "回アガって、符クイズ" + x.ok + "問正解！🀄", lead: "5局中", big: x.wins + "回アガり！", msg: "符クイズ " + x.ok + "問正解"}; }
   });
 
   // ==== はじめてガイド（牌が光りながら、1歩ずつ） ====

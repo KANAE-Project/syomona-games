@@ -902,6 +902,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function () {
@@ -1998,6 +1999,17 @@
 
   renderStats();
   renderHistory();
+
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "うまおかさん 雀卓精算帳",
+    emoji: "🀄",
+    color: "#8b2e22",
+    copy: "麻雀の対局精算を自動計算してくれる実用ツール",
+    text: "「うまおかさん 雀卓精算帳」で、麻雀の精算を自動計算してます🀄",
+    tool: true,
+    before: ".usage-notice"
+  });
 })();
 </script>
 </body>

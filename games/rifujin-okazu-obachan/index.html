@@ -443,6 +443,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -713,6 +714,21 @@
       "今日も元気に帰ってくるんやで！";
     const url = "https://line.me/R/msg/text/?" + encodeURIComponent(text);
     window.open(url, "_blank");
+  });
+
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "理不尽献立おばちゃん",
+    emoji: "👵",
+    color: "#a3531a",
+    copy: "昨日のおかずを教えると、今日のメニューを勝手に決められる、しょーもないジョークゲーム",
+    text: "「理不尽献立おばちゃん」に、今日のメニューを勝手に決められてます👵",
+    og: true,
+    before: ".usage-notice",
+    result: function(){ // 入力された「昨日のおかず」は入れない（そのまま返された時も）
+      if(!lastResult) return null;
+      const food = lastResult.todayFood === lastResult.yesterday ? "昨日と同じメニュー" : lastResult.todayFood;
+      return {text: "「理不尽献立おばちゃん」に、今日のメニューを「" + food + "」に決められました👵", lead: "おばちゃんが決めた今日のメニュー", big: food, msg: "文句は受け付けません"}; }
   });
 })();
 </script>

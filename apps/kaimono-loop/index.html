@@ -1102,6 +1102,7 @@
 </div>
 
 <script src="../../games/common/syomona-pass.js"></script>
+<script src="../../games/common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -2410,6 +2411,17 @@
   try{
     if(!localStorage.getItem(TUTORIAL_KEY)) openTutorial();
   }catch(e){}
+
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "ループする買い物リスト",
+    emoji: "🛒",
+    color: "#1a7560",
+    copy: "いつもの買い物をタップするだけ。出かける前に今日のリストが完成する",
+    text: "「ループする買い物リスト」で、いつもの買い物を回してます🛒",
+    tool: true,
+    before: ".privacy-note"
+  });
 })();
 </script>
 </body>

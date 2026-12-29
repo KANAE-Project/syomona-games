@@ -467,6 +467,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -832,13 +833,15 @@
   document.getElementById("restartBtn").addEventListener("click", function(){ SeriesAd.gate(resetToAlign, {every:3}); });
 
   // ==== Xシェア（window.open方式：広告ブロック拡張機能によるリンク非表示を避けるため） ====
-  document.getElementById("xShareBtn").addEventListener("click", function(){
-    let text = "「理不尽ヘアサロン　パーマ屋おばちゃん」で";
-    text += chosenStyle ? "「" + chosenStyle.name + "」を強制的に被せられました…😱" : "髪型を勝手に変えられました…😱";
-    text += "\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ";
-    if(GAME_URL){ text += "\n" + GAME_URL; }
-    const url = "https://x.com/intent/tweet?text=" + encodeURIComponent(text);
-    window.open(url, "_blank");
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "理不尽ヘアサロン\nパーマ屋おばちゃん",
+    emoji: "💇",
+    color: "#a13c6b",
+    copy: "写真を選ぶと、おばちゃんが髪型を勝手に決めてくる理不尽なヘアサロン！",
+    text: "「理不尽ヘアサロン　パーマ屋おばちゃん」で髪型を勝手に変えられました…😱",
+    result: function(){ // 写真は入れない
+      return chosenStyle && {text: "「理不尽ヘアサロン　パーマ屋おばちゃん」で「" + chosenStyle.name + "」を強制的に被せられました…😱", lead: "強制的に被せられた髪型は…", big: chosenStyle.name}; }
   });
 
   // ==== グレードアップ（合言葉）まわり ====

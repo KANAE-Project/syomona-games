@@ -358,6 +358,7 @@
 
 <!-- ==== 出題・役判定（画面なし。test-engine.js がこのブロックを取り出して検証する） ==== -->
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script id="engine">
 var YkEngine = (function(){
@@ -3157,16 +3158,17 @@ var YK_OMAKE_CARDS = ["omake", "ippatsu", "daburii", "haitei", "houtei", "rinsha
   });
 
   // ==== Xシェア（window.open方式） ====
-  $("xShareBtn").addEventListener("click", function(){
-    let text = "「ヤクミちゃん」で";
-    if(quiz && !$("screenResult").classList.contains("hidden")){
-      const r = quiz.retry ? quiz.base : quiz;
-      text += "ステージ" + r.stage + (r.hard ? "難しめ" : "") + " " + r.list.length + "問中" + r.correct + "問正解！称号は「" + titleFor(r.correct) + "」でした🀄";
-    } else {
-      text += "麻雀の役を修行中🀄";
-    }
-    text += "\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + GAME_URL;
-    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "ヤクミちゃん",
+    emoji: "🀄",
+    color: "#2f6f22",
+    copy: "麻雀の役を、カードで覚えてクイズで確かめる。初心者向けの麻雀ゲーム",
+    text: "「ヤクミちゃん」で、麻雀の役を修行中🀄",
+    og: true,
+    result: function(){ if(!quiz || $("screenResult").classList.contains("hidden")) return null;
+      const r = quiz.retry ? quiz.base : quiz, st = "ステージ" + r.stage + (r.hard ? "難しめ" : ""), t = titleFor(r.correct);
+      return {text: "「ヤクミちゃん」で" + st + " " + r.list.length + "問中" + r.correct + "問正解！称号は「" + t + "」でした🀄", lead: st + " " + r.list.length + "問中", big: r.correct + "問正解！", msg: "称号「" + t + "」"}; }
   });
 
   showHome();

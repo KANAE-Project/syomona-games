@@ -217,6 +217,7 @@
 </div>
 
 <script src="stats.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>
 (function(){
   "use strict";
@@ -288,9 +289,14 @@
     if(at < QUESTIONS.length) renderQuiz(); else finish(0);
   });
 
-  $("xShareBtn").addEventListener("click", function(){
-    const text = "「ヤクミちゃんの麻雀教室」で、役→点数→テンパネ→実戦を勉強中🀄\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + URL_;
-    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "ヤクミちゃんの麻雀教室",
+    emoji: "🀄",
+    color: "#5d5233",
+    copy: "役を覚える→点数を答える→テンパネを数える→問題集。4ステップで覚える麻雀教室",
+    text: "「ヤクミちゃんの麻雀教室」で、役→点数→テンパネ→実戦を勉強中🀄",
+    og: true
   });
 
   // ゲームから「戻る」で帰ってきた時も、記録を読み直す

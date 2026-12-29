@@ -294,6 +294,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -1220,12 +1221,17 @@
   });
   document.getElementById('retryBtn').addEventListener('click', function(){ SeriesAd.gate(startRun, {every:2}); }); // 2回遊ぶごとに1回だけ広告
 
-  document.getElementById('bragBtn').addEventListener('click', function(){
-    let text = '「ハイパーMAX」でスコア' + score + '点、' + loop + '周目まで到達！';
-    text += '\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ';
-    if(GAME_URL){ text += '\n' + GAME_URL; }
-    const url = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
-    window.open(url, '_blank');
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "ハイパーMAX",
+    emoji: "🚀",
+    color: "#2b2b7a",
+    copy: "よけるだけの弾幕シューティング。自機はほとんど死なない、全4ステージ！",
+    text: "「ハイパーMAX」で、弾幕をよけまくってます🚀",
+    og: true,
+    x: ["#bragBtn"],
+    before: ".usage-notice",
+    result: function(){ return phase === 'gameover' && {text: '「ハイパーMAX」でスコア' + score + '点、' + loop + '周目まで到達！', lead: 'スコア', big: score + '点', msg: loop + '周目まで到達！'}; }
   });
 
   // ==== グレードアップ（合言葉）まわり ====

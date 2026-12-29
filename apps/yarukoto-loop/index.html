@@ -672,6 +672,7 @@
 </div>
 
 <script src="../../games/common/syomona-pass.js"></script>
+<script src="../../games/common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -1360,6 +1361,17 @@
   });
 
   renderMain();
+
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "ループするやることリスト",
+    emoji: "✅",
+    color: "#20609e",
+    copy: "やることをタップするだけ。順番はあとからサクッと並べ替えられる",
+    text: "「ループするやることリスト」で、毎日のやることを回してます✅",
+    tool: true,
+    before: ".privacy-note"
+  });
 })();
 </script>
 </body>

@@ -804,6 +804,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -1915,15 +1916,16 @@
   }
 
   // ==== X（旧Twitter）投稿ボタン ====
-  const xShareBtn = document.getElementById("xShareBtn");
-  if(xShareBtn){
-    xShareBtn.addEventListener("click", function(){
-      const nameForShare = creatureBase ? fullName() : "謎の仲間";
-      const text = "「" + nameForShare + "」を作り出しました……！\n突撃！0秒ブラウザゲーム！";
-      const url = "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(GAME_URL);
-      window.open(url, "_blank", "noopener");
-    });
-  }
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "カードバトラー★ケン",
+    emoji: "🃏",
+    color: "#8a2f2f",
+    copy: "カードを選び続けるだけ。ハズレを引くまで、仲間に効果を上乗せしていくカードゲーム！",
+    text: "「カードバトラー★ケン」で、カードを引き続けてます🃏",
+    og: true,
+    result: function(){ return creatureBase && {text: "「カードバトラー★ケン」で「" + fullName() + "」を作り出しました……！", lead: "作り出した仲間は…", big: fullName()}; }
+  });
 })();
 </script>
 </body>

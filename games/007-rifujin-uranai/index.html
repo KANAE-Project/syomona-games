@@ -437,6 +437,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -649,9 +650,10 @@
     askBtn.disabled = true;
 
     const methods = pickN(divinationMethods, 3);
-    const category = pick(resultCategories).replace("{name}", name);
+    const rawCategory = pick(resultCategories);
+    const category = rawCategory.replace("{name}", name);
     const prediction = pick(predictions);
-    lastResult = { name: name, category: category, prediction: prediction };
+    lastResult = { name: name, category: category, shareCategory: rawCategory.replace("{name}", "わたし"), prediction: prediction };
     updateCustomInkanStamp(name);
 
     const warningLine = "ウフフフフ・・・";
@@ -763,15 +765,17 @@
   // href に直接URLを書かず、押した時にJSでURLを組み立てて開く方式にしている。
   // 一部ブラウザのコンテンツブロッカーが静的な intent/tweet リンクをSNSシェアボタンとみなして
   // 非表示にしてしまう不具合が過去にあったための対策。
-  const xShareBtn = document.getElementById("xShareBtn");
-  if(xShareBtn){
-    xShareBtn.addEventListener("click", function(){
-      const cat = lastResult ? lastResult.category : "ファビュラス大吉";
-      const text = "占ってもらったら「" + cat + "」でした…\n突撃！0秒ブラウザゲーム！";
-      const url = "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(GAME_URL);
-      window.open(url, "_blank", "noopener");
-    });
-  }
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "みんな大好き！\n理不尽うらない",
+    emoji: "🔮",
+    color: "#5b3a86",
+    copy: "名前を入れると、タロットや水晶玉で占ってくれる。…けど結果はやたら地味！",
+    text: "「みんな大好き！理不尽うらない」で、理不尽に占われてます🔮",
+    og: true,
+    result: function(){ // 入力された名前は入れない
+      return lastResult && {text: "「みんな大好き！理不尽うらない」で占ってもらったら「" + lastResult.shareCategory + "」でした…", lead: "占いの結果は…", big: lastResult.shareCategory, msg: "…やたら地味でした"}; }
+  });
 })();
 </script>
 </body>

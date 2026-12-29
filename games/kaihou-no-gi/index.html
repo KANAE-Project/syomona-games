@@ -390,6 +390,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -917,13 +918,19 @@
     }, {every:2});
   });
 
-  document.getElementById('bragBtn').addEventListener('click', function(){
-    let text = '「解放の儀」で30秒に' + boardsCleared + '枚ぶち破った！';
-    if(lastTier){ text += '\n出た景品：【' + lastTier.name + '】' + lastTier.item; }
-    text += '\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ';
-    if(GAME_URL){ text += '\n' + GAME_URL; }
-    const url = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
-    window.open(url, '_blank');
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "解放の儀",
+    emoji: "💥",
+    color: "#7a3b12",
+    copy: "30秒でどこまで板を破壊できる？連打（＆爆弾）のタイムアタック！",
+    text: "「解放の儀」で、板をぶち破ってます💥",
+    og: true,
+    x: ["#bragBtn"],
+    before: ".usage-notice",
+    result: function(){ if(resultPanel.classList.contains('hidden')) return null;
+      const item = lastTier ? '出た景品：【' + lastTier.name + '】' + lastTier.item : '';
+      return {text: '「解放の儀」で30秒に' + boardsCleared + '枚ぶち破った！' + (item ? '\n' + item : ''), lead: '30秒でぶち破った板', big: boardsCleared + '枚', msg: item}; }
   });
 
   // ==== グレードアップ（合言葉）まわり ====

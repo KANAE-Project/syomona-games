@@ -419,6 +419,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script>
 (function(){
@@ -904,14 +905,6 @@
     showBubble(line1 + " " + line2, 60000);
   }
 
-  function shareOnX(){
-    let text = "おべんとパズル つめつめチャレンジで" + packedCount + "個、お弁当に詰めました！🍱\n";
-    if(unlocked) text += "豪華おかず解放済み🔓\n";
-    text += "突撃！0秒ブラウザゲーム！\n";
-    const shareUrl = "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(GAME_URL);
-    window.open(shareUrl, "_blank", "noopener");
-  }
-
   function onUnlock(){
     const val = (passwordInput.value || "").trim();
     unlockMsg.hidden = false;
@@ -941,8 +934,17 @@
   rotateBtn.addEventListener("click", onRotate);
   placeBtn.addEventListener("click", onPlace);
   $("skipBoxBtn").addEventListener("click", onSkipBox);
-  $("shareBtn").addEventListener("click", shareOnX);
-  $("xShareBtn").addEventListener("click", shareOnX);
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "おべんとパズル\nつめつめチャレンジ",
+    emoji: "🍱",
+    color: "#a34a1c",
+    copy: "30秒でお弁当箱におかずを何個詰められるか！テトリス風パズル",
+    text: "「おべんとパズル つめつめチャレンジ」で、お弁当を詰めてます🍱",
+    og: true,
+    x: ["#shareBtn"],
+    result: function(){ return !gameActive && packedCount > 0 && {text: "「おべんとパズル つめつめチャレンジ」で" + packedCount + "個、お弁当に詰めました！🍱", lead: "お弁当に詰めたおかず", big: packedCount + "個"}; }
+  });
   unlockBtn.addEventListener("click", onUnlock);
 
 })();

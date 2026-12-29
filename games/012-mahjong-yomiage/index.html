@@ -370,6 +370,7 @@
 </div>
 
 <script src="../common/syomona-pass.js"></script>
+<script src="../common/syomona-share.js"></script>
 <script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
 <script src="feasible.js?v=20261222"></script>
 <script src="engine.js?v=20261222"></script>
@@ -739,16 +740,17 @@
   });
 
   // ==== Xシェア（window.open方式：広告ブロック拡張機能によるリンク非表示を避けるため） ====
-  $("xShareBtn").addEventListener("click", function(){
-    let text = "「麻雀 読み上げ点数計算」で";
-    if(quiz && quiz.list.every(function(it){ return it.picked >= 0; })){
-      text += TOTAL + "問中" + quiz.correct + "問正解！称号は「" + E.titleFor(quiz.correct) + "」でした🀄";
-    } else {
-      text += "耳だけで点数計算に挑戦中🀄";
-    }
-    text += "\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ";
-    if(GAME_URL){ text += "\n" + GAME_URL; }
-    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+  // シェア（X・LINE・画像）の中身は ../common/syomona-share.js（全作品共通）
+  if(window.SyomonaShare) SyomonaShare.setup({
+    title: "麻雀 読み上げ点数計算",
+    emoji: "🀄",
+    color: "#27408b",
+    copy: "牌なし！読み上げられた役だけで点数を答える、耳と暗算の点数計算ゲーム",
+    text: "「麻雀 読み上げ点数計算」で、耳だけで点数計算に挑戦中🀄",
+    og: true,
+    result: function(){ if(!quiz || !quiz.list.every(function(it){ return it.picked >= 0; })) return null;
+      const t = E.titleFor(quiz.correct);
+      return {text: "「麻雀 読み上げ点数計算」で" + TOTAL + "問中" + quiz.correct + "問正解！称号は「" + t + "」でした🀄", lead: TOTAL + "問中", big: quiz.correct + "問正解！", msg: "称号「" + t + "」"}; }
   });
 
   // ==== グレードアップ（合言葉）まわり ====
