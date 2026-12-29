@@ -459,7 +459,7 @@ function finish(q){
   $("praiseSub").textContent = done + "今日 " + data.days[today] + " 回目。\nスタンプおしたでー。明日も来るんやで〜！";
   $("praise").classList.add("show");
   $("start").textContent = "もう1セット";
-  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running) say(text, lang); }, 450);
+  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running && lang === "en") say(text, lang); }, 450);
   confetti();
   viewMonth = new Date(); drawCalendar();
   $("praise").scrollIntoView({behavior:"smooth", block:"center"});
