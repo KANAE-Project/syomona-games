@@ -142,16 +142,6 @@ svg{width:100%;height:100%;display:block}
     <p style="margin:12px 0 0"><button type="button" class="go" id="toGrade" style="font-size:18px">合言葉で開く</button></p>
   </section>
 
-  <section class="card" id="customCard" hidden aria-label="自分流メニュー">
-    <span class="tag">グレードアップ解放済み</span>
-    <h2 class="mtitle">あなたのメニュー</h2>
-    <p class="note" style="margin:2px 0 0">上から順に、ここの回数と速さで数えるで。</p>
-    <ul class="items" id="items"></ul>
-    <label class="restrow">休み（インターバル）<select class="sp" id="restSel"></select></label>
-    <p class="note" style="font-size:12px">セットの間と、種目の間に休むで。</p>
-    <p class="note" id="itemsNote" role="status" style="margin:0;font-weight:800" hidden></p>
-  </section>
-
   <section class="card addcard" id="addCard" hidden aria-label="種目を追加">
     <button type="button" class="opener" id="addToggle" aria-controls="addPanel"></button>
     <div id="addPanel">
@@ -165,6 +155,16 @@ svg{width:100%;height:100%;display:block}
       <button class="add" id="addBtn">メニューに追加</button>
     </form>
     </div>
+  </section>
+
+  <section class="card" id="customCard" hidden aria-label="自分流メニュー">
+    <span class="tag">グレードアップ解放済み</span>
+    <h2 class="mtitle">あなたのメニュー</h2>
+    <p class="note" style="margin:2px 0 0">上から順に、ここの回数と速さで数えるで。</p>
+    <ul class="items" id="items"></ul>
+    <label class="restrow">休み（インターバル）<select class="sp" id="restSel"></select></label>
+    <p class="note" style="font-size:12px">セットの間と、種目の間に休むで。</p>
+    <p class="note" id="itemsNote" role="status" style="margin:0;font-weight:800" hidden></p>
   </section>
 
   <div class="ringwrap">
@@ -239,8 +239,8 @@ const OPTIONS = {
 const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const TENS = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
 const word = n => n < 20 ? ONES[n] : n === 100 ? "one hundred" : TENS[Math.floor(n/10)] + (n%10 ? " " + ONES[n%10] : "");
-const RESTS = [10,20,30,45,60,90,120];   /* 休みの秒数。1つ目が初期値 */
-const restSec = () => RESTS.includes(data.rest) ? data.rest : RESTS[0];
+const RESTS = [0,10,20,30,45,60,90,120];   /* 休みの秒数。0は「なし」、初期値は10 */
+const restSec = () => RESTS.includes(data.rest) ? data.rest : 10;
 
 const PRAISE = [
   ["Good job!","en"],["Great!","en"],["Excellent!","en"],["Amazing!","en"],["Nice fight!","en"],
@@ -389,7 +389,8 @@ function start(){
       else if (rep < reps) step(rep+1, 0);
       else if (++index < q.length) {
         job = q[index]; progress(0); dots(0); beep(1760,.25);
-        say("ひと休み", "ja"); rest(restSec());
+        if (restSec()) { say("ひと休み", "ja"); rest(restSec()); }
+        else step(1,0);   /* 休みなし：そのまま次へ */
       } else finish(q);
     }, gap);
   }
@@ -553,7 +554,7 @@ OPTIONS.speed.forEach(([v,label])=>{
   b.onclick = ()=>{ $("fSpeed").value = v; markSpeed(); };
   $("speedChips").appendChild(b);
 });
-options($("restSel"), RESTS.map(n=>[n,n+"秒"]), restSec());
+options($("restSel"), RESTS.map(n=>[n, n ? n+"秒" : "なし（0秒）"]), restSec());
 $("restSel").onchange = ()=>{ data.rest = +$("restSel").value; save(); };
 $("fSpeed").onchange = markSpeed; markSpeed();
 options($("fSets"), [1,2,3,4,5].map(n=>[n,n+"セット"]), 1);
