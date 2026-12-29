@@ -45,6 +45,13 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 .items li small{display:block;font-weight:500}
 .items button,.add{border:2px solid var(--ink);border-radius:10px;background:var(--paper);font-weight:800;font-size:13px;padding:6px 10px}
 .items button:disabled,.add:disabled{opacity:.4}
+.mtitle{font-family:var(--display);font-weight:400;font-size:20px;margin:8px 0 0}
+.items .spd{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-top:4px;font-size:12px;font-weight:800}
+.items li.new{background:var(--sun)}
+.addcard{padding:12px 16px}
+.opener{display:block;width:100%;border:2px dashed var(--ink);border-radius:14px;background:var(--paper);font-weight:800;font-size:15px;padding:10px}
+.opener:disabled{opacity:.45;cursor:default}
+#addPanel{margin-top:12px}
 .items .sp{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:2px 4px;max-width:100%}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .form label{font-size:12px;font-weight:800;min-width:0}
@@ -136,7 +143,15 @@ svg{width:100%;height:100%;display:block}
 
   <section class="card" id="customCard" hidden aria-label="自分流メニュー">
     <span class="tag">グレードアップ解放済み</span>
+    <h2 class="mtitle">あなたのメニュー</h2>
+    <p class="note" style="margin:2px 0 0">上から順に、ここの回数と速さで数えるで。</p>
     <ul class="items" id="items"></ul>
+    <p class="note" id="itemsNote" role="status" style="margin:0;font-weight:800" hidden></p>
+  </section>
+
+  <section class="card addcard" id="addCard" hidden aria-label="種目を追加">
+    <button type="button" class="opener" id="addToggle" aria-controls="addPanel"></button>
+    <div id="addPanel">
     <div class="picks" id="picks" role="group" aria-label="よくある種目"></div>
     <form class="form" id="form">
       <label class="wide">種目名（自由に書いてもOK）<input id="fName" maxlength="12" placeholder="例：プランク" autocomplete="off"></label>
@@ -146,6 +161,7 @@ svg{width:100%;height:100%;display:block}
       <div class="chips wide" id="speedChips" role="group" aria-label="速さをすぐ選ぶ"></div>
       <button class="add" id="addBtn">メニューに追加</button>
     </form>
+    </div>
   </section>
 
   <div class="ringwrap">
@@ -301,7 +317,7 @@ function queue(){
   return data.items.flatMap(it => Array.from({length:it.sets}, (_,i) => ({...it, set:i+1})));
 }
 function lockControls(off){
-  document.querySelectorAll(".tabs button, .picks button, #freeCard button, #customCard button, #customCard input, #customCard select, #unlockBtn, #gradeToggleBtn").forEach(e=>e.disabled=off);
+  document.querySelectorAll(".tabs button, .picks button, #freeCard button, #customCard button, #customCard input, #customCard select, #addCard button, #addCard input, #addCard select, #unlockBtn, #gradeToggleBtn").forEach(e=>e.disabled=off);
 }
 function idle(){
   running = false; clearTimeout(timer);
@@ -468,22 +484,33 @@ function renderItems(){
   data.items.forEach((it,i)=>{
     const li = document.createElement("li"), label = document.createElement("span"), small = document.createElement("small");
     label.textContent = it.name;
-    small.textContent = it.reps + "回 × " + it.sets + "セット・1回 ";
+    small.textContent = it.reps + "回 × " + it.sets + "セット";
     const sp = document.createElement("select"); sp.className = "sp"; sp.setAttribute("aria-label", it.name+"の速さ（1回あたり）");
     options(sp, SPEEDS, it.speed); sp.disabled = running;
     sp.onchange = ()=>{ it.speed = +sp.value; save(); ready(); };
-    small.appendChild(sp);
-    label.appendChild(small); li.appendChild(label);
+    const spd = document.createElement("small"); spd.className = "spd"; spd.textContent = "速さ（1回あたり）"; spd.appendChild(sp);
+    label.append(small, spd); li.appendChild(label);
     const btn = (text, aria, fn, off) => {
       const b = document.createElement("button"); b.type="button"; b.textContent=text; b.setAttribute("aria-label", it.name+aria);
-      b.disabled = off || running; b.onclick = ()=>{ fn(); save(); renderItems(); ready(); }; li.appendChild(b);
+      b.disabled = off || running; b.onclick = ()=>{ itemsNote(""); fn(); save(); renderItems(); ready(); }; li.appendChild(b);
     };
     btn("↑", "を上へ", ()=>data.items.splice(i-1,0,...data.items.splice(i,1)), i===0);
     btn("消す", "を消す", ()=>data.items.splice(i,1), false);
     ul.appendChild(li);
   });
   $("addBtn").disabled = running || data.items.length >= 10;
+  showAdd();
 }
+/* 追加の欄は、ふだん閉じておく（登録済みの速さと見間違えないように）。メニューが空の時は開けておく */
+let adding = false;
+function showAdd(){
+  const full = data.items.length >= 10, empty = !data.items.length, open = empty || (adding && !full);
+  $("addPanel").hidden = !open;
+  $("addToggle").textContent = empty ? "種目を追加してな" : full ? "種目は10個までやで" : open ? "とじる" : "＋ 種目を追加する";
+  $("addToggle").setAttribute("aria-expanded", open);
+  $("addToggle").disabled = running || full || empty;
+}
+function itemsNote(t){ $("itemsNote").textContent = t; $("itemsNote").hidden = !t; }
 function options(select, list, chosen){
   list.forEach(([v,label])=>select.add(new Option(label, v, v===chosen, v===chosen)));
 }
@@ -526,14 +553,19 @@ $("form").onsubmit = e => {
   if (!name) { $("fName").placeholder = "種目名を入れてな"; $("fName").focus(); return; }
   if (data.items.length >= 10) return;
   data.items.push({name, reps:+$("fReps").value, speed:+$("fSpeed").value, sets:+$("fSets").value});
-  $("fName").value = ""; markPick(); save(); renderItems(); ready();
+  $("fName").value = ""; markPick(); save(); adding = false; renderItems(); ready();
+  itemsNote("「" + name + "」を追加したで！");
+  const li = $("items").lastElementChild;
+  li.classList.add("new"); li.scrollIntoView({block:"center"});
+  setTimeout(()=>li.classList.remove("new"), 2500);
 };
+$("addToggle").onclick = ()=>{ adding = !adding; itemsNote(""); showAdd(); };
 function showCards(){
   $("tabFree").setAttribute("aria-pressed", !custom());
   $("tabCustom").setAttribute("aria-pressed", custom());
   $("freeCard").hidden = custom();
   $("lockCard").hidden = !custom() || graded();
-  $("customCard").hidden = !custom() || !graded();
+  $("customCard").hidden = $("addCard").hidden = !custom() || !graded();
   $("toGrade").textContent = purchased() ? "グレードアップをONにする" : "合言葉で開く";
   $("gradeForm").hidden = purchased(); $("unlockedZone").hidden = !purchased();
   $("gradeNote").textContent = graded() ? "「自分流メニュー」が使えます。上のタブからどうぞ。" : "グレードアップはOFFです。ONにすると「自分流メニュー」が使えます。";
