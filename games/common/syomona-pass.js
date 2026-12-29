@@ -29,8 +29,10 @@
     { dir: "007-rifujin-uranai", title: "みんな大好き！理不尽うらない", copy: "名前を入れるとタロットや水晶玉で占ってくれる…けど結果はやたら地味", color: "#b5651d" },
     { dir: "009-card-battler-ken", title: "カードバトラー★ケン", copy: "カードを選び続けるだけ。ハズレを引くまで、仲間に効果を上乗せしていくジョークカードゲーム", color: "#b5651d" }
   ];
-  function imgOf(g){ return "../" + g.dir + "/og-image.png"; }
-  function urlOf(g){ return "../" + g.dir + "/"; }
+  // 便利ツール（apps/）から読み込まれた時も games/ の下を指すように、このファイルの場所から決める
+  var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/common\/syomona-pass\.js.*$/, "") || "../";
+  function imgOf(g){ return BASE + g.dir + "/og-image.png"; }
+  function urlOf(g){ return BASE + g.dir + "/"; }
   var here = (location.pathname.match(/\/games\/([^\/]+)\//) || [])[1] || "";
 
   // ---- 合言葉 ----
@@ -114,7 +116,7 @@
         '<div class="sad-foot"><button type="button" class="sad-off">広告をなくすには？</button>' +
         '<button type="button" class="sad-close" disabled>あと' + WAIT + '秒</button></div>' +
         '<div class="sad-pane" hidden>' +
-          '合言葉（500円）を1回入れると、<b>全部のゲームの広告が消えて、グレードアップも全部開きます</b>。合言葉はnoteの有料部分に書いてあります。<br>' +
+          '合言葉（500円）を1回入れると、<b>広告が全部消えて、グレードアップも全部開きます</b>。合言葉はnoteの有料部分に書いてあります。<br>' +
           '<a href="' + NOTE_URL + '" target="_blank" rel="noopener">📝 noteで合言葉をゲットする</a>' +
           '<input type="text" class="sad-pw" placeholder="合言葉を入力" aria-label="合言葉" autocomplete="off" autocapitalize="off">' +
           '<button type="button" class="sad-ok">全部開放する</button><div class="sad-msg" aria-live="polite"></div>' +

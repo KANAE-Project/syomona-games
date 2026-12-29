@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>筋トレやったんか？</title>
+<meta name="description" content="大きな円のタイマーが、声とピ音で回数を数えてくれる筋トレカウンター。終わると褒めてくれて、やった日はカレンダーにスタンプがつく。「地味に便利ツールズ」の1つ">
+<meta property="og:title" content="筋トレやったんか？">
+<meta property="og:description" content="大きな円のタイマーが、声とピ音で回数を数えてくれる。終わったら褒めてくれて、カレンダーにスタンプがつく筋トレカウンター">
+<meta property="og:image" content="https://kanae-project.github.io/syomona-games/apps/kintore-yattanka/og-image.png">
+<meta property="og:url" content="https://kanae-project.github.io/syomona-games/apps/kintore-yattanka/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kanae-project.github.io/syomona-games/apps/kintore-yattanka/og-image.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{
+  --sun:#ffd93d; --paper:#fffdf4; --ink:#1f2450; --tomato:#ff5a4e; --mint:#22b8a0; --track:#ece6cf;
+  --display:"Mochiy Pop One","Hiragino Maru Gothic ProN",sans-serif;
+  --num:"Fredoka","Arial Rounded MT Bold",sans-serif;
+  --body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--sun);color:var(--ink);font-family:var(--body);font-weight:500}
+main{max-width:420px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,8vw,34px);margin:0;text-align:center}
+.ask{margin:-8px 0 0;text-align:center;font-weight:800}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:24px;padding:16px;box-shadow:0 5px 0 var(--ink)}
+button{font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.row>span{width:3.5em;flex:none;font-weight:800;font-size:14px}
+.chips{display:flex;gap:6px;flex:1;min-width:0}
+.chips button{flex:1;min-width:0;padding:8px 2px;border:2px solid var(--ink);border-radius:99px;background:var(--paper);font-weight:800;font-size:14px}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.chips button:disabled{opacity:.45;cursor:default}
+.tabs{margin-bottom:-6px}
+.tabs button{padding:11px 2px;font-size:15px;border-width:3px}
+[hidden]{display:none!important}
+.tag{display:inline-block;background:var(--mint);border:2px solid var(--ink);border-radius:99px;padding:0 10px;font-size:12px;font-weight:800}
+.items{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.items li{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:14px;padding:6px 10px}
+.items li span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:800;font-size:14px;line-height:1.4}
+.items li small{display:block;font-weight:500}
+.items button,.add{border:2px solid var(--ink);border-radius:10px;background:var(--paper);font-weight:800;font-size:13px;padding:6px 10px}
+.items button:disabled,.add:disabled{opacity:.4}
+.form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.form label{font-size:12px;font-weight:800;min-width:0}
+.form .wide{grid-column:1/-1}
+.form input,.form select{display:block;width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:6px 8px}
+.picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.picks button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:2px solid var(--ink);border-radius:14px;background:var(--paper);font-weight:800;font-size:11px}
+.picks button[aria-pressed="true"]{background:var(--sun);box-shadow:0 3px 0 var(--ink)}
+.picks button:disabled{opacity:.4}
+.picks svg{width:40px;height:30px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.add{grid-column:1/-1;background:var(--mint);padding:10px}
+.ringwrap{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto}
+svg{width:100%;height:100%;display:block}
+.disc{transform-origin:170px 170px;transition:transform .5s ease-in-out,fill .3s}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+#word{font-family:var(--num);font-weight:700;font-size:30px;text-transform:uppercase;letter-spacing:.04em;min-height:1.3em}
+#big{font-family:var(--num);font-weight:700;font-size:96px;line-height:1;font-variant-numeric:tabular-nums}
+#sub{font-weight:800;font-size:15px;min-height:1.6em}
+.dots{display:flex;gap:10px;margin-top:6px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);background:var(--paper)}
+.dots i.on{background:var(--ink)}
+.go{width:100%;font-family:var(--display);font-size:24px;padding:16px;border-radius:99px;border:3px solid var(--ink);background:var(--tomato);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.go:disabled{opacity:.45;cursor:default}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.ghost{background:var(--paper)}
+.buttons{display:flex;gap:10px}
+.buttons .go{font-size:20px}
+#praise{display:none;text-align:center}
+#praise b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,9vw,38px);line-height:1.35}
+#praise.show{display:block;animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{from{transform:scale(.5)}to{transform:scale(1)}}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead strong{font-family:var(--display);font-weight:400;font-size:18px}
+.calhead button{width:40px;height:36px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-family:var(--num);font-weight:600}
+.grid .dow{font-family:var(--body);font-size:12px;font-weight:800}
+.day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px}
+.day.today{border:2px dashed var(--ink)}
+.day.done{background:var(--tomato);border:2px solid var(--ink);font-family:var(--display);font-weight:400;font-size:18px;transform:rotate(-10deg)}
+.stats{display:flex;justify-content:space-around;margin-top:12px;text-align:center;font-weight:800;font-size:13px}
+.stats b{display:block;font-family:var(--num);font-size:30px;line-height:1.1}
+.note{font-size:13px;margin:0;line-height:1.7}
+.link{background:none;border:0;padding:4px 0;text-decoration:underline;font-size:13px}
+.share{display:block;width:100%;background:#000;color:#fff;border:3px solid var(--ink);border-radius:99px;padding:12px;font-weight:800}
+#shareZone{text-align:center}
+#shareZone p{margin:0 0 8px;font-weight:800}
+.back{align-self:flex-start;color:var(--ink);font-weight:800;font-size:14px;text-decoration:none;padding:8px 0}
+.backbtn{display:block;text-align:center;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:99px;padding:12px;font-weight:800;text-decoration:none}
+#gradeZone{text-align:center}
+#gradeZone h2{font-family:var(--display);font-weight:400;font-size:18px;margin:0 0 8px}
+#gradeZone .price{display:inline-block;background:var(--sun);border:2px solid var(--ink);border-radius:99px;padding:2px 14px;font-weight:800;font-size:14px}
+#gradeZone .notelink{display:block;background:var(--mint);color:var(--ink);border:3px solid var(--ink);border-radius:99px;padding:12px;margin:12px 0;font-weight:800;text-decoration:none}
+#gradeZone .note{text-align:left;margin-bottom:8px}
+.passrow{display:flex;gap:8px;margin:12px 0 8px}
+.passrow input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:10px}
+.passrow button,.toggle{border:2px solid var(--ink);border-radius:12px;background:var(--ink);color:var(--paper);font-weight:800;padding:10px 14px}
+.toggle{background:var(--paper);color:var(--ink);margin-top:8px;font-size:14px}
+.toggle:disabled,.passrow button:disabled{opacity:.45}
+#gradeMsg{font-weight:800;font-size:14px}
+#gradeZone.flash{animation:flash .5s ease 2}
+@keyframes flash{50%{background:var(--sun)}}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#confetti i{position:absolute;top:-20px;width:10px;height:16px;border:1.5px solid var(--ink);animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.disc{transition:none}#praise.show,#gradeZone.flash{animation:none}#confetti{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← ジミベン トップに戻る</a>
+  <h1>筋トレやったんか？</h1>
+  <p class="ask" id="ask">今日はまだやで。</p>
+
+  <div class="chips tabs" role="group" aria-label="モード">
+    <button type="button" id="tabFree" aria-pressed="true">かんたん（無料）</button>
+    <button type="button" id="tabCustom" aria-pressed="false">自分流メニュー</button>
+  </div>
+
+  <section class="card" id="freeCard" aria-label="回数と速さ">
+    <div class="row"><span>回数</span><div class="chips" data-key="reps"></div></div>
+    <div class="row" style="margin:0"><span>速さ</span><div class="chips" data-key="speed"></div></div>
+  </section>
+
+  <section class="card" id="lockCard" hidden>
+    <p style="margin:0 0 10px"><span class="tag">課金で開く機能</span></p>
+    <p class="note">種目名、回数、速さ、セット数を自分で登録して、順番にこなせます。</p>
+    <p style="margin:12px 0 0"><button type="button" class="go" id="toGrade" style="font-size:18px">合言葉で開く</button></p>
+  </section>
+
+  <section class="card" id="customCard" hidden aria-label="自分流メニュー">
+    <span class="tag">グレードアップ解放済み</span>
+    <ul class="items" id="items"></ul>
+    <div class="picks" id="picks" role="group" aria-label="よくある種目"></div>
+    <form class="form" id="form">
+      <label class="wide">種目名（自由に書いてもOK）<input id="fName" maxlength="12" placeholder="例：プランク" autocomplete="off"></label>
+      <label>回数<select id="fReps"></select></label>
+      <label>速さ<select id="fSpeed"></select></label>
+      <label>セット<select id="fSets"></select></label>
+      <button class="add" id="addBtn">メニューに追加</button>
+    </form>
+  </section>
+
+  <div class="ringwrap">
+    <svg viewBox="0 0 340 340" aria-hidden="true">
+      <circle cx="170" cy="170" r="152" fill="none" stroke="var(--ink)" stroke-width="30"/>
+      <circle cx="170" cy="170" r="152" fill="none" stroke="var(--track)" stroke-width="24"/>
+      <circle id="arc" cx="170" cy="170" r="152" fill="none" stroke="var(--tomato)" stroke-width="24" stroke-linecap="round" transform="rotate(-90 170 170)"/>
+      <circle class="disc" id="disc" cx="170" cy="170" r="126" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+    </svg>
+    <div class="center">
+      <div id="word">READY?</div>
+      <div id="big">10</div>
+      <div id="sub">回</div>
+      <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <section class="card" id="praise" aria-live="polite"><b id="praiseText"></b><p class="note" id="praiseSub"></p></section>
+
+  <div class="buttons">
+    <button class="go" id="start">はじめる</button>
+    <button class="go ghost" id="stop" hidden>やめる</button>
+  </div>
+  <p class="note" id="soundNote">音が出ないときは、マナーモードと音量を確かめてください。</p>
+
+  <section class="card" aria-label="カレンダー">
+    <div class="calhead"><button id="prev" aria-label="前の月">‹</button><strong id="month"></strong><button id="next" aria-label="次の月">›</button></div>
+    <div class="grid" id="cal"></div>
+    <div class="stats"><div><b id="streak">0</b>日連続</div><div><b id="total">0</b>日（この月）</div></div>
+  </section>
+
+  <p class="note" id="storeNote">記録はこの端末のブラウザの中だけに残ります。サーバーには送りません。別のスマホやブラウザには引き継がれません。</p>
+  <div><button class="link" id="reset">カレンダーの記録を消す</button></div>
+
+  <section class="card" id="gradeZone" aria-label="グレードアップ">
+    <div id="gradeForm">
+      <h2>損しかない課金はこちら💁</h2>
+      <span class="price">🪙 ワンコイン500円で全部開放</span>
+      <a class="notelink" href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener">📝 noteで合言葉をゲットする</a>
+      <p class="note">このツールでは：課金すると「自分流メニュー」が使えるようになります。種目・回数・速さ・セット数を登録して、順番にこなせます。</p>
+      <p class="note">合言葉は、しょーもなゲームズと便利ツールで共通の1つだけ。1回入れると、グレードアップが全部開いて、このツールとゲームの広告も消えます。</p>
+      <div class="passrow"><input id="passwordInput" placeholder="合言葉" aria-label="合言葉" autocomplete="off"><button type="button" id="unlockBtn">解放する</button></div>
+      <p class="note">※別のスマホやブラウザで使う時は、もう一度入れてください。</p>
+      <div id="gradeMsg" role="status"></div>
+    </div>
+    <div id="unlockedZone" hidden>
+      <span class="tag">グレードアップ解放済み</span>
+      <p class="note" id="gradeNote" style="margin-top:8px;text-align:center"></p>
+      <button type="button" class="toggle" id="gradeToggleBtn"></button>
+    </div>
+  </section>
+
+  <section class="card" id="shareZone">
+    <p>この筋トレを拡散！</p>
+    <button type="button" class="share" id="xShareBtn">🐦 Xでシェアする</button>
+  </section>
+
+  <a class="backbtn" href="../">← ジミベン トップに戻る</a>
+</main>
+<div id="confetti" aria-hidden="true"></div>
+
+<script src="../../games/common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false;},submit:function(){return false;},onChange:function(){}};window.SeriesAd={gate:function(f){f();}};}</script>
+<script>
+const $ = id => document.getElementById(id);
+const OPTIONS = {
+  reps: [[3,"お試し3"],[10,"10回"],[20,"20回"],[30,"30回"]],
+  speed: [[900,"ゆっくり"],[700,"ふつう"],[520,"はやめ"]]
+};
+const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+const word = n => n < 20 ? ONES[n] : n === 100 ? "one hundred" : TENS[Math.floor(n/10)] + (n%10 ? " " + ONES[n%10] : "");
+const REST = 10;
+
+const PRAISE = [
+  ["Good job!","en"],["Great!","en"],["Excellent!","en"],["Amazing!","en"],["Nice fight!","en"],
+  ["You did it!","en"],["Perfect!","en"],["So cool!","en"],["Fantastic!","en"],["Way to go!","en"],
+  ["やるやんけ！","ja"],["ほんまにやったんか！","ja"],["天才ちゃう？","ja"],["筋肉が喜んどる！","ja"],
+  ["今日の自分、えらい！","ja"],["もうムキムキやん！","ja"],["なんでやねん、すごすぎ！","ja"],
+  ["おかんもびっくりや！","ja"],["知らんけど、最高や！","ja"],["その調子やで！","ja"]
+];
+
+/* storage (falls back to memory when the browser refuses) */
+const KEY = "kintore_yattanka_v1";
+let persistent = true, data = {days:{}, reps:10, speed:700, mode:"free", items:[
+  {name:"腕立て", reps:10, speed:700, sets:2},
+  {name:"スクワット", reps:15, speed:700, sets:1}]};
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) data = Object.assign(data, JSON.parse(raw));
+  localStorage.setItem(KEY, JSON.stringify(data));
+} catch (e) { persistent = false; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { persistent = false; showStoreNote(); } }
+function showStoreNote(){ if (!persistent) $("storeNote").textContent = "この画面では記録を保存できません。閉じるとスタンプは消えます。"; }
+showStoreNote();
+
+/* 合言葉（判定は games/common/syomona-pass.js、全ゲーム・全ツール共通で1つ）
+   開いたことはこのツールにも記録しておく（電波が悪い時も使えるように） */
+const GRADE_KEY = "kintore_yattanka_unlocked_v1", GRADE_OFF_KEY = "kintore_yattanka_grade_off_v1";
+const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const put = (k,v) => { try { localStorage.setItem(k,v); } catch (e) {} };
+const purchased = () => SyomonaPass.isOpen() || get(GRADE_KEY) === "1";
+const graded = () => purchased() && get(GRADE_OFF_KEY) !== "1";
+if (SyomonaPass.isOpen()) put(GRADE_KEY, "1");
+
+const ymd = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+/* sound */
+let ctx = null;
+function unlock(){
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!ctx && AC) ctx = new AC();
+    if (ctx && ctx.state !== "running") ctx.resume().catch(()=>{});
+  } catch (e) {}
+}
+function beep(freq=1320, dur=.09){
+  if (!ctx) return;
+  try {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.type = "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+dur);
+  } catch (e) {}
+}
+function say(text, lang="en"){
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "ja" ? "ja-JP" : "en-US";
+    u.rate = 1.15; u.pitch = 1.15;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* ring */
+const C = 2*Math.PI*152;
+const arc = $("arc"), disc = $("disc");
+arc.style.strokeDasharray = C;
+function progress(p){ arc.style.strokeDashoffset = C*(1-p); arc.style.opacity = p ? 1 : 0; }
+function dots(n){ [...$("dots").children].forEach((d,i)=>d.classList.toggle("on", i<n)); }
+function show(word,big,sub){ $("word").textContent=word; $("big").textContent=big; $("sub").textContent=sub; }
+
+/* counting */
+let timer = null, running = false, wake = null;
+const custom = () => data.mode === "custom";
+function queue(){
+  if (!custom()) return [{name:"", reps:data.reps, speed:data.speed, set:1, sets:1}];
+  if (!graded()) return [];
+  return data.items.flatMap(it => Array.from({length:it.sets}, (_,i) => ({...it, set:i+1})));
+}
+function lockControls(off){
+  document.querySelectorAll(".tabs button, .picks button, #freeCard button, #customCard button, #customCard input, #customCard select, #unlockBtn, #gradeToggleBtn").forEach(e=>e.disabled=off);
+}
+function idle(){
+  running = false; clearTimeout(timer);
+  $("start").hidden = false; $("stop").hidden = true;
+  lockControls(false); renderItems(); showCards();
+  disc.style.transform = "scale(1)"; dots(0);
+  if (wake) { wake.release().catch(()=>{}); wake = null; }
+}
+function ready(){
+  const q = queue();
+  show("READY?", q.length ? q[0].reps : 0, q.length ? (q[0].name ? q[0].name + " " : "") + "回" : custom() && !graded() ? (purchased() ? "グレードアップがOFFやで" : "合言葉で開くで") : "メニューを追加してな");
+  progress(0);
+  $("start").textContent = "はじめる";
+  $("start").disabled = !q.length;
+}
+function start(){
+  const q = queue();
+  if (!q.length) return;
+  unlock();
+  running = true;
+  $("praise").classList.remove("show");
+  $("start").hidden = true; $("stop").hidden = false;
+  lockControls(true);
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w=>{ running ? wake=w : w.release(); }).catch(()=>{}); } catch (e) {}
+  let index = 0, job = q[0];
+  countdown(3);
+  function countdown(pre){
+    progress(0); dots(0); disc.style.transform = "scale(1)";
+    if (pre > 0) {
+      show("READY", pre, job.name ? job.name + " " + job.set + "/" + job.sets + "セット" : "かまえて");
+      say(word(pre)); beep(660);
+      timer = setTimeout(()=>countdown(pre-1), 1000);
+    } else {
+      show("GO!", 0, "はじめ！"); say("go"); beep(1760,.3);
+      timer = setTimeout(()=>step(1,0), 1100);
+    }
+  }
+  function rest(left){
+    if (left > 3) {
+      show("REST", left, "つぎは " + job.name + "（" + job.set + "/" + job.sets + "）");
+      timer = setTimeout(()=>rest(left-1), 1000);
+    } else countdown(3);
+  }
+  function step(rep, beat){
+    const reps = job.reps, gap = job.speed;
+    if (beat === 0) {
+      show(word(rep), rep, (job.name ? job.name + "　" : "") + "あと " + (reps-rep) + " 回");
+      say(word(rep)); dots(0);
+      disc.style.transform = "scale(1)";
+    } else {
+      beep(beat <= 2 ? 1180 : 1480);
+      dots(beat);
+      $("sub").textContent = beat <= 2 ? "さげて〜" : "あげて！";
+      disc.style.transitionDuration = gap*2/1000 + "s";
+      if (beat === 1) disc.style.transform = "scale(.8)";
+      if (beat === 3) disc.style.transform = "scale(1)";
+      if (beat === 4) progress(rep/reps);
+    }
+    timer = setTimeout(()=>{
+      if (beat < 4) step(rep, beat+1);
+      else if (rep < reps) step(rep+1, 0);
+      else if (++index < q.length) {
+        job = q[index]; progress(0); dots(0); beep(1760,.25);
+        say("ひと休み", "ja"); rest(REST);
+      } else finish(q);
+    }, gap);
+  }
+}
+/* 自作の広告：褒め終わってから、2回に1回だけ。カウント中には出さない
+   （1日1回だけの人にも同じ割合になるように、回数は保存しておく） */
+let adTimer = null;
+function planAd(){
+  clearTimeout(adTimer); adTimer = null;
+  data.adCount = (data.adCount || 0) + 1; save();
+  if (data.adCount % 2 || purchased()) return;
+  adTimer = setTimeout(()=>showAd(()=>{}), 4000);
+}
+function showAd(next){
+  clearTimeout(adTimer); adTimer = null;
+  if (purchased()) next(); else SeriesAd.gate(next, {every:1});
+}
+let last = -1;
+function finish(q){
+  idle();
+  const today = ymd(new Date());
+  data.days[today] = (data.days[today] || 0) + 1; planAd();
+  let i; do { i = Math.floor(Math.random()*PRAISE.length); } while (i === last);
+  last = i;
+  const [text, lang] = PRAISE[i];
+  const sum = q.reduce((n,j)=>n+j.reps, 0);
+  show("FINISH!", sum, "回 クリア"); progress(1);
+  $("praiseText").textContent = text;
+  const done = custom() ? "自分流メニュー " + q.length + "セット、合計" + sum + "回。" : sum + "回。";
+  $("praiseSub").textContent = done + "今日 " + data.days[today] + " 回目。カレンダーにスタンプを押したで。";
+  $("praise").classList.add("show");
+  $("start").textContent = "もう1セット";
+  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>say(text, lang), 450);
+  confetti();
+  viewMonth = new Date(); drawCalendar();
+  $("praise").scrollIntoView({behavior:"smooth", block:"center"});
+}
+function confetti(){
+  const box = $("confetti"), colors = ["var(--tomato)","var(--mint)","var(--paper)","var(--ink)"];
+  for (let i=0;i<60;i++){
+    const p = document.createElement("i");
+    p.style.left = Math.random()*100+"%";
+    p.style.background = colors[i%4];
+    p.style.animationDuration = 1.6+Math.random()*1.6+"s";
+    p.style.animationDelay = Math.random()*.4+"s";
+    box.appendChild(p); setTimeout(()=>p.remove(), 3800);
+  }
+}
+
+/* calendar */
+let viewMonth = new Date();
+function drawCalendar(){
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth(), cal = $("cal"), today = ymd(new Date());
+  $("month").textContent = y + "年" + (m+1) + "月";
+  cal.textContent = "";
+  const add = (cls, text) => { const d=document.createElement("div"); d.className=cls; d.textContent=text; cal.appendChild(d); return d; };
+  "日月火水木金土".split("").forEach(w=>add("dow", w));
+  for (let i=0;i<new Date(y,m,1).getDay();i++) add("", "");
+  let count = 0;
+  for (let n=1;n<=new Date(y,m+1,0).getDate();n++){
+    const key = ymd(new Date(y,m,n)), done = !!data.days[key];
+    if (done) count++;
+    const d = add("day" + (done?" done":"") + (key===today && !done?" today":""), done ? "済" : n);
+    if (done) d.setAttribute("aria-label", n+"日 やった");
+  }
+  let streak = 0; const c = new Date();
+  if (!data.days[ymd(c)]) c.setDate(c.getDate()-1);
+  while (data.days[ymd(c)]) { streak++; c.setDate(c.getDate()-1); }
+  $("streak").textContent = streak; $("total").textContent = count;
+  $("ask").textContent = data.days[today] ? "今日はやったな！えらい！" : "今日はまだやで。";
+}
+$("prev").onclick = ()=>{ viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()-1, 1); drawCalendar(); };
+$("next").onclick = ()=>{ viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+1, 1); drawCalendar(); };
+
+/* menu chips */
+document.querySelectorAll(".chips[data-key]").forEach(box=>{
+  const key = box.dataset.key;
+  OPTIONS[key].forEach(([value,label])=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.setAttribute("aria-pressed", data[key]===value);
+    b.onclick = ()=>{
+      data[key] = value; save();
+      [...box.children].forEach(x=>x.setAttribute("aria-pressed", x===b));
+      $("praise").classList.remove("show"); ready();
+    };
+    box.appendChild(b);
+  });
+});
+
+/* custom menu */
+const speedName = v => (OPTIONS.speed.find(o=>o[0]===v) || [0,"ふつう"])[1];
+function renderItems(){
+  const ul = $("items"); ul.textContent = "";
+  data.items.forEach((it,i)=>{
+    const li = document.createElement("li"), label = document.createElement("span"), small = document.createElement("small");
+    label.textContent = it.name;
+    small.textContent = it.reps + "回 × " + it.sets + "セット・" + speedName(it.speed);
+    label.appendChild(small); li.appendChild(label);
+    const btn = (text, aria, fn, off) => {
+      const b = document.createElement("button"); b.type="button"; b.textContent=text; b.setAttribute("aria-label", it.name+aria);
+      b.disabled = off || running; b.onclick = ()=>{ fn(); save(); renderItems(); ready(); }; li.appendChild(b);
+    };
+    btn("↑", "を上へ", ()=>data.items.splice(i-1,0,...data.items.splice(i,1)), i===0);
+    btn("消す", "を消す", ()=>data.items.splice(i,1), false);
+    ul.appendChild(li);
+  });
+  $("addBtn").disabled = running || data.items.length >= 10;
+}
+function options(select, list, chosen){
+  list.forEach(([v,label])=>select.add(new Option(label, v, v===chosen, v===chosen)));
+}
+const PICKS = [
+  ["腕立て",33,11,"M29 15L6 23M28 16V27M6 23L4 27"],
+  ["腹筋",12,13,"M15 17L22 26L29 15L35 26M16 19L25 17"],
+  ["スクワット",17,5,"M17 9L14 18L25 19L22 27M16 12H29"],
+  ["プランク",33,14,"M29 17L5 23M29 18V26H36M5 23L4 27"],
+  ["背筋",32,13,"M28 18Q20 27 13 24L4 18M27 19L36 17"],
+  ["ランジ",19,4,"M19 8V17L28 19V27M19 17L13 25L5 27"],
+  ["もも上げ",18,4,"M18 8V18L17 27M18 18L28 17L27 25M18 11L25 14M18 11L11 15"],
+  ["お尻上げ",6,22,"M10 24L21 14L30 17L32 27M10 27H20"]
+];
+function markPick(){
+  const name = $("fName").value.trim();
+  [...$("picks").children].forEach(b=>b.setAttribute("aria-pressed", b.textContent===name));
+}
+PICKS.forEach(([name,x,y,path])=>{
+  const b = document.createElement("button");
+  b.type = "button";
+  b.innerHTML = '<svg viewBox="0 0 40 30" aria-hidden="true"><circle cx="'+x+'" cy="'+y+'" r="3.5"/><path d="'+path+'"/></svg>' + name;
+  b.onclick = ()=>{ $("fName").value = name; markPick(); };
+  $("picks").appendChild(b);
+});
+$("fName").oninput = markPick;
+markPick();
+options($("fReps"), [3,5,8,10,12,15,20,25,30,40,50,100].map(n=>[n,n+"回"]), 10);
+options($("fSpeed"), OPTIONS.speed, 700);
+options($("fSets"), [1,2,3,4,5].map(n=>[n,n+"セット"]), 1);
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const name = $("fName").value.trim();
+  if (!name) { $("fName").placeholder = "種目名を入れてな"; $("fName").focus(); return; }
+  if (data.items.length >= 10) return;
+  data.items.push({name, reps:+$("fReps").value, speed:+$("fSpeed").value, sets:+$("fSets").value});
+  $("fName").value = ""; markPick(); save(); renderItems(); ready();
+};
+function showCards(){
+  $("tabFree").setAttribute("aria-pressed", !custom());
+  $("tabCustom").setAttribute("aria-pressed", custom());
+  $("freeCard").hidden = custom();
+  $("lockCard").hidden = !custom() || graded();
+  $("customCard").hidden = !custom() || !graded();
+  $("toGrade").textContent = purchased() ? "グレードアップをONにする" : "合言葉で開く";
+  $("gradeForm").hidden = purchased(); $("unlockedZone").hidden = !purchased();
+  $("gradeNote").textContent = graded() ? "「自分流メニュー」が使えます。上のタブからどうぞ。" : "グレードアップはOFFです。ONにすると「自分流メニュー」が使えます。";
+  $("gradeToggleBtn").textContent = graded() ? "グレードアップ：ON（タップでOFF）" : "グレードアップ：OFF（タップでON）";
+}
+function showMode(){ showCards(); $("praise").classList.remove("show"); ready(); }
+$("tabFree").onclick = ()=>{ data.mode="free"; save(); showMode(); };
+$("tabCustom").onclick = ()=>{ data.mode="custom"; save(); showMode(); };
+$("toGrade").onclick = ()=>{
+  if (purchased()) { put(GRADE_OFF_KEY, "0"); showMode(); return; }
+  const z = $("gradeZone"); z.scrollIntoView({behavior:"smooth", block:"center"});
+  z.classList.remove("flash"); void z.offsetWidth; z.classList.add("flash");
+};
+$("unlockBtn").onclick = ()=>{
+  if (SyomonaPass.submit($("passwordInput").value)) {
+    put(GRADE_KEY, "1"); put(GRADE_OFF_KEY, "0"); $("gradeMsg").textContent = "";
+    data.mode = "custom"; save(); showMode(); $("tabCustom").scrollIntoView({behavior:"smooth", block:"center"});
+  } else $("gradeMsg").textContent = "違うようです、もう一度確認してください…";
+};
+$("gradeToggleBtn").onclick = ()=>{ put(GRADE_OFF_KEY, graded() ? "1" : "0"); showMode(); };
+SyomonaPass.onChange(open=>{ if (open) { put(GRADE_KEY, "1"); if (!running) showMode(); } });
+
+$("start").onclick = ()=>{ if (document.querySelector(".sad-wrap")) return; unlock(); if (adTimer) showAd(start); else start(); };
+$("xShareBtn").onclick = ()=>{
+  const now = new Date(), month = ymd(now).slice(0,8), days = Object.keys(data.days).filter(k=>k.startsWith(month)).length;
+  const text = (data.days[ymd(now)] ? "今日の筋トレ、やったで！💪（今月" + days + "日目）" : "声で数えて、終わったら褒めてくれる💪") +
+    "\n「筋トレやったんか？」\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ\nhttps://kanae-project.github.io/syomona-games/apps/kintore-yattanka/";
+  window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+};
+$("stop").onclick = ()=>{ idle(); ready(); try { speechSynthesis.cancel(); } catch (e) {} };
+document.addEventListener("visibilitychange", ()=>{
+  if (document.hidden && running) { idle(); ready(); $("sub").textContent = "中断したで"; }
+  else if (!document.hidden) drawCalendar();
+});
+let armed = null;
+$("reset").onclick = ()=>{
+  if (!armed) { $("reset").textContent = "もう一度押すと消えます"; armed = setTimeout(()=>{ armed=null; $("reset").textContent="カレンダーの記録を消す"; }, 3000); return; }
+  clearTimeout(armed); armed = null; $("reset").textContent = "カレンダーの記録を消す";
+  data.days = {}; save(); $("praise").classList.remove("show"); ready(); drawCalendar();
+};
+renderItems(); showMode(); drawCalendar();
+</script>
+</body>
+</html>
