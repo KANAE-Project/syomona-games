@@ -88,6 +88,13 @@ svg{width:100%;height:100%;display:block}
 .note{font-size:13px;margin:0;line-height:1.7}
 .link{background:none;border:0;padding:4px 0;text-decoration:underline;font-size:13px}
 .share{display:block;width:100%;background:#000;color:#fff;border:3px solid var(--ink);border-radius:99px;padding:12px;font-weight:800}
+.share.line{background:#06c755;color:var(--ink);margin-top:10px}
+.share.pic{background:var(--mint);color:var(--ink);margin-top:10px}
+#picBox{position:fixed;inset:0;z-index:50;background:rgba(31,36,80,.85);display:flex;overflow-y:auto;padding:14px}
+#picBox>div{margin:auto;width:100%;max-width:340px;background:var(--paper);border:3px solid var(--ink);border-radius:24px;padding:14px;text-align:center}
+#picBox img{display:block;height:min(52vh,480px);max-width:100%;margin:0 auto 10px;border:2px solid var(--ink);border-radius:12px}
+#picBox .share{margin-top:8px;text-decoration:none}
+#picBox .close{background:var(--paper);color:var(--ink)}
 #shareZone{text-align:center}
 #shareZone p{margin:0 0 8px;font-weight:800}
 .back{align-self:flex-start;color:var(--ink);font-weight:800;font-size:14px;text-decoration:none;padding:8px 0}
@@ -199,10 +206,19 @@ svg{width:100%;height:100%;display:block}
   <section class="card" id="shareZone">
     <p>この筋トレを拡散！</p>
     <button type="button" class="share" id="xShareBtn">🐦 Xでシェアする</button>
+    <button type="button" class="share line" id="lineShareBtn">💬 LINEで送る</button>
+    <button type="button" class="share pic" id="picShareBtn">📸 画像でシェア（インスタなど）</button>
   </section>
 
   <a class="backbtn" href="../">← ジミベン トップに戻る</a>
 </main>
+<div id="picBox" role="dialog" aria-modal="true" aria-label="画像でシェア" hidden><div>
+  <img id="picImg" alt="筋トレの記録の画像">
+  <p class="note" id="picNote" role="status"></p>
+  <button type="button" class="share pic" id="picSend">共有する</button>
+  <a class="share" id="picSave" download="kintore-yattanka.png">画像を保存する</a>
+  <button type="button" class="share close" id="picClose">とじる</button>
+</div></div>
 <div id="confetti" aria-hidden="true"></div>
 
 <script src="../../games/common/syomona-pass.js"></script>
@@ -414,6 +430,12 @@ function confetti(){
 
 /* calendar */
 let viewMonth = new Date();
+function calcStreak(){
+  let streak = 0; const c = new Date();
+  if (!data.days[ymd(c)]) c.setDate(c.getDate()-1);
+  while (data.days[ymd(c)]) { streak++; c.setDate(c.getDate()-1); }
+  return streak;
+}
 function drawCalendar(){
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth(), cal = $("cal"), today = ymd(new Date());
   $("month").textContent = y + "年" + (m+1) + "月";
@@ -428,10 +450,7 @@ function drawCalendar(){
     const d = add("day" + (done?" done":"") + (key===today && !done?" today":""), done ? "済" : n);
     if (done) d.setAttribute("aria-label", n+"日 やった");
   }
-  let streak = 0; const c = new Date();
-  if (!data.days[ymd(c)]) c.setDate(c.getDate()-1);
-  while (data.days[ymd(c)]) { streak++; c.setDate(c.getDate()-1); }
-  $("streak").textContent = streak; $("total").textContent = count;
+  $("streak").textContent = calcStreak(); $("total").textContent = count;
   $("ask").textContent = data.days[today] ? "今日はやったな！えらい！" : "今日はまだやで。";
 }
 $("prev").onclick = ()=>{ viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()-1, 1); drawCalendar(); };
@@ -538,12 +557,87 @@ $("gradeToggleBtn").onclick = ()=>{ put(GRADE_OFF_KEY, graded() ? "1" : "0"); sh
 SyomonaPass.onChange(open=>{ if (open) { put(GRADE_KEY, "1"); if (!running) showMode(); } });
 
 $("start").onclick = ()=>{ if (document.querySelector(".sad-wrap")) return; unlock(); if (adTimer) showAd(start); else start(); };
-$("xShareBtn").onclick = ()=>{
+/* シェア */
+const APP_URL = "https://kanae-project.github.io/syomona-games/apps/kintore-yattanka/";
+function shareHead(){
   const now = new Date(), month = ymd(now).slice(0,8), days = Object.keys(data.days).filter(k=>k.startsWith(month)).length;
-  const text = (data.days[ymd(now)] ? "今日の筋トレ、やったで！💪（今月" + days + "日目）" : "声で数えて、終わったら褒めてくれる💪") +
-    "\n「筋トレやったんか？」\n突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ\nhttps://kanae-project.github.io/syomona-games/apps/kintore-yattanka/";
-  window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
+  return (data.days[ymd(now)] ? "今日の筋トレ、やったで！💪（今月" + days + "日目）" : "声で数えて、終わったら褒めてくれる💪") + "\n「筋トレやったんか？」\n";
+}
+$("xShareBtn").onclick = ()=>{
+  window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(shareHead() + "突撃！0秒ブラウザゲーム！\n#しょーもなゲームズ\n" + APP_URL), "_blank");
 };
+$("lineShareBtn").onclick = ()=>{
+  window.open("https://line.me/R/share?text=" + encodeURIComponent(shareHead() + APP_URL), "_blank");
+};
+
+/* 画像でシェア：縦長（ストーリーズの大きさ）の画像を作り、見せてから共有画面を開く。
+   先に作っておくのは、iPhoneの共有画面が「押した直後」でないと開かないため */
+const DISPLAY = '"Mochiy Pop One","Hiragino Maru Gothic ProN",sans-serif', NUM = '"Fredoka","Arial Rounded MT Bold",sans-serif', BODY = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
+async function drawPicture(){
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), streak = +calcStreak(), done = !!data.days[ymd(now)];
+  const big = streak || "0", head = streak ? "連続" : "今日から", tail = streak ? "日" : "始めるで！";
+  const msg = done ? "今日もやったで！" : streak ? "今日もこれからやるで！" : "一緒にやろか！";
+  const site = "しょーもなゲームズ", all = "筋トレやったんか？連続日今日から始めるで！もやったこれ一緒にろか月火水木金土済0123456789年" + site;
+  try {
+    await Promise.race([Promise.all([
+      document.fonts.load("60px " + '"Mochiy Pop One"', all), document.fonts.load('700 60px "Fredoka"', "0123456789"), document.fonts.load('800 40px "M PLUS Rounded 1c"', all + "回数を声で数えて褒めてくれる")
+    ]), new Promise(r=>setTimeout(r, 3000))]);
+  } catch (e) {}
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1920;
+  const g = c.getContext("2d"), ink = "#1f2450", paper = "#fffdf4", red = "#ff5a4e";
+  g.fillStyle = "#ffd93d"; g.fillRect(0,0,1080,1920);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineCap = "round";
+  const text = (t,x,y2,font,color=ink,max=960) => { g.font = font; g.fillStyle = color; g.fillText(t,x,y2,max); };
+  const ring = (r2,w,color,from=0,to=2*Math.PI) => { g.beginPath(); g.arc(540,700,r2,from,to); g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
+  text("筋トレやったんか？", 540, 270, "92px "+DISPLAY);
+  ring(310,64,ink); ring(310,50,"#ece6cf");
+  const p = done ? 1 : 0; if (p) ring(310,50,red);
+  g.beginPath(); g.arc(540,700,252,0,2*Math.PI); g.fillStyle = paper; g.fill(); g.lineWidth = 6; g.strokeStyle = ink; g.stroke();
+  if (streak) { text(head,540,560,"58px "+DISPLAY); text(String(big),540,712,"700 230px "+NUM,ink,430); text(tail,540,858,"58px "+DISPLAY); }
+  else { text(head,540,650,"66px "+DISPLAY); text(tail,540,755,"66px "+DISPLAY,ink,440); }
+  text(msg, 540, 1090, "64px "+DISPLAY);
+  /* 今月のカレンダー */
+  const first = new Date(y,m,1).getDay(), last = new Date(y,m+1,0).getDate(), rows = Math.ceil((first+last)/7);
+  const x0 = 130, w = 820, top = 1160, rowH = 62, h = 100 + rows*rowH + 12;
+  g.beginPath(); if (g.roundRect) g.roundRect(x0,top,w,h,40); else g.rect(x0,top,w,h);
+  g.fillStyle = paper; g.fill(); g.lineWidth = 6; g.strokeStyle = ink; g.stroke();
+  text(y+"年"+(m+1)+"月", 540, top+54, "42px "+DISPLAY);
+  for (let n=1;n<=last;n++){
+    const k = first+n-1, cx = x0+70+(k%7)*113, cy = top+128+Math.floor(k/7)*rowH;
+    if (data.days[ymd(new Date(y,m,n))]) {
+      g.beginPath(); g.arc(cx,cy,28,0,2*Math.PI); g.fillStyle = red; g.fill(); g.lineWidth = 4; g.strokeStyle = ink; g.stroke();
+      text("済",cx,cy+1,"30px "+DISPLAY);
+    } else text(String(n),cx,cy,"700 32px "+NUM);
+  }
+  text(site, 540, 1735, "84px "+DISPLAY);
+  text("kanae-project.github.io/syomona-games", 540, 1820, "800 42px "+BODY);
+  return new Promise((ok,ng)=>c.toBlob(b=>b?ok(b):ng(new Error("toBlob")),"image/png"));
+}
+let picFile = null, picUrl = "";
+$("picShareBtn").onclick = async ()=>{
+  if (running) return;
+  clearTimeout(adTimer); adTimer = null;   /* 画像の上に広告を重ねない */
+  $("picShareBtn").disabled = true;
+  try {
+    const blob = await drawPicture();
+    picFile = new File([blob], "kintore-yattanka.png", {type:"image/png"});
+    if (picUrl) URL.revokeObjectURL(picUrl);
+    picUrl = URL.createObjectURL(blob);
+    $("picImg").src = picUrl; $("picSave").href = picUrl;
+    let can = false; try { can = !!(navigator.canShare && navigator.canShare({files:[picFile]})); } catch (e) {}
+    $("picSend").hidden = !can;
+    $("picNote").textContent = can ? "「共有する」を押して、インスタなどを選んでください。" : "画像を保存して、インスタなどに投稿してください。スマホでは、画像の長押しでも保存できます。";
+    $("picBox").hidden = false; document.body.style.overflow = "hidden";
+  } catch (e) { alert("画像を作れませんでした。もう一度試してください。"); }
+  $("picShareBtn").disabled = false;
+};
+$("picSend").onclick = ()=>{
+  navigator.share({files:[picFile]}).catch(e=>{
+    if (e.name !== "AbortError") $("picNote").textContent = "共有画面を開けませんでした。画像を長押しするか「画像を保存する」で保存して、投稿してください。";
+  });
+};
+$("picClose").onclick = ()=>{ $("picBox").hidden = true; document.body.style.overflow = ""; $("picShareBtn").focus(); };
+document.addEventListener("keydown", e=>{ if (e.key === "Escape" && !$("picBox").hidden) $("picClose").click(); });
 $("stop").onclick = ()=>{ idle(); ready(); try { speechSynthesis.cancel(); } catch (e) {} };
 document.addEventListener("visibilitychange", ()=>{
   if (document.hidden && running) { idle(); ready(); $("sub").textContent = "中断したで"; }
