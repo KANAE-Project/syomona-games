@@ -765,9 +765,9 @@ var NtEngine = (function(){
   const LEVELS = {
     1: { name: "ふつう", openP: [0.75, 0.25, 0, 0], koRate: 0.3, kanRate: 0, chiitoiP: 0, oneSuitP: 0.1,
          riichiP: 0.7, doubleP: 0, ippatsuP: 0, haiteiP: 0, rinshanP: 0, chankanP: 0, honbaMax: 0, doraHitP: 0.2, uraHitP: 0.08, maxHan: 5, softMax: 3, allowAmbig: false },
-    2: { name: "むずい", openP: [0.45, 0.3, 0.2, 0.05], koRate: 0.4, kanRate: 0.06, chiitoiP: 0.1, oneSuitP: 0.18,
+    2: { name: "むずい", openP: [0.45, 0.3, 0.2, 0.05], koRate: 0.4, kanRate: 0.06, chiitoiP: 0.1, oneSuitP: 0.06,
          riichiP: 0.7, doubleP: 0, ippatsuP: 0.25, haiteiP: 0.07, rinshanP: 0.35, chankanP: 0.03, honbaMax: 0, doraHitP: 0.28, uraHitP: 0.12, maxHan: 8, softMax: 5, allowAmbig: true },
-    3: { name: "激ムズ", openP: [0.35, 0.25, 0.2, 0.2], koRate: 0.5, kanRate: 0.18, chiitoiP: 0.1, oneSuitP: 0.22,
+    3: { name: "激ムズ", openP: [0.35, 0.25, 0.2, 0.2], koRate: 0.5, kanRate: 0.18, chiitoiP: 0.1, oneSuitP: 0.07,
          riichiP: 0.7, doubleP: 0.07, ippatsuP: 0.3, haiteiP: 0.1, rinshanP: 0.45, chankanP: 0.06, honbaMax: 3, doraHitP: 0.35, uraHitP: 0.2, maxHan: 99, softMax: 8, allowAmbig: true }
   };
 
@@ -926,6 +926,7 @@ var NtEngine = (function(){
     const b = ev.best;
     switch(tag){
       case "any": return true;
+      case "cheap": return !b.pay.rank && b.han <= 2; // 安い手の枠（1〜2翻で満貫未満）
       case "pinfu": return b.pinfu;
       case "chiitoi": return b.it.type === "chiitoi";
       case "naki": return !ev.menzen;
@@ -975,8 +976,8 @@ var NtEngine = (function(){
 
   const SLOTS = {
     1: ["pinfu", "dealer", "tsumo", "mangan", "naki", "any", "any", "any", "any", "any"],
-    2: ["chiitoi", "naki", "naki", "mangan", "situ", "ura", "dealer", "any", "any", "any"],
-    3: ["yakuman", "ambiguous", "ambiguous", "situ", "situ", "kan", "mangan", "honba", "any", "any"]
+    2: ["chiitoi", "naki", "naki", "mangan", "situ", "ura", "dealer", "cheap", "cheap", "cheap"],
+    3: ["yakuman", "ambiguous", "situ", "situ", "kan", "mangan", "honba", "cheap", "cheap", "cheap"]
   };
   function makeSet(level, rng){
     rng = rng || Math.random;
