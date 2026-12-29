@@ -40,13 +40,19 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 [hidden]{display:none!important}
 .tag{display:inline-block;background:var(--mint);border:2px solid var(--ink);border-radius:99px;padding:0 10px;font-size:12px;font-weight:800}
 .items{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.items li{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:14px;padding:6px 10px}
+.items li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;border:2px solid var(--ink);border-radius:14px;padding:6px 10px}
 .items li span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:800;font-size:14px;line-height:1.4}
 .items li small{display:block;font-weight:500}
 .items button,.add{border:2px solid var(--ink);border-radius:10px;background:var(--paper);font-weight:800;font-size:13px;padding:6px 10px}
 .items button:disabled,.add:disabled{opacity:.4}
 .mtitle{font-family:var(--display);font-weight:400;font-size:20px;margin:8px 0 0}
-.items .spd{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-top:4px;font-size:12px;font-weight:800}
+.items .spd{flex:0 0 100%;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800}
+.items li small.spd{display:flex;font-weight:800;white-space:nowrap}
+.items .spd .sp{flex:1;min-width:0}
+.editform{width:100%}
+.editform button{font-size:15px;padding:9px}
+.editform .ok{background:var(--mint)}
+.items li.editing{border-width:3px;padding:10px}
 .items li.new{background:var(--sun)}
 .addcard{padding:12px 16px}
 .opener{display:block;width:100%;border:2px dashed var(--ink);border-radius:14px;background:var(--paper);font-weight:800;font-size:15px;padding:10px}
@@ -305,6 +311,22 @@ function say(text, lang="en"){
   } catch (e) {}
 }
 
+/* 種目名を読み終えてから next へ進む。声が使えない・終わりの合図が来ない時も、時間で必ず進む */
+let runId = 0, nowSaying = null;
+function sayThen(text, next){
+  const id = runId; let done = false;
+  const go = () => { if (done || id !== runId || !running) return; done = true; clearTimeout(timer); next(); };
+  clearTimeout(timer);
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { timer = setTimeout(go, 800); return; }
+  timer = setTimeout(go, 1500 + text.length*300);
+  try {
+    speechSynthesis.cancel();
+    const u = nowSaying = new SpeechSynthesisUtterance(text);   /* 変数に残さないと、合図が来ない端末がある */
+    u.lang = "ja-JP"; u.rate = 1.15; u.pitch = 1.15;
+    u.onend = u.onerror = () => setTimeout(go, 150);
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
 /* ring */
 const C = 2*Math.PI*152;
 const arc = $("arc"), disc = $("disc");
@@ -325,7 +347,7 @@ function lockControls(off){
   document.querySelectorAll(".tabs button, .picks button, #freeCard button, #customCard button, #customCard input, #customCard select, #addCard button, #addCard input, #addCard select, #unlockBtn, #gradeToggleBtn").forEach(e=>e.disabled=off);
 }
 function idle(){
-  running = false; clearTimeout(timer);
+  running = false; runId++; clearTimeout(timer);
   $("start").hidden = false; $("stop").hidden = $("skipRest").hidden = true;
   lockControls(false); renderItems(); showCards();
   disc.style.transform = "scale(1)"; dots(0);
@@ -339,6 +361,7 @@ function ready(){
   $("start").disabled = !q.length;
 }
 function start(){
+  if (draft) { saveDraft(); renderItems(); }   /* 編集の途中なら、画面に見えている内容で始める */
   const q = queue();
   if (!q.length) return;
   unlock();
@@ -348,7 +371,11 @@ function start(){
   lockControls(true);
   try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w=>{ running ? wake=w : w.release(); }).catch(()=>{}); } catch (e) {}
   let index = 0, job = q[0];
-  countdown(3);
+  if (job.name) {
+    progress(0); dots(0);
+    show("READY", job.reps, job.name + " " + job.set + "/" + job.sets + "セット");
+    sayThen(job.name, ()=>countdown(3));
+  } else countdown(3);
   $("skipRest").onclick = ()=>{ if (!running) return; clearTimeout(timer); countdown(3); };
   function countdown(pre){
     $("skipRest").hidden = true;
@@ -389,8 +416,11 @@ function start(){
       else if (rep < reps) step(rep+1, 0);
       else if (++index < q.length) {
         job = q[index]; progress(0); dots(0); beep(1760,.25);
-        if (restSec()) { say("ひと休み", "ja"); rest(restSec()); }
-        else step(1,0);   /* 休みなし：そのまま次へ */
+        if (restSec()) { say(job.set === 1 ? "ひと休み。次は、" + job.name : "ひと休み", "ja"); rest(restSec()); }
+        else if (job.set === 1) {   /* 休みなしで種目が変わる時だけ、名前を読み終えてから数える */
+          show("NEXT", job.reps, job.name); disc.style.transform = "scale(1)";
+          sayThen(job.name, ()=>step(1,0));
+        } else step(1,0);   /* 休みなしの同じ種目：そのまま次へ */
       } else finish(q);
     }, gap);
   }
@@ -423,7 +453,7 @@ function finish(q){
   $("praiseSub").textContent = done + "今日 " + data.days[today] + " 回目。カレンダーにスタンプを押したで。";
   $("praise").classList.add("show");
   $("start").textContent = "もう1セット";
-  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>say(text, lang), 450);
+  beep(1320,.12); setTimeout(()=>beep(1760,.25),140); setTimeout(()=>{ if (!running) say(text, lang); }, 450);
   confetti();
   viewMonth = new Date(); drawCalendar();
   $("praise").scrollIntoView({behavior:"smooth", block:"center"});
@@ -488,9 +518,41 @@ document.querySelectorAll(".chips[data-key]").forEach(box=>{
 const speedPreset = v => (OPTIONS.speed.find(o=>o[0]===v) || [0,""])[1];
 const speedLabel = v => v/200 + "秒" + (speedPreset(v) ? "（" + speedPreset(v) + "）" : "");
 const SPEEDS = [...new Set([...Array.from({length:19}, (_,i)=>(1+i/2)*200), ...OPTIONS.speed.map(o=>o[0])])].sort((a,b)=>a-b).map(v=>[v, speedLabel(v)]);
+/* 編集中の種目。打ちかけの内容は draft に持ち、保存を押すまで元の種目は変えない */
+let draft = null;
+function saveDraft(){
+  const name = draft.name.trim();
+  if (name) { Object.assign(draft.it, {name, reps:draft.reps, sets:draft.sets, speed:draft.speed}); save(); }
+  draft = null;
+  return name;
+}
+function editRow(li){
+  const f = document.createElement("form"); f.className = "form editform";
+  const field = (label, el, cls) => { const l = document.createElement("label"); l.textContent = label; if (cls) l.className = cls; l.appendChild(el); f.appendChild(l); return el; };
+  const name = field("種目名", document.createElement("input"), "wide");
+  name.maxLength = 12; name.autocomplete = "off"; name.value = draft.name;
+  name.oninput = ()=>{ draft.name = name.value; };
+  const pick = (label, key, list, cls) => {
+    const el = field(label, document.createElement("select"), cls);
+    options(el, list, draft[key]); el.onchange = ()=>{ draft[key] = +el.value; };
+  };
+  pick("回数", "reps", REPS); pick("セット", "sets", SETS); pick("速さ（1回あたり）", "speed", SPEEDS, "wide");
+  const ok = document.createElement("button"); ok.className = "ok"; ok.textContent = "保存する";
+  const no = document.createElement("button"); no.type = "button"; no.textContent = "やめる";
+  no.onclick = ()=>{ draft = null; renderItems(); };
+  f.append(no, ok);
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!draft.name.trim()) { name.placeholder = "種目名を入れてな"; name.focus(); return; }
+    const n = saveDraft(); renderItems(); ready(); itemsNote("「" + n + "」を保存したで！");
+  };
+  li.className = "editing"; li.appendChild(f);
+}
+const REPS = [3,5,8,10,12,15,20,25,30,40,50,100].map(n=>[n,n+"回"]), SETS = [1,2,3,4,5].map(n=>[n,n+"セット"]);
 function renderItems(){
   const ul = $("items"); ul.textContent = "";
   data.items.forEach((it,i)=>{
+    if (draft && draft.it === it) { const li = document.createElement("li"); editRow(li); ul.appendChild(li); return; }
     const li = document.createElement("li"), label = document.createElement("span"), small = document.createElement("small");
     label.textContent = it.name;
     small.textContent = it.reps + "回 × " + it.sets + "セット";
@@ -498,13 +560,15 @@ function renderItems(){
     options(sp, SPEEDS, it.speed); sp.disabled = running;
     sp.onchange = ()=>{ it.speed = +sp.value; save(); ready(); };
     const spd = document.createElement("small"); spd.className = "spd"; spd.textContent = "速さ（1回あたり）"; spd.appendChild(sp);
-    label.append(small, spd); li.appendChild(label);
+    label.appendChild(small); li.appendChild(label);
     const btn = (text, aria, fn, off) => {
       const b = document.createElement("button"); b.type="button"; b.textContent=text; b.setAttribute("aria-label", it.name+aria);
       b.disabled = off || running; b.onclick = ()=>{ itemsNote(""); fn(); save(); renderItems(); ready(); }; li.appendChild(b);
     };
     btn("↑", "を上へ", ()=>data.items.splice(i-1,0,...data.items.splice(i,1)), i===0);
+    btn("編集", "を編集", ()=>{ if (draft) saveDraft(); draft = {it, name:it.name, reps:it.reps, sets:it.sets, speed:it.speed}; }, false);
     btn("消す", "を消す", ()=>data.items.splice(i,1), false);
+    li.appendChild(spd);
     ul.appendChild(li);
   });
   $("addBtn").disabled = running || data.items.length >= 10;
@@ -546,7 +610,7 @@ PICKS.forEach(([name,x,y,path])=>{
 });
 $("fName").oninput = markPick;
 markPick();
-options($("fReps"), [3,5,8,10,12,15,20,25,30,40,50,100].map(n=>[n,n+"回"]), 10);
+options($("fReps"), REPS, 10);
 options($("fSpeed"), SPEEDS, 700);
 function markSpeed(){ [...$("speedChips").children].forEach((b,i)=>b.setAttribute("aria-pressed", OPTIONS.speed[i][0] === +$("fSpeed").value)); }
 OPTIONS.speed.forEach(([v,label])=>{
@@ -557,7 +621,7 @@ OPTIONS.speed.forEach(([v,label])=>{
 options($("restSel"), RESTS.map(n=>[n, n ? n+"秒" : "なし（0秒）"]), restSec());
 $("restSel").onchange = ()=>{ data.rest = +$("restSel").value; save(); };
 $("fSpeed").onchange = markSpeed; markSpeed();
-options($("fSets"), [1,2,3,4,5].map(n=>[n,n+"セット"]), 1);
+options($("fSets"), SETS, 1);
 $("form").onsubmit = e => {
   e.preventDefault();
   const name = $("fName").value.trim();
