@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ポエマー</title>
+<meta name="description" content="歌詞にコード（和音）を載せて、鳴らして聞いて、A4の1枚のPDFにできるコード譜ノート。「地味に便利ツールズ」の1つ">
+<meta property="og:title" content="ポエマー">
+<meta property="og:description" content="歌詞にコード（和音）を載せて、鳴らして聞いて、A4の1枚のPDFにできるコード譜ノート">
+<meta property="og:image" content="https://kanae-project.github.io/syomona-games/apps/poemer/og-image.png">
+<meta property="og:url" content="https://kanae-project.github.io/syomona-games/apps/poemer/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kanae-project.github.io/syomona-games/apps/poemer/og-image.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Outfit:wght@600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{--rose:#ff9fb2;--paper:#fff;--ink:#23202e;--blue:#1f3fd1;--rule:#e2604a;--soft:#fff0f3;
+  --title:"Kiwi Maru","Hiragino Maru Gothic ProN",sans-serif;--poem:"Kiwi Maru","Hiragino Maru Gothic ProN",sans-serif;
+  --chord:"Outfit","Avenir Next",Arial,sans-serif;--ui:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--rose);color:var(--ink);font:500 16px/1.55 var(--ui);color-scheme:light;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:22px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:500 clamp(40px,11vw,52px)/1.05 var(--title);margin:0}
+h2{font:500 21px/1.3 var(--title);margin:0 0 10px}
+p{margin:0}
+.note{font-size:14px}
+section{background:var(--paper);border-radius:6px;padding:16px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);padding:4px 12px;font-weight:700;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.35;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.keys button{font:700 17px var(--chord);padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;align-items:center}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1.5px;font-size:15px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+label.check{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
+.names{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px}
+.names label{font-size:13px;font-weight:700}
+input[type=text],textarea{display:block;width:100%;border:1.5px solid var(--ink);border-radius:8px;padding:9px 11px;background:#fff;font-family:var(--poem);font-weight:500;font-size:17px}
+textarea{min-height:190px;line-height:1.9;resize:vertical}
+#sheet{display:grid;gap:12px}
+.line{display:flex;flex-wrap:wrap;row-gap:10px;border-left:1.5px solid var(--rule)}
+.gap{height:10px}
+.sec{justify-self:start;background:var(--rule);border-color:var(--rule);color:#23202e;font-size:15px;margin-top:4px}
+b.sec{padding:8px 13px;border-radius:8px}
+.sec.add{background:none;border:1.5px dashed #8b6670;color:#75505a;font-size:14px}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;min-width:68px;min-height:62px;padding:4px 10px;border:0;border-right:1.5px solid var(--rule);border-radius:0;background:none;text-align:left}
+.bar .c{display:flex;gap:12px;font:700 18px/1.4 var(--chord);color:var(--blue);min-height:25px}
+.bar .c i{font:700 13px/25px var(--ui);color:#8b6670}
+.bar .w{font:500 18px/1.5 var(--poem);min-height:27px}
+.bar[aria-pressed=true]{background:#ffe04a;color:var(--ink)}
+#panel{background:var(--ink);color:#fff;padding:12px 14px}
+#panel button{border-color:#fff;background:transparent;color:#fff}
+#panel button[aria-pressed=true]{background:#ffe04a;border-color:#ffe04a;color:var(--ink)}
+.ph{display:flex;gap:6px;align-items:center}.ph b{flex:1;font-size:15px;white-space:nowrap}.ph button{padding:4px 10px}
+.float{position:fixed;z-index:4;right:16px;bottom:16px;min-height:52px;padding:4px 20px;background:#ffe04a;box-shadow:0 3px 0 var(--ink)}
+body.open .float,.float:disabled{display:none}
+.chars{display:flex;overflow-x:auto;margin:8px 0 2px;padding:3px}
+#panel .chars button{flex:none;width:44px;padding:0;border-radius:0;margin-left:-1.5px;background:#fff;color:var(--ink);border:1.5px solid var(--rule);font:500 20px var(--poem)}
+#panel .chars button:first-child{margin:0}
+.slots{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+#panel .slots button{font:700 17px var(--chord)}
+#panel .slots .t{font:700 14px var(--ui)}
+#panel .seg{margin-bottom:8px}#panel .seg button{flex:1;padding:4px;font-size:14px}
+.pal{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+#panel .pal button{padding:0 2px;font:700 16px var(--chord);background:#fff;color:var(--ink)}
+#panel .pal.r button{background:transparent;color:#fff}
+#panel .pal.r button.in{border-width:3px}
+#panel .pal button[aria-pressed=true]{background:#ffe04a;border-color:#ffe04a;color:var(--ink)}
+.pal.r{grid-template-columns:repeat(6,minmax(0,1fr))}
+.lab{font-size:13px;margin:8px 0 4px}
+canvas{display:block;width:100%;max-width:520px;height:auto;margin:12px auto 0;border:1px solid #c9bfc3}
+.go{background:var(--blue);border-color:var(--blue);color:#fff;font-size:18px;min-height:54px;padding:4px 26px}
+#msg{margin-top:8px;font-weight:700;min-height:1.5em}
+@media(max-width:899px){
+ #panel{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:56vh;overflow-y:auto;overscroll-behavior:contain;border-radius:14px 14px 0 0;padding-bottom:20px}
+ body.open main{padding-bottom:60vh}}
+@media(min-width:900px){
+ main{grid-template-columns:minmax(0,1fr) 400px;align-items:start}
+ header,.pdf,#lib{grid-column:1/-1}.key,.poem,.score{grid-column:1}
+ .side{grid-column:2;grid-row:3/6;height:100%}.key{grid-row:3}.poem{grid-row:4}.score{grid-row:5}#lib{grid-row:2}#panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
+ .keys{grid-template-columns:repeat(12,minmax(0,1fr))}}
+#saved{flex-basis:100%;font-weight:700}
+#songs{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+#songs li{display:flex;gap:6px;align-items:stretch}
+#songs .open{flex:1;text-align:left;line-height:1.4;padding:8px 12px;overflow-wrap:anywhere}
+#songs small{display:block;font-weight:500;font-size:13px}
+#songs .cur .open{background:#ffe04a}
+#player{align-items:center;margin-bottom:14px}#run{background:var(--blue);border-color:var(--blue);color:#fff}
+#bpm{font-size:15px;font-weight:700;min-width:5.2em;text-align:center}
+.float.halt{right:auto;left:16px;background:var(--blue);color:#fff}
+.bar.now{background:var(--blue);color:#fff}.bar.now .c,.bar.now .c i{color:#fff}
+.back{justify-self:start;color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;padding:6px 0;margin-bottom:-12px}
+#gate{border:3px solid var(--ink)}#gate p{margin-bottom:10px;font-weight:700}
+#grade{text-align:center}
+#grade .price{display:inline-block;background:#ffe04a;border:1.5px solid var(--ink);border-radius:99px;padding:2px 14px;font-weight:700}
+#grade .notelink{display:block;margin:12px 0;padding:12px;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none}
+.passrow{display:flex;gap:8px;margin:8px 0}.passrow input{flex:1}
+#gradeMsg{color:#b3261e;font-weight:700}
+@media(min-width:900px){.back,#gate,#grade,#sysShareZone,footer{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">← ジミベン トップに戻る</a>
+<header><h1>ポエマー</h1>
+ <div class="tools"><button id="shelf" aria-expanded="false" aria-controls="lib">保存した曲</button><button id="fresh">新しく書く</button></div>
+ <p id="saved" class="note" role="status"></p></header>
+<section id="gate" hidden><p id="gateText" role="alert"></p>
+ <div class="tools"><button id="swap">今の曲を消して、新しく書く</button><button id="toGrade">全開放する</button><button id="gateClose">閉じる</button></div></section>
+<section id="lib" hidden><h2>保存した曲</h2><ul id="songs"></ul>
+ <p class="note">書いた曲は、この端末のブラウザの中に自動で保存されます。しばらく開かないと、ブラウザが消してしまうことがあります。大事な曲は、控えをファイルに残してください。</p>
+ <div class="tools" style="margin-top:10px"><button id="backup">控えをファイルに残す</button><button id="restore">控えから戻す</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+ <p id="libmsg" class="note" role="status"></p></section>
+
+<section class="key"><h2>キーを選ぶ</h2><div class="keys" id="keys"></div>
+ <div class="opts"><div class="seg" id="modes"></div><div class="seg" id="accs"></div>
+ <label class="check"><input type="checkbox" id="move" checked>キーを変えたら、載せたコードも動かす</label></div></section>
+
+<section class="poem"><h2>ポエムを書く</h2>
+ <div class="names"><label>タイトル<input type="text" id="title" maxlength="40" autocomplete="off"></label><label>作者<input type="text" id="author" maxlength="24" autocomplete="off"></label></div>
+ <textarea id="text" autocomplete="off" aria-label="歌詞" spellcheck="false" placeholder="ここに歌詞を書いてください"></textarea>
+ <p class="note" style="margin-top:6px">スペースか「｜」で小節が分かれます。下の譜面で、文字をタップして区切ることもできます。「【サビ】」のように1行で書くと、見出しになります。</p></section>
+
+<section class="score"><h2>コードを載せる</h2><p class="note" style="margin-bottom:12px">小節をタップすると、コードを選べます。</p>
+ <div class="tools" id="player"><button id="run">最初から鳴らす</button><button id="slow" aria-label="速さを下げる">遅く</button><output id="bpm" aria-live="off"></output><button id="fast" aria-label="速さを上げる">速く</button></div><div id="sheet"></div></section>
+
+<div class="side"><section id="panel" aria-label="コードを選ぶ" hidden>
+ <div class="ph"><b id="where"></b><button class="undo">元に戻す</button><button id="prev" aria-label="前の小節">前へ</button><button id="next" aria-label="次の小節">次へ</button><button id="close">閉じる</button></div>
+ <div id="cutbox"><div class="chars" id="chars"></div><p class="note" id="cutnote">文字をタップすると、その前で小節を区切ります。</p></div>
+ <div class="slots" id="slots"></div>
+ <div class="seg" id="tabs"></div>
+ <div id="palette"></div>
+ <label class="check"><input type="checkbox" id="sound" checked>選んだコードを音で鳴らす</label>
+</section></div>
+
+<section class="pdf"><h2>1枚のPDFにする</h2>
+ <button class="go" id="save">PDFを保存する</button><p id="msg" role="status"></p>
+ <p class="note">下が仕上がりです。長い歌詞でも、A4の1枚に収まるように文字の大きさを自動で合わせます。</p>
+ <canvas id="page" width="2480" height="3508" role="img" aria-label="PDFの仕上がり"></canvas></section>
+<section id="grade">
+ <div id="gradeForm"><h2>損しかない課金はこちら💁</h2><span class="price">🪙 ワンコイン500円で全部開放</span>
+  <p class="note" style="margin-top:8px">このツールでは、無料で保存できるのは1曲まで（PDFは無料）。課金すると、何曲でも保存できます。</p>
+  <a class="notelink" href="https://note.com/kanae_project/n/n68e522d159ee" target="_blank" rel="noopener">📝 noteで合言葉をゲットする</a>
+  <p class="note">合言葉は、しょーもなゲームズと便利ツールで共通の1つだけ。1回入れると、グレードアップが全部開いて、ゲームの広告も消えます。</p>
+  <div class="passrow"><input type="text" id="pass" placeholder="合言葉" aria-label="合言葉" autocomplete="off" autocapitalize="off"><button type="button" id="unlock">解放する</button></div>
+  <p class="note">※別のスマホやブラウザで使う時は、もう一度入れてください。</p><p id="gradeMsg" role="status"></p></div>
+ <p id="gradeDone" hidden><b>🔓 全部開放済み</b>（何曲でも保存できます）</p>
+</section>
+<footer class="note">最初の歌詞は例文です。</footer>
+</main>
+<button class="float halt" id="halt" hidden>止める</button>
+<button class="undo float">元に戻す</button>
+<script src="../../games/common/syomona-pass.js"></script>
+<script>if(!window.SyomonaPass){window.SyomonaPass={isOpen:function(){return false},submit:function(){return false},onChange:function(){}}}</script>
+<script src="../../games/common/syomona-share.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SH="C C# D D# E F F# G G# A A# B".split(" "),FL="C Db D Eb E F Gb G Ab A Bb B".split(" ");
+const TYPES={"":[0,4,7],m:[0,3,7],"7":[0,4,7,10],M7:[0,4,7,11],m7:[0,3,7,10],mM7:[0,3,7,11],"6":[0,4,7,9],m6:[0,3,7,9],sus4:[0,5,7],"7sus4":[0,5,7,10],sus2:[0,2,7],add9:[0,4,7,14],madd9:[0,3,7,14],
+ "9":[0,4,7,10,14],M9:[0,4,7,11,14],m9:[0,3,7,10,14],"69":[0,4,7,9,14],dim:[0,3,6],dim7:[0,3,6,9],"m7-5":[0,3,6,10],"7-5":[0,4,6,10],aug:[0,4,8],aug7:[0,4,8,10],augM7:[0,4,8,11],"7-9":[0,4,7,10,13],"7+9":[0,4,7,10,15],
+ "11":[0,7,10,14,17],m11:[0,3,7,10,14,17],"7+11":[0,4,7,10,18],"13":[0,4,10,14,21],"7-13":[0,4,10,20],"5":[0,7]};
+/* 数字だけの名前は自動で先頭に並ぶため、順番を別に決める */
+const ORDER=",m,7,m7,M7,mM7,sus4,7sus4,sus2,add9,madd9,6,m6,69,9,m9,M9,dim,dim7,m7-5,7-5,aug,aug7,augM7,7-9,7+9,11,m11,7+11,13,7-13,5".split(",");
+/* [キーの主音からの距離, 種類, ベース音] */
+const IN={maj:[[0,""],[2,"m"],[4,"m"],[5,""],[7,""],[9,"m"],[11,"dim"],[0,"M7"],[2,"m7"],[4,"m7"],[5,"M7"],[7,"7"],[9,"m7"],[11,"m7-5"],[0,"",4],[7,"",11],[5,"",7]],
+ min:[[0,"m"],[2,"dim"],[3,""],[5,"m"],[7,"m"],[8,""],[10,""],[0,"m7"],[2,"m7-5"],[3,"M7"],[5,"m7"],[7,"m7"],[8,"M7"],[10,"7"],[0,"m",7],[3,"",7],[10,"",2]]};
+const MIX={maj:[[4,"7"],[2,"7"],[9,"7"],[0,"7"],[11,"7"],[5,"m"],[5,"m6"],[10,""],[8,""],[3,""],[7,"m7"],[6,"m7-5"],[1,"dim7"],[6,"dim7"],[8,"dim7"],[7,"aug"],[7,"sus4"],[7,"7sus4"],[0,"sus4"],[0,"add9"]],
+ min:[[7,""],[7,"7"],[5,""],[5,"7"],[0,"7"],[2,"7"],[8,"7"],[1,""],[0,""],[0,"mM7"],[0,"m6"],[9,"m7-5"],[11,"dim7"],[7,"aug"],[7,"sus4"],[7,"7sus4"],[0,"sus4"],[0,"madd9"]]};
+const SCALE={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
+const c=(r,t="",b=null)=>({r,t,b});
+const SAMPLE={title:"8個入りの夜",author:"",key:0,mode:"maj",flat:false,
+ text:"【Aメロ】\n駅前の｜たこ焼き屋｜きみの分まで｜買うてもた\n冷めるまで｜待っててん｜既読もつかん｜夜やった\n\n【サビ】\nソースの海で｜泣いてもた｜青のりだけが｜やさしくて\nああ今夜も｜8個入り｜ひとりで食うには｜多すぎる",
+ ch:[[c(0)],[c(7,"",11)],[c(9,"m")],[c(4,"m")],[c(5)],[c(0,"",4)],[c(2,"m7")],[c(7,"sus4"),c(7)],[c(5)],[c(7)],[c(4,"7")],[c(9,"m")],[c(2,"m7")],[c(7,"7")],[c(5,"m")],[c(0)]]};
+const PARTS=["イントロ","Aメロ","Bメロ","サビ","Cメロ","間奏","大サビ","アウトロ"];
+let heading=-1; /* 見出しを選んでいる行 */
+let S,sel=-1,sl=0,tab=0,pr=0,hist=[],lastTyped=0,sound=true;
+
+/* 歌詞を行と小節に分ける。sep は前の小節との間の区切り文字の範囲 */
+function parse(text){
+  const bars=[],lines=[];let off=0;
+  for(const raw of text.split("\n")){
+    const row=[],tag=raw.match(/^[ 　]*【([^】]*)】[ 　\r]*$/);row.off=off;
+    if(tag){row.label=tag[1].trim()||"見出し";lines.push(row);off+=raw.length+1;continue}
+    const lead=raw.match(/^[ 　]*/)[0].length,end=Math.max(lead,raw.replace(/[ 　\r]+$/,"").length),s=raw.slice(0,end);
+    if(end>lead){
+      const re=/[ 　]*[｜|][ 　]*|[ 　]+/g;re.lastIndex=lead;let at=lead,m,sep=null;
+      const push=e=>{row.push(bars.length);bars.push({line:lines.length,start:off+at,end:off+e,text:s.slice(at,e),sep})};
+      while(m=re.exec(s)){
+        const a=m.index,b=a+m[0].length;
+        if(!/[｜|　]/.test(m[0])&&/[\x21-\x7e]/.test(s[a-1]||"")&&/[\x21-\x7e]/.test(s[b]||""))continue;
+        push(a);sep=[off+a,off+b];at=b;
+      }
+      push(s.length);
+    }
+    lines.push(row);off+=raw.length+1;
+  }
+  return{bars,lines};
+}
+let P;
+const snap=()=>JSON.stringify(S);
+function remember(typing){
+  halt(); /* 書き換えたら、古い内容を鳴らし続けない */
+  const now=Date.now();
+  if(!(typing&&now-lastTyped<1500)){hist.push({s:snap(),sel});if(hist.length>80)hist.shift()}
+  lastTyped=typing?now:0;
+}
+/* 曲の保存。1曲ごとに番号（id）を付け、書くたびに自動で上書きする */
+const LIB="poemer_songs_v1",GRADE_KEY="poemer_unlocked_v1";
+let cur=null,base="",mem={songs:{}},saveOK=true;
+function readLib(){
+  if(!saveOK)return mem;
+  try{const l=JSON.parse(localStorage.getItem(LIB));if(l&&l.songs&&typeof l.songs==="object")return l;return saveOK?{songs:{}}:mem}catch(e){return mem}
+}
+function writeLib(l){mem=l;try{localStorage.setItem(LIB,JSON.stringify(l));saveOK=true}catch(e){saveOK=false}return saveOK}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nameOf=o=>o.title.trim()||(parse(o.text).bars.find(b=>b.text)?.text||"").slice(0,16)||"無題";
+function valid(o){
+  const n=x=>Number.isInteger(x)&&x>=0&&x<12;
+  return !!o&&["title","author","text"].every(k=>typeof o[k]==="string")&&n(o.key)&&(o.mode==="maj"||o.mode==="min")&&typeof o.flat==="boolean"&&(o.bpm===undefined||Number.isInteger(o.bpm)&&o.bpm>=50&&o.bpm<=200)&&
+    Array.isArray(o.ch)&&o.ch.length===parse(o.text).bars.length&&o.ch.every(a=>Array.isArray(a)&&a.length<=4&&a.every(x=>x==="NC"||x&&n(x.r)&&Object.hasOwn(TYPES,x.t)&&(x.b===null||n(x.b))));
+}
+/* 無料で保存できるのは1曲まで。共通の合言葉で何曲でも */
+function unlocked(){
+  try{if(SyomonaPass.isOpen()){localStorage.setItem(GRADE_KEY,"1");return true}return localStorage.getItem(GRADE_KEY)==="1"}catch(e){return SyomonaPass.isOpen()}
+}
+const saved=l=>Object.entries(l.songs).filter(([,x])=>valid(x.s));
+const canAdd=l=>unlocked()||!saved(l).length;
+const LIMIT="無料で保存できるのは1曲までです。";
+let swapId=null,swapTimer;
+function gate(text,swap){
+  clearTimeout(swapTimer);swapId=swap?saved(readLib())[0][0]:null;
+  $("gateText").textContent=text;$("swap").hidden=!swap;delete $("swap").dataset.sure;$("swap").textContent="今の曲を消して、新しく書く";
+  $("gate").hidden=false;$("gate").scrollIntoView({block:"center"});
+}
+const hasText=()=>!!(S.title.trim()||S.author.trim()||S.text.trim());
+const unsaved=()=>!cur&&hasText()&&snap()!==base;
+function store(){
+  if(S.ch.length>P.bars.length)S.ch.length=P.bars.length;
+  while(S.ch.length<P.bars.length)S.ch.push([]);
+  if(cur){const l=readLib();if(!l.songs[cur]&&!canAdd(l))cur=null}
+  const now=snap();
+  if(!cur){
+    /* 例文のまま、または白紙のままなら、まだ一覧に入れない */
+    if(now===base||!(S.title.trim()||S.author.trim()||S.text.trim())){status();return}
+    if(!canAdd(readLib())){status();return}
+    cur=newId();
+  }
+  const l=readLib(),old=l.songs[cur];
+  if(!old||JSON.stringify(old.s)!==now)l.songs[cur]={s:JSON.parse(now),t:Date.now()};
+  if(!old||l.cur!==cur||JSON.stringify(old.s)!==now){l.cur=cur;writeLib(l)}
+  status();if(!$("lib").hidden)drawLib();
+}
+function status(){
+  const n=Object.values(readLib().songs).filter(x=>valid(x.s)).length;
+  $("shelf").textContent="保存した曲"+(n?"（"+n+"）":"");
+  $("saved").textContent=!saveOK?"この画面では保存できません。閉じると消えます。":cur?"「"+nameOf(S)+"」を自動で保存しています":S.text&&JSON.stringify(S)!==base&&!canAdd(readLib())?"この曲は保存されていません。"+LIMIT:S.text?"例文です。書き換えると、自動で保存されます。":"書き始めると、自動で保存されます。";
+}
+function open_(id,o){
+  /* 曲をまたいで「元に戻す」が効くと別の曲を壊すので、履歴は曲ごとに切る */
+  hist=[];lastTyped=0;sel=-1;heading=-1;cur=id;base=id?"":JSON.stringify(o);pr=o.key;load(o);
+}
+function sync(){
+  if(!saveOK)return;
+  const l=readLib(),list=saved(l).sort((a,b)=>b[1].t-a[1].t);
+  if(cur){
+    const x=l.songs[cur];
+    if(!x)open_(null,blank());
+    else if(valid(x.s)&&JSON.stringify(x.s)!==snap())open_(cur,x.s);
+  }else if(!canAdd(l)&&!unsaved()&&list.length)open_(list[0][0],list[0][1].s);
+  status();if(!$("lib").hidden)drawLib();
+}
+addEventListener("storage",e=>{if(e.key===LIB||e.key===null)sync()});
+addEventListener("pageshow",e=>{if(e.persisted)sync()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+const blank=()=>({...SAMPLE,title:"",author:"",key:0,mode:"maj",flat:false,text:"",ch:[]});
+function drawLib(){
+  const ul=$("songs"),l=readLib();ul.textContent="";
+  const list=Object.entries(l.songs).filter(([,x])=>valid(x.s)).sort((a,b)=>b[1].t-a[1].t);
+  if(!list.length)ul.append(el("li","まだありません。歌詞を書くと、ここに並びます。"));
+  for(const[id,x]of list){
+    const li=el("li",undefined,id===cur?"cur":""),d=new Date(x.t);ul.append(li);
+    const b=btn(li,nameOf(x.s),null,()=>{
+      if(id===cur)return shelf(false);
+      const now=readLib().songs[id];if(!now)return drawLib();
+      if(unsaved()&&!b.dataset.sure){b.dataset.sure=1;$("libmsg").textContent="今の画面の内容は保存されていません。もう一度押すと、開きます。";return}
+      open_(id,now.s);shelf(false);
+    },"open");
+    b.append(el("small",(id===cur?"編集中・":"")+"キー "+(x.s.flat?FL:SH)[x.s.key]+(x.s.mode==="min"?"m":"")+"・"+(d.getMonth()+1)+"月"+d.getDate()+"日 "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")));
+    btn(li,"複製",null,()=>{const n=readLib();if(!canAdd(n))return gate(LIMIT+"全開放すると、複製して何曲でも残せます。");const s=JSON.parse(JSON.stringify(x.s));s.title=nameOf(s)+"（複製）";n.songs[newId()]={s,t:Date.now()};writeLib(n);status();drawLib()}).setAttribute("aria-label",nameOf(x.s)+"を複製");
+    const del=btn(li,"消す",null,()=>{
+      if(!del.dataset.sure){del.dataset.sure=1;del.textContent="本当に消す";setTimeout(()=>{delete del.dataset.sure;del.textContent="消す"},4000);return}
+      const n=readLib();delete n.songs[id];if(n.cur===id)delete n.cur;writeLib(n);
+      if(id===cur)open_(null,blank());else store();status();drawLib();
+    });
+  }
+}
+function shelf(on){$("lib").hidden=!on;$("shelf").setAttribute("aria-expanded",on);$("libmsg").textContent="";if(on){if(sel>=0)pick(-1);drawLib()}}
+/* 歌詞を直しても、変わっていない小節のコードは残す */
+function setText(t){
+  heading=-1;
+  const o=P.bars,n=parse(t).bars;let a=0,z=0;
+  while(a<o.length&&a<n.length&&o[a].text===n[a].text)a++;
+  while(z<o.length-a&&z<n.length-a&&o[o.length-1-z].text===n[n.length-1-z].text)z++;
+  const mid=S.ch.slice(a,o.length-z);
+  S.ch=[...S.ch.slice(0,a),...Array.from({length:n.length-a-z},(_,i)=>mid[i]||[]),...S.ch.slice(o.length-z)];
+  S.text=t;P=parse(t);
+  if(sel>=P.bars.length)sel=-1;
+}
+const mod=n=>((n%12)+12)%12;
+const nm=n=>(S.flat?FL:SH)[mod(n)];
+const cn=x=>x==="NC"?"N.C.":nm(x.r)+x.t+(x.b===null?"":"/"+nm(x.b));
+const same=(x,y)=>x&&y&&x.r===y.r&&x.t===y.t&&x.b===y.b;
+const autoFlat=()=>S.mode==="maj"?S.key===5:[0,2,5,7].includes(S.key);
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(box,text,on,fn,cls){const b=el("button",text,cls);b.type="button";if(on!==null)b.setAttribute("aria-pressed",!!on);b.onclick=fn;box.append(b);return b}
+
+function draw(){
+  store();
+  undoState();
+  const k=$("keys");k.textContent="";
+  for(let i=0;i<12;i++)btn(k,nm(i)+(S.mode==="min"?"m":""),i===S.key,()=>{
+    if(i===S.key)return;
+    remember();const d=i-S.key;S.key=i;S.flat=autoFlat();
+    if($("move").checked)S.ch=S.ch.map(a=>a.map(x=>x==="NC"?x:c(mod(x.r+d),x.t,x.b===null?null:mod(x.b+d))));
+    pr=i;draw();
+  });
+  const m=$("modes");m.textContent="";
+  for(const[v,t]of[["maj","メジャー（明るい）"],["min","マイナー（暗い）"]])btn(m,t,S.mode===v,()=>{if(S.mode===v)return;remember();S.mode=v;S.flat=autoFlat();draw()});
+  const a=$("accs");a.textContent="";
+  for(const[v,t]of[[false,"#で書く"],[true,"♭で書く"]])btn(a,t,S.flat===v,()=>{if(S.flat===v)return;remember();S.flat=v;draw()});
+  showTempo();drawSheet();drawPanel();later();
+}
+function drawSheet(){
+  const box=$("sheet");box.textContent="";
+  if(!P.bars.length)box.append(el("p","歌詞を書くと、ここに小節が並びます。"));
+  P.lines.forEach((row,li)=>{
+    if(row.label!==undefined){
+      /* 見出しの次に歌詞の行がないとき（書きかけ）は、文字だけ出す */
+      if(!P.lines[li+1]?.length)box.append(el("b",row.label,"sec"));
+      return;
+    }
+    if(row.length){
+      const up=P.lines[li-1],has=up?.label;
+      if(has||li===heading||!up||!up.length)btn(box,has||"＋Aメロ・サビなど",null,()=>{heading=heading===li?-1:li;drawSheet()},has?"sec":"sec add").setAttribute("aria-expanded",li===heading);
+      if(li===heading){
+        const h=el("div",undefined,"tools");box.append(h);
+        for(const t of PARTS)btn(h,t,has===t,()=>setPart(li,t));
+        if(has)btn(h,"見出しなし",null,()=>setPart(li,null));
+      }
+    }
+    if(!row.length){box.append(el("div",undefined,"gap"));return}
+    const L=el("div",undefined,"line");box.append(L);
+    for(const i of row){
+      const b=btn(L,"",i===sel,()=>pick(i),"bar"),ch=el("span",undefined,"c");b.dataset.i=i;
+      if(S.ch[i].length)for(const x of S.ch[i])ch.append(el("span",cn(x)));else ch.append(el("i","＋"));
+      b.append(ch,el("span",P.bars[i].text,"w"));
+    }
+  });
+}
+function setPart(li,name){
+  remember();const row=P.lines[li],up=P.lines[li-1],at=up?.label!==undefined?up.off:row.off;
+  S.text=S.text.slice(0,at)+(name?"【"+name+"】\n":"")+S.text.slice(row.off);
+  P=parse(S.text);heading=-1;$("text").value=S.text;draw();
+}
+function pick(i){
+  if(i>=0)halt();
+  sel=i;sl=0;drawSheet();drawPanel();
+  if(i>=0)reveal();
+}
+function reveal(){
+  const b=document.querySelector('.bar[data-i="'+sel+'"]');if(!b)return;
+  b.focus({preventScroll:true});
+  const r=b.getBoundingClientRect(),low=innerWidth<900?$("panel").getBoundingClientRect().top:innerHeight;
+  if(r.top<10||r.bottom>low-10)scrollBy({top:r.top-Math.max(20,(low-r.height)/2),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+function setChord(x){
+  remember();
+  const a=S.ch[sel].slice();a[Math.min(sl,a.length)]=x;S.ch[sel]=a;
+  if(sound)play(x);
+  store();undoState();drawSheet();drawPanel();later();
+}
+function chordBtn(box,x){return btn(box,cn(x),same(x,S.ch[sel][sl]),()=>setChord(x))}
+function drawPanel(){
+  const open=sel>=0;$("panel").hidden=!open;document.body.classList.toggle("open",open);
+  if(!open)return;
+  const bar=P.bars[sel],mine=S.ch[sel],keep=$("chars").scrollLeft;
+  $("where").textContent=(sel+1)+"/"+P.bars.length;$("where").setAttribute("aria-label",P.bars.length+"小節のうち"+(sel+1)+"番目");
+  $("prev").disabled=sel===0;$("next").disabled=sel===P.bars.length-1;
+  $("cutbox").hidden=tab===2;
+  const cs=$("chars");cs.textContent="";let off=bar.start;
+  [...bar.text].forEach((g,j)=>{const at=off;off+=g.length;
+    const b=btn(cs,g,null,()=>cut(at));b.disabled=!j||g==="\u00a0";b.style.opacity=1;if(j)b.setAttribute("aria-label","「"+g+"」の前で区切る")});
+  cs.scrollLeft=keep;
+  $("cutnote").textContent=bar.text?"文字をタップすると、その前で小節を区切ります。":"歌詞のない小節です。前奏や間奏に使えます。";
+  const s=$("slots");s.textContent="";
+  mine.forEach((x,j)=>btn(s,cn(x),j===sl,()=>{sl=j;if(sound)play(x);drawPanel()}));
+  if(!mine.length||sl>=mine.length)btn(s,mine.length?"？":"コードなし",true,()=>{},"t");
+  else if(mine.length<4)btn(s,"＋もう1つ",null,()=>{sl=mine.length;drawPanel()},"t");
+  if(mine[sl])btn(s,"消す",null,()=>{remember();S.ch[sel]=mine.filter((_,j)=>j!==sl);sl=Math.max(0,sl-1);draw()},"t");
+  btn(s,"見出し",null,()=>{const li=bar.line;pick(-1);heading=li;drawSheet();document.querySelector("#sheet [aria-expanded=true]").scrollIntoView({block:"center"})},"t");
+  btn(s,"ここから鳴らす",null,()=>start(sel),"t");
+  if(bar.sep)btn(s,"前の小節とつなぐ",null,join,"t");
+  const t=$("tabs");t.textContent="";
+  ["キーに合う","よく混ぜる","ぜんぶ"].forEach((n,i)=>btn(t,n,i===tab,()=>{tab=i;if(i===2&&mine[sl]&&mine[sl]!=="NC")pr=mine[sl].r;drawPanel()}));
+  const p=$("palette");p.textContent="";
+  if(tab<2){
+    const g=el("div",undefined,"pal");p.append(g);
+    for(const[r,ty,b]of(tab?MIX:IN)[S.mode])chordBtn(g,c(mod(S.key+r),ty,b===undefined?null:mod(S.key+b)));
+  }else{
+    p.append(el("p","1. もとの音（太枠はキーの中の音）","lab"));
+    const r=el("div",undefined,"pal r");p.append(r);
+    const inKey=i=>SCALE[S.mode].includes(mod(i-S.key))?"in":"";
+    for(let i=0;i<12;i++)btn(r,nm(i),i===pr,()=>{pr=i;drawPanel()},inKey(i));
+    p.append(el("p","2. 種類","lab"));
+    const g=el("div",undefined,"pal");p.append(g);
+    const cur=mine[sl];
+    for(const ty of ORDER)btn(g,nm(pr)+ty,cur&&cur.r===pr&&cur.t===ty,()=>setChord(c(pr,ty)));
+    btn(g,"N.C.",cur==="NC",()=>setChord("NC"));
+    p.append(el("p","3. ベースの音を変える（C/E のような分数コード）","lab"));
+    const b=el("div",undefined,"pal r");p.append(b);
+    const can=cur&&cur!=="NC";
+    for(let i=0;i<12;i++)btn(b,"/"+nm(i),can&&cur.b===i,()=>setChord(c(cur.r,cur.t,cur.b===i||cur.r===i?null:i)),inKey(i)).disabled=!can;
+  }
+}
+function cut(at){
+  remember();const b=P.bars[sel];
+  let a=at;while(a>b.start&&S.text[a-1]==="\u00a0")a--;
+  if(a===b.start){hist.pop();return}
+  S.text=S.text.slice(0,a)+"｜"+S.text.slice(at);
+  S.ch.splice(sel+1,0,[]);P=parse(S.text);sel++;sl=0;$("text").value=S.text;draw();reveal();
+}
+function join(){
+  const[a,z]=P.bars[sel].sep;remember();
+  /* 英単語どうしは、くっつかないように空白を残す */
+  const ascii=/[\x21-\x7e]/,mid=ascii.test(S.text[a-1]||"")&&ascii.test(S.text[z]||"")?" ":"";
+  S.text=S.text.slice(0,a)+mid+S.text.slice(z);
+  S.ch.splice(sel-1,2,[...S.ch[sel-1],...S.ch[sel]].slice(0,4));
+  P=parse(S.text);sel--;sl=0;
+  /* 空の小節は文字がなくなると消えるので、コードの数も合わせる */
+  if(S.ch.length>P.bars.length)S.ch.splice(Math.max(0,sel),S.ch.length-P.bars.length);
+  sel=Math.min(sel,P.bars.length-1);$("text").value=S.text;draw();reveal();
+}
+$("prev").onclick=()=>pick(sel-1);$("next").onclick=()=>pick(sel+1);$("close").onclick=()=>pick(-1);
+$("sound").onchange=e=>sound=e.target.checked;
+$("text").oninput=e=>{remember(true);setText(e.target.value);sl=0;store();undoState();drawSheet();drawPanel();later()};
+$("text").onfocus=()=>{if(innerWidth<900&&sel>=0)pick(-1),$("text").focus({preventScroll:true})};
+for(const f of["title","author"])$(f).oninput=e=>{remember(true);S[f]=e.target.value;store();undoState();later()};
+function load(o){halt();S=o;P=parse(S.text);if(sel>=P.bars.length)sel=-1;sl=0;for(const f of["title","author","text"])$(f).value=S[f];draw()}
+const undoState=()=>document.querySelectorAll(".undo").forEach(b=>b.disabled=!hist.length);
+document.querySelectorAll(".undo").forEach(b=>b.onclick=()=>{
+  if(!hist.length)return;
+  lastTyped=0;const h=hist.pop();if(sel>=0&&h.sel>=0)sel=h.sel;heading=-1;load(JSON.parse(h.s));if(sel>=0)reveal();
+});
+const startNew=()=>{$("gate").hidden=true;open_(null,blank());shelf(false);$("text").focus()};
+$("fresh").onclick=()=>{
+  const l=readLib();if(canAdd(l))return startNew();
+  const one=saved(l).length===1;
+  gate(LIMIT+(one?"新しく書くには、今の曲を消すか、全開放してください。消す前に、「保存した曲」から控えをファイルに残せます。":"新しく書くには、全開放してください。"),one);
+};
+$("swap").onclick=()=>{
+  const b=$("swap");
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="本当に消して、新しく書く";swapTimer=setTimeout(()=>{delete b.dataset.sure;b.textContent="今の曲を消して、新しく書く"},4000);return}
+  clearTimeout(swapTimer);
+  const n=readLib();delete n.songs[swapId];if(n.cur===swapId)delete n.cur;writeLib(n);startNew();status();
+};
+$("gateClose").onclick=()=>$("gate").hidden=true;
+$("toGrade").onclick=()=>{$("gate").hidden=true;$("grade").scrollIntoView({block:"start"})};
+function drawGrade(){const on=unlocked();$("gradeForm").hidden=on;$("gradeDone").hidden=!on;if(on)$("gate").hidden=true}
+function tryPass(){
+  if(SyomonaPass.submit($("pass").value)){$("gradeMsg").textContent="";drawGrade();if(!cur)store();status()}
+  else $("gradeMsg").textContent="合言葉が違うみたいです…";
+}
+$("unlock").onclick=tryPass;$("pass").onkeydown=e=>{if(e.key==="Enter")tryPass()};
+SyomonaPass.onChange(()=>{drawGrade();if(!cur)store();status()});
+$("shelf").onclick=()=>shelf($("lib").hidden);
+$("restore").onclick=()=>$("file").click();
+$("backup").onclick=async()=>{
+  const say=t=>$("libmsg").textContent=t,songs=Object.entries(readLib().songs).filter(([,x])=>valid(x.s)).map(([id,x])=>({id,...x}));
+  if(!songs.length)return say("控えに残す曲がまだありません。");
+  const d=new Date(),day=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+  try{
+    deliver("ポエマーの控え"+day+".json",new Blob([JSON.stringify({app:"poemer",v:1,songs})],{type:"application/json"}));say(songs.length+"曲の控えを渡しました。ファイルが保存できたか確認してください。");
+  }catch(e){say("控えは保存されませんでした。もう一度押してください。")}
+};
+$("file").onchange=async e=>{
+  const f=e.target.files[0],say=t=>$("libmsg").textContent=t;if(!f)return;
+  let add=0,same=0,bad=0,over=0,first=null;
+  try{
+    const o=JSON.parse(await f.text());if(o.app!=="poemer"||!Array.isArray(o.songs))throw 0;
+    const l=readLib();
+    for(const x of o.songs){
+      if(!valid(x?.s)){bad++;continue}
+      const t=JSON.stringify(x.s);
+      if(Object.values(l.songs).some(y=>JSON.stringify(y.s)===t)){same++;continue}
+      if(!canAdd(l)){over++;continue}
+      const id=newId();l.songs[id]={s:x.s,t:Number.isFinite(x.t)?x.t:Date.now()};add++;first=first||id;
+    }
+    const ok=!add||writeLib(l);if(first&&!cur&&!unsaved())open_(first,l.songs[first].s);status();drawLib();
+    say(ok?(add?add+"曲を戻しました。":"")+(same?same+"曲は同じものが一覧にあるので、そのままです。":"")+(bad?bad+"曲は読めませんでした。":"")+(over?over+"曲は戻していません。"+LIMIT:""):"この画面では保存できません。");
+    if(over)gate(LIMIT+"全開放すると、控えの曲を全部戻せます。");
+  }catch(_){say("ポエマーの控えのファイルではないようです。")}
+  e.target.value="";
+};
+
+/* 音 */
+let ac,out;
+function audio(){
+  if(navigator.audioSession)navigator.audioSession.type="playback";
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume().catch(()=>{});
+}
+function bus(v){const b=ac.createGain();b.gain.value=v;b.connect(ac.destination);return b}
+function voice(x,t,len,vol,to){
+  const ns=[36+(x.b===null?x.r:x.b),...TYPES[x.t].map(n=>(x.r>7?48:60)+x.r+n)];
+  ns.forEach((n,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.012;o.type="triangle";o.frequency.value=440*2**((n+(i?0:12)-69)/12);
+    g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(vol,s+.015);g.gain.exponentialRampToValueAtTime(.001,s+len);o.connect(g).connect(to);o.start(s);o.stop(s+len+.05)});
+}
+function play(x){
+  if(x==="NC")return;
+  try{audio();const t=ac.currentTime+.02;if(out)out.gain.setTargetAtTime(0,t,.02);out=bus(.16);voice(x,t,1.5,.8,out)}catch(e){}
+}
+
+/* 流して聞く。1小節を4拍とし、1拍ごとに鳴らす。コードのない小節は、前のコードを続ける */
+let run=null;
+const tempo=()=>S.bpm||90;
+function beats(from){
+  const list=[];let last=null;
+  S.ch.forEach((a,i)=>{for(let b=0;b<4;b++){const x=a.length?a[Math.floor(b*a.length/4)]:last;last=x;if(i>=from)list.push({i,b,x})}});
+  return list;
+}
+function start(from){
+  halt();
+  const say=t=>$("bpm").textContent=t;
+  if(!S.ch.slice(0).some(a=>a.length)){say("コードがありません");setTimeout(showTempo,2500);return}
+  try{audio();if(out)out.gain.setTargetAtTime(0,ac.currentTime,.02)}catch(e){say("音を出せません");return}
+  pick(-1);
+  const list=beats(from),step=60/tempo(),me=run={to:bus(.16),k:0,next:ac.currentTime+.12,shown:-1,q:[]};
+  $("halt").hidden=false;$("run").textContent="止める";
+  const tick=()=>{
+    if(run!==me)return;
+    if(me.k<list.length&&me.next<ac.currentTime)me.next=ac.currentTime+.03;
+    while(me.k<list.length&&me.next<ac.currentTime+.2){
+      const n=list[me.k++];
+      if(n.x&&n.x!=="NC")voice(n.x,me.next,Math.max(.5,step*1.3),n.b?.45:.8,me.to);
+      me.q.push([me.next,n.i]);me.next+=step;
+    }
+    while(me.q.length&&me.q[0][0]<=ac.currentTime){const i=me.q.shift()[1];if(i!==me.shown){me.shown=i;mark(i)}}
+    if(me.k>=list.length&&!me.q.length&&ac.currentTime>=me.next)halt();
+  };
+  me.timer=setInterval(tick,25);tick();
+}
+function mark(i){
+  document.querySelectorAll(".bar.now").forEach(b=>b.classList.remove("now"));
+  const b=document.querySelector('.bar[data-i="'+i+'"]');if(!b)return;
+  b.classList.add("now");const r=b.getBoundingClientRect();
+  if(r.top<10||r.bottom>innerHeight-90)scrollBy({top:r.top-innerHeight*.3,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+function halt(){
+  if(!run)return;
+  clearInterval(run.timer);const b=run.to;run=null;
+  try{b.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>b.disconnect(),400)}catch(e){}
+  document.querySelectorAll(".bar.now").forEach(b=>b.classList.remove("now"));
+  $("halt").hidden=true;$("run").textContent="最初から鳴らす";
+}
+function showTempo(){$("bpm").textContent="速さ "+tempo();$("slow").disabled=tempo()<=50;$("fast").disabled=tempo()>=200}
+function speed(d){const on=run?Math.max(0,run.shown):-1;remember(true);S.bpm=Math.min(200,Math.max(50,tempo()+d));store();undoState();showTempo();if(on>=0)start(on)}
+$("run").onclick=()=>run?halt():start(0);$("halt").onclick=halt;
+$("slow").onclick=()=>speed(-10);$("fast").onclick=()=>speed(10);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)halt()});
+
+/* 仕上がり（A4・300dpi）。画面の見本とPDFは同じ絵を使う */
+const W=2480,H=3508,M=170,cv=$("page"),g=cv.getContext("2d");
+const LF=s=>`500 ${s}px "Kiwi Maru","Hiragino Maru Gothic ProN",sans-serif`,CF=s=>`700 ${s}px "Outfit","Avenir Next",Arial,sans-serif`;
+/* 小節の線は等間隔。1段の小節数は、いちばん長い行に合わせて最大4つ */
+const perRow=()=>Math.min(4,Math.max(2,...P.lines.map(l=>l.length)));
+function rows(s,cell,max){
+  const room=cell-s*.7,res=[];
+  for(const ln of P.lines){
+    if(ln.label!==undefined){res.push({label:ln.label,h:s*1.75});continue}
+    if(!ln.length){res.push({gap:true,h:s*.8});continue}
+    for(let k=0;k<ln.length;k+=perRow()){
+      const row={segs:[],n:1};
+      for(const i of ln.slice(k,k+perRow())){
+        g.font=LF(s);const t=[""];
+        for(const ch of P.bars[i].text){if(t[t.length-1]&&g.measureText(t[t.length-1]+ch).width>room)t.push("");t[t.length-1]+=ch}
+        if(t.length>max)return null;
+        row.n=Math.max(row.n,t.length);row.segs.push({t,ch:S.ch[i]});
+      }
+      row.h=s*(1.6+1.15*row.n);res.push(row);
+    }
+  }
+  while(res.length&&res[res.length-1].gap)res.pop();
+  return res;
+}
+function fit(cols,hh){
+  const cw=(W-2*M-(cols-1)*110)/cols,cell=cw/perRow();
+  for(let s=80;s>=8;s-=2){
+    /* 文字が大きいうちは折り返さず、小さくなってきたら折り返しを許す */
+    const rs=rows(s,cell,s>=52?1:s>=40?2:99);if(!rs)continue;
+    const cs=[[]];let y=0,ok=true;
+    for(const[i,r]of rs.entries()){
+      const need=r.h+(r.label!==undefined&&rs[i+1]?rs[i+1].h:0);
+      if(y&&y+need>hh){if(r.gap)continue;if(cs.length===cols){ok=false;break}cs.push([]);y=0}
+      if(r.gap&&!y)continue;
+      if(y+r.h>hh){ok=false;break}
+      cs[cs.length-1].push({...r,y});y+=r.h}
+    if(ok)return{s,cs,cw,cell};
+  }
+  return null;
+}
+function render(){
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.textBaseline="alphabetic";g.fillStyle="#23202e";g.textAlign="left";
+  let ts=104;const tt=S.title||"無題";
+  do g.font=`500 ${ts}px "Kiwi Maru","Hiragino Maru Gothic ProN",sans-serif`;while(g.measureText(tt).width>W-2*M&&(ts-=4)>20);
+  g.fillText(tt,M,M+96);
+  g.font=LF(46);g.fillText("キー "+nm(S.key)+(S.mode==="min"?"m":""),M,M+186);
+  if(S.author){g.textAlign="right";g.fillText(S.author,W-M,M+186);g.textAlign="left"}
+  const top=M+290,hh=H-M-top;
+  let f=fit(1,hh);if(!f||f.s<46)for(const n of[2,3]){const q=fit(n,hh);if(q&&(!f||q.s>f.s+2))f=q}
+  if(!f)return false;
+  const{s,cs,cw,cell}=f;
+  cs.forEach((col,ci)=>col.forEach(r=>{
+    if(r.gap)return;
+    const x0=M+ci*(cw+110),y=top+r.y;
+    if(r.label!==undefined){
+      g.font=LF(s*.8);const w=g.measureText(r.label).width+s*.8;
+      g.strokeStyle="#23202e";g.lineWidth=Math.max(2,s*.05);g.strokeRect(x0,y+s*.2,w,s*1.15);
+      g.fillStyle="#23202e";g.fillText(r.label,x0+s*.4,y+s*1.06);return;
+    }
+    const line=j=>{g.fillStyle="#e2604a";g.fillRect(Math.round(x0+j*cell)-2,y+s*.1,4,s*(1+1.15*r.n))};
+    line(0);
+    r.segs.forEach((q,j)=>{
+      const x=x0+j*cell+s*.35,room=cell-s*.7,n=q.ch.length;
+      if(n){
+        /* コードは小節の中でも等間隔。入りきらないときだけ小さくする */
+        const slot=room/n;g.font=CF(s*.86);
+        const wide=Math.max(...q.ch.map(k=>g.measureText(cn(k)).width)),max=n>1?slot-s*.2:room;
+        if(wide>max)g.font=CF(s*.86*max/wide);
+        g.fillStyle="#1f3fd1";q.ch.forEach((k,m)=>g.fillText(cn(k),x+m*slot,y+s*.92));
+      }
+      g.fillStyle="#23202e";g.font=LF(s);q.t.forEach((t,m)=>g.fillText(t,x,y+s*(2.02+1.15*m)));
+      line(j+1);
+    });
+  }));
+  return s;
+}
+let timer;
+function fonts(){
+  const all=(S.title+S.author+S.text+"無題キー")||"あ",C="ABCDEFGN.Mmsuadigb#/+-0123456789";
+  return Promise.race([Promise.all([document.fonts.load(LF(40),all),document.fonts.load('500 40px "Kiwi Maru"',all),document.fonts.load(CF(40),C)]).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]);
+}
+function later(){clearTimeout(timer);timer=setTimeout(async()=>{await fonts();render()},350)}
+
+/* JPEG1枚を入れただけの、最小のPDFを組み立てる */
+function pdf(jpg){
+  const enc=new TextEncoder(),parts=[],pos=[];let n=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);n+=b.length};
+  const obj=(i,...x)=>{pos[i]=n;put(i+" 0 obj\n");x.forEach(put);put("\nendobj\n")};
+  const body="q 595.28 0 0 841.89 0 0 cm /I Do Q";
+  put("%PDF-1.4\n");
+  obj(1,"<</Type/Catalog/Pages 2 0 R>>");obj(2,"<</Type/Pages/Kids[3 0 R]/Count 1>>");
+  obj(3,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>");
+  obj(4,`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`,jpg,"\nendstream");
+  obj(5,`<</Length ${body.length}>>\nstream\n${body}\nendstream`);
+  const x=n;put("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(i=>String(pos[i]).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+function deliver(filename,data){
+  const a=el("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+$("save").onclick=async()=>{
+  const say=t=>$("msg").textContent=t;
+  if(!P.bars.length)return say("先に歌詞を書いてください。");
+  $("save").disabled=true;say("PDFを作っています。");
+  try{
+    await fonts();const s=render();
+    if(!s){say("歌詞が長すぎて、1枚に収まりませんでした。");return}
+    const url=cv.toDataURL("image/jpeg",.92),bin=atob(url.slice(url.indexOf(",")+1)),u=new Uint8Array(bin.length);
+    for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i);
+    const data=pdf(u),filename=(S.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g,"").trim()||"ポエム")+".pdf";
+    deliver(filename,data);
+    say(s<30?"PDFを渡しました。歌詞が長いので、文字がかなり小さくなっています。":"PDFを渡しました。");
+  }catch(e){say("保存されませんでした。もう一度押してください。")}
+  finally{$("save").disabled=false}
+};
+
+function boot(){
+  mem=readLib();sound=$("sound").checked;
+  try{localStorage.setItem(LIB+"-t","1");localStorage.removeItem(LIB+"-t")}catch(e){saveOK=false}
+  const l=readLib(),list=saved(l).sort((a,b)=>b[1].t-a[1].t),last=list.find(x=>x[0]===l.cur)||list[0];
+  if(last)open_(last[0],last[1].s);
+  else open_(null,JSON.parse(JSON.stringify(SAMPLE)));
+  if(innerWidth>=900&&P.bars.length){sel=0;drawSheet();drawPanel()}
+  drawGrade();
+}
+boot();
+SyomonaShare.setup({title:"ポエマー",emoji:"🎼",color:"#d9566f",tool:true,og:true,before:"footer",
+  copy:"歌詞にコードを載せて、鳴らして聞いて、1枚のPDFに。",
+  text:"ポエマーで、歌詞にコードを載せて遊んでます🎼"});
+}
+</script>
+</body>
+</html>
