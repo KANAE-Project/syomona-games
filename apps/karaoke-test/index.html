@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>再生とマイクの同時テスト</title>
+<style>
+body{margin:0;background:#2b2d6e;color:#fff;font:16px/1.6 "Hiragino Maru Gothic ProN",sans-serif}
+main{max-width:440px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:22px;margin:0}
+input,button{font:inherit;min-height:48px;border-radius:10px;border:0;padding:0 12px;width:100%;box-sizing:border-box}
+input{font-size:16px}
+button{background:#ff4f7b;color:#fff;font-weight:800}
+#box{aspect-ratio:16/9;background:#000}
+#box iframe{width:100%;height:100%;border:0}
+meter{width:100%;height:24px}
+.big{font-size:40px;font-weight:800;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>再生とマイクの同時テスト</h1>
+<p>イヤホンをして、1から順に試してください。</p>
+<label for="url">1. YouTubeの動画のURLを貼る</label>
+<input id="url" type="url" placeholder="https://youtu.be/...">
+<button id="load">動画を出す</button>
+<div id="box"></div>
+<p>2. 動画を再生してから、下のボタンを押す</p>
+<button id="mic">マイクを入れる</button>
+<div class="big" id="note">–</div>
+<meter id="level" min="0" max="0.3" value="0" aria-label="マイクの音量"></meter>
+<p id="state" role="status">動画：まだ出していません ／ マイク：切</p>
+<p>確かめること：マイクを入れても音楽が鳴り続けるか。声を出すと音の名前とバーが動くか。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const NAMES=['ド','ド♯','レ','レ♯','ミ','ファ','ファ♯','ソ','ソ♯','ラ','ラ♯','シ'];
+/* YIN pitch detection. Returns Hz or 0. */
+function detect(buf,rate){
+  let rms=0;for(const v of buf)rms+=v*v;
+  if(Math.sqrt(rms/buf.length)<0.006)return 0;
+  const step=rate>30000?2:1,sr=rate/step;
+  const x=new Float32Array(Math.floor(buf.length/step));
+  for(let i=0;i<x.length;i++)x[i]=step===2?(buf[2*i]+buf[2*i+1])/2:buf[i];
+  const max=Math.ceil(sr/70),min=Math.floor(sr/1100),W=x.length-max-1;
+  const d=new Float32Array(max+1);let sum=0;d[0]=1;
+  for(let t=1;t<=max;t++){let s=0;for(let i=0;i<W;i++){const e=x[i]-x[i+t];s+=e*e}sum+=s;d[t]=sum?s*t/sum:1}
+  for(let t=Math.max(2,min);t<max;t++){
+    if(d[t]<0.15){
+      while(t+1<max&&d[t+1]<d[t])t++;
+      const a=d[t-1],b=d[t],c=d[t+1],den=a-2*b+c;
+      return sr/(t+(den?(a-c)/(2*den):0));
+    }
+  }
+  return 0;
+}
+
+
+function videoId(s){
+  const m=s.trim().match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/);
+  return m?m[1]:/^[\w-]{11}$/.test(s.trim())?s.trim():null;
+}
+let video='まだ出していません',mic='切',player;
+const show=()=>$('state').textContent='動画：'+video+' ／ マイク：'+mic;
+const api=new Promise(r=>{window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)});
+$('load').onclick=async()=>{
+  const id=videoId($('url').value);
+  if(!id){video='URLが読み取れません';show();return}
+  video='読み込み中';show();
+  await api;player?.destroy();
+  const d=document.createElement('div');$('box').replaceChildren(d);
+  player=new YT.Player(d,{videoId:id,playerVars:{playsinline:1,rel:0},events:{
+    onReady:()=>{video='再生ボタンを押してください';show()},
+    onStateChange:e=>{video={1:'再生中',2:'停止中',3:'読み込み中',0:'終了'}[e.data]||video;show()},
+    onError:e=>{video=(e.data===101||e.data===150)?'この動画は埋め込みが禁止されています。別の動画で試してください':'再生できません（番号'+e.data+'）';show()}}});
+};
+let on=false;
+$('mic').onclick=async()=>{
+  if(on)return;on=true;
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    await ctx.resume();
+    const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);
+    const buf=new Float32Array(2048);mic='入';show();$('mic').textContent='マイクは入っています';
+    setInterval(()=>{an.getFloatTimeDomainData(buf);let r=0;for(const v of buf)r+=v*v;$('level').value=Math.sqrt(r/2048);
+      const hz=detect(buf,ctx.sampleRate);if(hz){const n=Math.round(69+12*Math.log2(hz/440));$('note').textContent=NAMES[((n%12)+12)%12]}},40);
+  }catch(e){on=false;mic='使えません（'+e.name+'）';show()}
+};
+</script>
+</body>
+</html>
