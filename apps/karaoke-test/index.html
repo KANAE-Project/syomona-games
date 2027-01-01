@@ -72,6 +72,17 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
 #drill section.clear .note,#drill section.clear .sub{color:#fff}
 #drill section.clear .meter,#drill section.clear .scale,#drill section.clear #dgoal,#drill section.clear progress,#drill section.clear #dplay{display:none}
 #drill section.clear .sub{font-size:34px}
+#sbox{border:6px solid var(--paper)}
+#sbox[data-s=low]{background:#d6e8ff;border-color:var(--lo)}
+#sbox[data-s=ok]{background:#d2f5e3;border-color:var(--ok)}
+#sbox[data-s=high]{background:#ffdcdc;border-color:var(--hi)}
+#sbox .meter{background:linear-gradient(90deg,#9cc4ff 0 25%,#8fe0b8 25% 75%,#ffa8a8 75%)}
+#sstate{font-size:20px}
+.chips{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}
+.chips span{font:800 11px/26px var(--body);text-align:center;white-space:nowrap;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)}
+.chips span.now{border-color:var(--ink);background:var(--ink);color:#fff}
+.chips span.done{background:#8fe0b8}
+.chips span.miss{background:#ffd08a}
 </style>
 </head>
 <body>
@@ -80,6 +91,7 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
   <p class="lead">好きな曲を歌ってください。<br>ドレミの音からのズレだけを見ます。</p>
   <nav aria-label="コーナー">
     <button data-v="sing" aria-pressed="true">歌う</button>
+    <button data-v="scale" aria-pressed="false">音階</button>
     <button data-v="game" aria-pressed="false">音当て</button>
     <button data-v="log" aria-pressed="false">記録</button>
   </nav>
@@ -122,6 +134,39 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
     <table><thead><tr><th>音</th><th>歌った秒数</th><th>ズレ</th></tr></thead><tbody id="rows"></tbody></table>
   </section>
   <button class="ghost" id="demo">歌わずに結果の例を見る</button>
+  </div>
+  <div class="view" id="v-scale" hidden>
+    <section id="sintro">
+      <h2>音階練習</h2>
+      <p>ドレミファソラシド、ドシラソファミレドを、1音ずつ歌います。緑の時間が合計2秒になると次の音へ進みます。1周終わるごとに半音上がります。</p>
+      <label for="sstart"><b>出しやすい高さ</b></label>
+      <select id="sstart"><option value="48">低め（男性の声向け）</option><option value="60">高め（女性の声向け）</option></select>
+      <button class="wide" id="sgo">始める</button>
+    </section>
+    <section id="sbox" hidden>
+      <h2 id="stitle"></h2>
+      <div class="chips" id="chips" aria-hidden="true"></div>
+      <div id="splay">
+        <div class="note" id="snote"></div>
+        <div class="sub" id="sstate" role="status"></div>
+        <div class="meter" aria-hidden="true"><i id="sneedle"></i></div>
+        <div class="scale"><span>低い</span><span>ぴったり</span><span>高い</span></div>
+        <progress id="shold" max="2" value="0" aria-label="緑の時間"></progress>
+        <button class="mini wide" id="sagain">お手本をもう一度</button>
+        <button class="mini wide" id="sskip">この音を飛ばす</button>
+      </div>
+      <p class="sub" id="sround" role="status" hidden></p>
+      <button class="wide" id="snext" hidden>次へ（半音上げる）</button>
+      <button class="mini wide" id="send">やめて判定を見る</button>
+    </section>
+    <section id="sresult" hidden aria-live="polite">
+      <h2>苦手な音とクセ</h2>
+      <p class="small" id="ssum"></p>
+      <ul id="shabits"></ul>
+      <h2>苦手な音を復習</h2>
+      <div id="sweak"></div>
+      <button class="wide" id="sall">苦手を順番に復習</button>
+    </section>
   </div>
   <div class="view" id="v-game" hidden>
     <section>
@@ -404,13 +449,13 @@ $('go').onclick=async()=>{
 
 /* reference tone */
 let out,quiet=0;
-function tone(midi){
+function tone(midi,len=1.2){
   out=out||new (window.AudioContext||window.webkitAudioContext)();out.resume();
   const o=out.createOscillator(),g=out.createGain(),t=out.currentTime;
   o.type='triangle';o.frequency.value=440*2**((midi-69)/12);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.4,t+0.05);g.gain.setValueAtTime(0.4,t+1);g.gain.linearRampToValueAtTime(0,t+1.2);
-  o.connect(g).connect(out.destination);o.start(t);o.stop(t+1.25);
-  quiet=performance.now()+1400; /* do not count the speaker's own sound */
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.4,t+0.05);g.gain.setValueAtTime(0.4,t+len-0.2);g.gain.linearRampToValueAtTime(0,t+len);
+  o.connect(g).connect(out.destination);o.start(t);o.stop(t+len+0.05);
+  quiet=performance.now()+len*1000+200; /* do not count the speaker's own sound */
 }
 
 function chime(){
@@ -460,7 +505,7 @@ function finish(ok){
   if(ok){chime();navigator.vibrate?.(100)}
   d.after?.(ok,sec);
 }
-function closeDrill(){stop();drill=null;$('drill').hidden=true}
+function closeDrill(){stop();drill=null;$('drill').hidden=true;delete $('dnext').dataset.k}
 $('dclose').onclick=closeDrill;
 $('dplay').onclick=()=>{if(drill)tone(drill.target)};
 
@@ -475,9 +520,117 @@ function round(){
 }
 $('gstart').onclick=()=>{game={i:0,ok:0,sec:0};$('gresult').textContent='';round()};
 $('dnext').onclick=()=>{
+  if($('dnext').dataset.k){const k=+$('dnext').dataset.k;delete $('dnext').dataset.k;drillWeak(weak,k);return}
   if(game.i<5){round();return}
   closeDrill();$('gresult').textContent='5問中'+game.ok+'問正解'+(game.ok?'（平均'+(game.sec/game.ok).toFixed(1)+'秒）':'');
 };
+
+/* scale practice: the microphone stays on for a whole round, because iPhone only allows starting it from a tap */
+const STEPS=[0,2,4,5,7,9,11,12,12,11,9,7,5,4,2,0],DEG=['ド','レ','ミ','ファ','ソ','ラ','シ','ド','ド','シ','ラ','ソ','ファ','ミ','レ','ド'];
+const pitchName=m=>NAMES[mod(m,12)]+'（'+['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][mod(m,12)]+(Math.floor(m/12)-1)+'）';
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+let sc=null;
+const target=()=>sc.base+sc.round+STEPS[sc.i];
+function chips(){
+  $('chips').textContent='';
+  DEG.forEach((n,i)=>{const e=document.createElement('span');e.textContent=n;e.className=i===sc.i&&sc.running?'now':sc.marks[i]||'';$('chips').append(e)});
+}
+function startNote(){
+  Object.assign(sc,{held:0,last:null,voiced:0,miss:0,samples:[],recent:[]});
+  $('snote').textContent=DEG[sc.i];$('sstate').textContent='お手本のあとに声を出してください';
+  $('sneedle').style.left='50%';$('shold').value=0;delete $('sbox').dataset.s;chips();tone(target(),0.8);
+}
+function endNote(skipped){
+  const a=sc.samples,has=a.length>=8,sorted=[...a].sort((x,y)=>x-y);
+  if(has||skipped)sc.log.push({midi:target(),i:sc.i,skipped,dev:has?sorted[sorted.length>>1]:null,abs:has?mean(a.map(Math.abs)):null});
+  sc.marks[sc.i]=skipped?'miss':'done';sc.i++;
+  if(sc.i<STEPS.length){startNote();return}
+  sc.running=false;stop();chips();delete $('sbox').dataset.s;
+  if(sc.round>=11){judgeScale();return}
+  $('splay').hidden=true;$('sround').hidden=$('snext').hidden=false;
+  const done=sc.log.slice(-16),ok=done.filter(n=>!n.skipped).length;
+  $('sround').textContent='1周できました！（16音中'+ok+'音クリア）';
+}
+function hearScale(t,hz){
+  if(!sc||!sc.running)return;
+  const dt=sc.last===null?0:Math.min(0.1,t-sc.last);sc.last=t;
+  if(performance.now()<quiet){sc.recent=[];return}
+  if(!hz){sc.miss+=dt;if(sc.miss>0.3){delete $('sbox').dataset.s;sc.voiced=0}return}
+  sc.miss=0;sc.voiced+=dt;
+  let diff=mod(toMidi(hz)-target()+6,12)-6;
+  if(sc.voiced>0.25)sc.samples.push(Math.max(-200,Math.min(200,diff*100))); /* skip the scoop into the note */
+  sc.recent=sc.recent.filter(p=>t-p.t<=0.2&&Math.abs(p.v-diff)<0.7);sc.recent.push({t,v:diff});
+  const c=Math.round(mean(sc.recent.map(p=>p.v))*100),k=c<-25?'low':c>25?'high':'ok';
+  $('sbox').dataset.s=k;$('sneedle').style.left=(50+Math.max(-50,Math.min(50,c)))+'%';
+  if(k==='ok')sc.held+=dt;
+  $('shold').value=sc.held;$('sstate').textContent=LABEL[k]+'　あと'+Math.max(0,2-sc.held).toFixed(1)+'秒';
+  if(sc.held>=2)endNote(false);
+}
+async function startRound(){
+  player?.pauseVideo?.();tone(target(),0.8);
+  if(!await listen(hearScale))return;
+  sc.i=0;sc.marks=[];sc.running=true;
+  $('sintro').hidden=$('sresult').hidden=$('sround').hidden=$('snext').hidden=true;$('sbox').hidden=$('splay').hidden=false;
+  $('stitle').textContent=NAMES[mod(sc.base+sc.round,12)]+'から（'+(sc.round+1)+'周目）';
+  startNote();$('sbox').scrollIntoView({behavior:'smooth'});
+}
+function scaleHabits(L){
+  const v=L.filter(n=>n.dev!==null);if(v.length<8)return ['判定するには、もう少し歌ってください（8音以上）。'];
+  const out=[],dev=a=>mean(a.map(n=>n.dev)),all=dev(v);
+  if(Math.abs(all)>=10)out.push('全体的に'+(all>0?'高め':'低め')+'になる傾向があります。');
+  const up=v.filter(n=>n.i<8),down=v.filter(n=>n.i>=8);
+  if(up.length>=4&&down.length>=4){const d=dev(down)-dev(up);if(Math.abs(d)>=8)out.push('下りは上りより'+(d<0?'低く':'高く')+'なりがちです。')}
+  const p=[...v].sort((a,b)=>a.midi-b.midi),half=p.length>>1,h=dev(p.slice(-half))-dev(p.slice(0,half));
+  if(Math.abs(h)>=10)out.push('高い音になるほど'+(h<0?'低く':'高く')+'なりがちです。');
+  const avgAbs=mean(v.map(n=>n.abs));
+  for(const name of ['ド','レ','ミ','ファ','ソ','ラ','シ']){
+    const g=v.filter(n=>DEG[n.i]===name);
+    if(g.length>=2&&mean(g.map(n=>n.abs))>=Math.max(20,avgAbs+7))out.push('音階の「'+name+'」が苦手です（'+(dev(g)>0?'高め':'低め')+'になりがち）。');
+  }
+  return out.length?out:['目立ったクセはありません。安定しています。'];
+}
+function weakNotes(L){
+  const by={};
+  for(const n of L)(by[n.midi]||(by[n.midi]=[])).push(n);
+  return Object.entries(by).map(([midi,a])=>{
+    const v=a.filter(n=>n.dev!==null),miss=a.filter(n=>n.skipped).length;
+    return {midi:+midi,miss,dev:v.length?mean(v.map(n=>n.dev)):0,w:(v.length?mean(v.map(n=>n.abs)):0)+miss*100};
+  }).filter(n=>n.w>18).sort((a,b)=>b.w-a.w).slice(0,5);
+}
+function drillWeak(list,k){
+  const n=list[k];
+  openDrill({title:'苦手の復習 '+(k+1)+' / '+list.length,target:n.midi,name:pitchName(n.midi),after:()=>{
+    if(k+1<list.length){$('dnext').hidden=false;$('dnext').textContent='次の苦手な音';$('dnext').dataset.k=k+1}
+  }});
+}
+let weak=[];
+function judgeScale(){
+  if(sc.running){sc.running=false;stop()} /* the note in progress is not counted */
+  const L=sc.log;weak=weakNotes(L);
+  $('sbox').hidden=true;$('sintro').hidden=$('sresult').hidden=false;$('sgo').textContent='最初からもう一度';
+  $('ssum').textContent=L.length?'歌った音：'+L.length+'音（クリア'+L.filter(n=>!n.skipped).length+'音）':'まだ音を歌っていません。';
+  $('shabits').textContent='';
+  for(const t of scaleHabits(L)){const li=document.createElement('li');li.textContent=t;$('shabits').append(li)}
+  const box=$('sweak');box.textContent='';
+  if(!weak.length)box.textContent=L.length?'苦手な音は見つかりませんでした。':'';
+  weak.forEach(n=>{
+    const el=document.createElement('div');el.className='spot';
+    const head=document.createElement('b');
+    head.textContent=pitchName(n.midi)+'　'+(n.miss?'飛ばした音':(n.dev>0?'高め':'低め')+'（ズレ'+Math.round(n.w)+'）');
+    const row=document.createElement('div');row.className='btns';
+    for(const [label,act,cls] of [['お手本',()=>tone(n.midi),''],['合わせる',()=>openDrill({title:'苦手の復習',target:n.midi,name:pitchName(n.midi)}),' main']]){
+      const b=document.createElement('button');b.className='mini'+cls;b.textContent=label;b.onclick=act;row.append(b);
+    }
+    el.append(head,row);box.append(el);
+  });
+  $('sall').hidden=weak.length<2;$('sresult').scrollIntoView({behavior:'smooth'});
+}
+$('sgo').onclick=()=>{sc={base:+$('sstart').value,round:0,i:0,log:[],marks:[],running:false,samples:[]};startRound()};
+$('snext').onclick=()=>{sc.round++;sc.i=0;startRound().then(()=>{if(!sc.running)sc.round--})};
+$('send').onclick=judgeScale;
+$('sskip').onclick=()=>{if(sc.running)endNote(true)};
+$('sagain').onclick=()=>{if(sc.running){sc.recent=[];tone(target(),0.8)}};
+$('sall').onclick=()=>drillWeak(weak,0);
 
 /* score history, kept only in this browser */
 const LOG='ontei-history';
@@ -508,8 +661,9 @@ $('clear').onclick=()=>{
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{
   if(singing){fail('先に「歌い終わる」を押してください。');return}
   $('error').hidden=true;
+  if(sc&&sc.running)judgeScale();
   for(const o of document.querySelectorAll('nav button'))o.setAttribute('aria-pressed',o===b);
-  for(const v of ['sing','game','log'])$('v-'+v).hidden=v!==b.dataset.v;
+  for(const v of ['sing','scale','game','log'])$('v-'+v).hidden=v!==b.dataset.v;
   if(b.dataset.v!=='sing')player?.pauseVideo?.();
   if(b.dataset.v==='log')showLog();else if(b.dataset.v==='sing')draw();
 };
