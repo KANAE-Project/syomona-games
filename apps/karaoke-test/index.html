@@ -452,8 +452,9 @@ let out,quiet=0;
 function tone(midi,len=1.2){
   out=out||new (window.AudioContext||window.webkitAudioContext)();out.resume();
   const o=out.createOscillator(),g=out.createGain(),t=out.currentTime;
-  o.type='triangle';o.frequency.value=440*2**((midi-69)/12);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.4,t+0.05);g.gain.setValueAtTime(0.4,t+len-0.2);g.gain.linearRampToValueAtTime(0,t+len);
+  /* added overtones carry much better on a phone speaker, especially for low notes */
+  o.setPeriodicWave(out.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,0.7,0.5,0.3])));o.frequency.value=440*2**((midi-69)/12);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.9,t+0.05);g.gain.setValueAtTime(0.9,t+len-0.2);g.gain.linearRampToValueAtTime(0,t+len);
   o.connect(g).connect(out.destination);o.start(t);o.stop(t+len+0.05);
   quiet=performance.now()+len*1000+200; /* do not count the speaker's own sound */
 }
