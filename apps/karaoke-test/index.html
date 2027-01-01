@@ -66,6 +66,12 @@ nav button[aria-pressed=true]{background:#fff;color:var(--ink)}
 #drill section[data-s=high]{background:#ffdcdc;border-color:var(--hi)}
 progress{width:100%;height:22px;accent-color:var(--ok)}
 #chart{height:130px}
+#drill .meter{background:linear-gradient(90deg,#9cc4ff 0 25%,#8fe0b8 25% 75%,#ffa8a8 75%)}
+#dstate{font-size:22px}
+#drill section.clear{border-color:var(--ok);background:#0b8a5c;color:#fff}
+#drill section.clear .note,#drill section.clear .sub{color:#fff}
+#drill section.clear .meter,#drill section.clear .scale,#drill section.clear #dgoal,#drill section.clear progress,#drill section.clear #dplay{display:none}
+#drill section.clear .sub{font-size:34px}
 </style>
 </head>
 <body>
@@ -110,7 +116,7 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
     <h2 style="margin-top:12px">クセ診断</h2>
     <ul id="habits"></ul>
     <h2 style="margin-top:12px">ズレたところを復習</h2>
-    <p class="small">お手本はいちばん近いドレミの音（キー指定時はキー内の音）です。お手本と自分の音を聴き比べてから、合わせる練習ができます。音が出ないときはマナーモードを解除してください。</p>
+    <p class="small">お手本はいちばん近いドレミの音（キー指定時はキー内の音）です。お手本と自分の音を聴き比べてから、合わせる練習ができます（緑の時間が合計2秒でクリア）。音が出ないときはマナーモードを解除してください。</p>
     <div id="spots"></div>
     <h2 style="margin-top:12px">音ごとのズレ</h2>
     <table><thead><tr><th>音</th><th>歌った秒数</th><th>ズレ</th></tr></thead><tbody id="rows"></tbody></table>
@@ -120,7 +126,7 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
   <div class="view" id="v-game" hidden>
     <section>
       <h2>音当てゲーム</h2>
-      <p>鳴った音と同じ高さの声を2秒キープできたら正解です。全5問で、1問は20秒までです。オクターブ違いでも大丈夫です。</p>
+      <p>鳴った音と同じ高さの声で、緑の時間が合計2秒になれば正解です。全5問で、1問は20秒までです。オクターブ違いでも大丈夫です。</p>
       <p class="sub" id="gresult" role="status"></p>
       <button class="wide" id="gstart">ゲームを始める</button>
     </section>
@@ -143,7 +149,7 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
     <div class="sub" id="dstate" role="status"></div>
     <div class="meter" aria-hidden="true"><i id="dneedle"></i></div>
     <div class="scale"><span>低い</span><span>ぴったり</span><span>高い</span></div>
-    <p class="small">緑を2秒キープ</p>
+    <p class="small" id="dgoal">緑の時間が合計2秒でクリア</p>
     <progress id="dhold" max="2" value="0"></progress>
     <button class="mini wide" id="dplay">お手本を聴く</button>
     <button class="mini main wide" id="dnext" hidden></button>
@@ -407,13 +413,22 @@ function tone(midi){
   quiet=performance.now()+1400; /* do not count the speaker's own sound */
 }
 
+function chime(){
+  if(!out)return;out.resume();
+  [76,83,88].forEach((midi,i)=>{
+    const o=out.createOscillator(),g=out.createGain(),t=out.currentTime+i*0.12;
+    o.frequency.value=440*2**((midi-69)/12);g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);
+    o.connect(g).connect(out.destination);o.start(t);o.stop(t+0.5);
+  });
+}
+
 /* match one note: used by review and by the game */
 let drill=null;
 async function openDrill(d){
   player?.pauseVideo?.();
   drill=d;Object.assign(d,{held:0,last:0,miss:0,done:false,recent:[]});
   $('drill').hidden=false;$('dtitle').textContent=d.title;$('dnote').textContent=d.hide?'？':d.name;
-  $('dstate').textContent='お手本を聴いてから声を出してください';$('dneedle').style.left='50%';$('dhold').value=0;$('dnext').hidden=true;delete $('dbox').dataset.s;
+  $('dstate').textContent='お手本を聴いてから声を出してください';$('dneedle').style.left='50%';$('dhold').value=0;$('dnext').hidden=true;delete $('dbox').dataset.s;$('dbox').classList.remove('clear');
   tone(d.target);
   if(!await listen(hear)){closeDrill();return}
   d.start=performance.now();
@@ -423,22 +438,26 @@ function hear(t,hz){
   const dt=Math.min(0.1,t-d.last);d.last=t;
   if(d.limit&&performance.now()-d.start>d.limit*1000){finish(false);return}
   if(performance.now()<quiet){d.recent=[];return}
-  if(!hz){d.miss+=dt;if(d.miss>0.3){d.held=0;$('dhold').value=0;delete $('dbox').dataset.s}return}
+  if(!hz){d.miss+=dt;if(d.miss>0.3)delete $('dbox').dataset.s;return}
   d.miss=0;
   let diff=mod(toMidi(hz)-d.target+6,12)-6; /* any octave */
   d.recent=d.recent.filter(p=>t-p.t<=0.2&&Math.abs(p.v-diff)<0.7);d.recent.push({t,v:diff});
   diff=d.recent.reduce((a,p)=>a+p.v,0)/d.recent.length;
-  const c=Math.round(diff*100),k=state(c);
-  $('dbox').dataset.s=k;$('dstate').textContent=LABEL[k];
+  /* wider than the scoring zone: real voices waver, and time off-pitch only pauses the count */
+  const c=Math.round(diff*100),k=c<-25?'low':c>25?'high':'ok';
+  $('dbox').dataset.s=k;
   $('dneedle').style.left=(50+Math.max(-50,Math.min(50,c)))+'%';
-  d.held=k==='ok'?d.held+dt:Math.max(0,d.held-dt*2);$('dhold').value=d.held;
+  if(k==='ok')d.held+=dt;
+  $('dhold').value=d.held;
+  $('dstate').textContent=LABEL[k]+'　あと'+Math.max(0,2-d.held).toFixed(1)+'秒';
   if(d.held>=2)finish(true);
 }
 function finish(ok){
   const d=drill;d.done=true;const sec=(performance.now()-d.start)/1000;
   stop();$('dnote').textContent=d.name;$('dhold').value=ok?2:0;
-  $('dbox').dataset.s=ok?'ok':'low';if(!ok)delete $('dbox').dataset.s;
+  delete $('dbox').dataset.s;$('dbox').classList.toggle('clear',ok);
   $('dstate').textContent=ok?'クリア！（'+sec.toFixed(1)+'秒）':'時間切れ';
+  if(ok){chime();navigator.vibrate?.(100)}
   d.after?.(ok,sec);
 }
 function closeDrill(){stop();drill=null;$('drill').hidden=true}
