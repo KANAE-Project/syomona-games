@@ -83,6 +83,8 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
 .chips span.now{border-color:var(--ink);background:var(--ink);color:#fff}
 .chips span.done{background:#8fe0b8}
 .chips span.miss{background:#ffd08a}
+#v-scale .seg button{border-color:#fff}
+#v-scale .seg button[aria-pressed=true]{background:var(--ok)}
 </style>
 </head>
 <body>
@@ -136,11 +138,18 @@ progress{width:100%;height:22px;accent-color:var(--ok)}
   <button class="ghost" id="demo">歌わずに結果の例を見る</button>
   </div>
   <div class="view" id="v-scale" hidden>
+    <div role="group" aria-label="音名の表示">
+      <div class="seg" style="margin:0">
+        <button id="nMove" aria-pressed="true">移動ド</button>
+        <button id="nReal" aria-pressed="false">実音</button>
+      </div>
+      <p class="lead" id="nhelp" style="margin-top:6px"></p>
+    </div>
     <section id="sintro">
       <h2>音階練習</h2>
       <p>ドレミファソラシド、ドシラソファミレドを、1音ずつ歌います。緑の時間が合計2秒になると次の音へ進みます。1周終わるごとに半音上がります。</p>
       <label for="sstart"><b>出しやすい高さ</b></label>
-      <select id="sstart"><option value="48">低め（男性の声向け）</option><option value="60">高め（女性の声向け）</option></select>
+      <select id="sstart"><option value="48">低め（男性の声向け・キーCから）</option><option value="60">高め（女性の声向け・キーCから）</option></select>
       <button class="wide" id="sgo">始める</button>
     </section>
     <section id="sbox" hidden>
@@ -528,17 +537,22 @@ $('dnext').onclick=()=>{
 
 /* scale practice: the microphone stays on for a whole round, because iPhone only allows starting it from a tap */
 const STEPS=[0,2,4,5,7,9,11,12,12,11,9,7,5,4,2,0],DEG=['ド','レ','ミ','ファ','ソ','ラ','シ','ド','ド','シ','ラ','ソ','ファ','ミ','レ','ド'];
-const pitchName=m=>NAMES[mod(m,12)]+'（'+['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][mod(m,12)]+(Math.floor(m/12)-1)+'）';
+const LETTERS=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const pitchName=m=>NAMES[mod(m,12)]+'（'+LETTERS[mod(m,12)]+(Math.floor(m/12)-1)+'）';
+/* movable do reads the round's first note as ド; real pitch names what actually sounds */
+let real=false;try{real=localStorage.getItem('ontei-names')==='real'}catch{}
+const label=i=>real?NAMES[mod(sc.base+sc.round+STEPS[i],12)]:DEG[i];
+const keyName=r=>LETTERS[mod(sc.base+r,12)];
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 let sc=null;
 const target=()=>sc.base+sc.round+STEPS[sc.i];
 function chips(){
   $('chips').textContent='';
-  DEG.forEach((n,i)=>{const e=document.createElement('span');e.textContent=n;e.className=i===sc.i&&sc.running?'now':sc.marks[i]||'';$('chips').append(e)});
+  DEG.forEach((_,i)=>{const e=document.createElement('span');e.textContent=label(i);e.className=i===sc.i&&sc.running?'now':sc.marks[i]||'';$('chips').append(e)});
 }
 function startNote(){
   Object.assign(sc,{held:0,last:null,voiced:0,miss:0,samples:[],recent:[]});
-  $('snote').textContent=DEG[sc.i];$('sstate').textContent='お手本のあとに声を出してください';
+  $('snote').textContent=label(sc.i);$('sstate').textContent='お手本の後に歌います';
   $('sneedle').style.left='50%';$('shold').value=0;delete $('sbox').dataset.s;chips();tone(target(),0.8);
 }
 function endNote(skipped){
@@ -550,7 +564,8 @@ function endNote(skipped){
   if(sc.round>=11){judgeScale();return}
   $('splay').hidden=true;$('sround').hidden=$('snext').hidden=false;
   const done=sc.log.slice(-16),ok=done.filter(n=>!n.skipped).length;
-  $('sround').textContent='1周できました！（16音中'+ok+'音クリア）';
+  $('sround').textContent='キー'+keyName(sc.round)+'の1周ができました！（16音中'+ok+'音クリア）';
+  $('snext').textContent='次へ（キー'+keyName(sc.round+1)+'に上げる）';
 }
 function hearScale(t,hz){
   if(!sc||!sc.running)return;
@@ -572,7 +587,7 @@ async function startRound(){
   if(!await listen(hearScale))return;
   sc.i=0;sc.marks=[];sc.running=true;
   $('sintro').hidden=$('sresult').hidden=$('sround').hidden=$('snext').hidden=true;$('sbox').hidden=$('splay').hidden=false;
-  $('stitle').textContent=NAMES[mod(sc.base+sc.round,12)]+'から（'+(sc.round+1)+'周目）';
+  $('stitle').textContent='キー：'+keyName(sc.round)+'（'+(sc.round+1)+'周目）';
   startNote();$('sbox').scrollIntoView({behavior:'smooth'});
 }
 function scaleHabits(L){
@@ -586,7 +601,7 @@ function scaleHabits(L){
   const avgAbs=mean(v.map(n=>n.abs));
   for(const name of ['ド','レ','ミ','ファ','ソ','ラ','シ']){
     const g=v.filter(n=>DEG[n.i]===name);
-    if(g.length>=2&&mean(g.map(n=>n.abs))>=Math.max(20,avgAbs+7))out.push('音階の「'+name+'」が苦手です（'+(dev(g)>0?'高め':'低め')+'になりがち）。');
+    if(g.length>=2&&mean(g.map(n=>n.abs))>=Math.max(20,avgAbs+7))out.push('移動ドの「'+name+'」が苦手です（'+(dev(g)>0?'高め':'低め')+'になりがち）。');
   }
   return out.length?out:['目立ったクセはありません。安定しています。'];
 }
@@ -626,6 +641,13 @@ function judgeScale(){
   });
   $('sall').hidden=weak.length<2;$('sresult').scrollIntoView({behavior:'smooth'});
 }
+function showNames(){
+  $('nMove').setAttribute('aria-pressed',!real);$('nReal').setAttribute('aria-pressed',real);
+  $('nhelp').textContent=real?'実際に鳴っている音の名前で表示します。':'どのキーでも、最初の音を「ド」と読みます。';
+  if(sc&&sc.running){chips();$('snote').textContent=label(sc.i)}
+}
+for(const [id,v] of [['nMove',false],['nReal',true]])$(id).onclick=()=>{real=v;try{localStorage.setItem('ontei-names',v?'real':'move')}catch{}showNames()};
+showNames();
 $('sgo').onclick=()=>{sc={base:+$('sstart').value,round:0,i:0,log:[],marks:[],running:false,samples:[]};startRound()};
 $('snext').onclick=()=>{sc.round++;sc.i=0;startRound().then(()=>{if(!sc.running)sc.round--})};
 $('send').onclick=judgeScale;
